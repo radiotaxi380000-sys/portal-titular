@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taxi 380mil · Chofer en servicio</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icono-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root{--azul:#0b3d91;--celeste:#e8f1fd;--borde:#d6e2f3;--texto:#14233d;--suave:#5b6b85;--rojo:#c0392b;--verde:#1e8449}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f7fc;color:var(--texto);min-height:100vh}
+.hero{background:radial-gradient(600px 300px at 90% 0%,#2a7cf0 0%,var(--azul) 55%,#06275f 100%);color:#fff;padding:22px 20px 60px;position:relative;overflow:hidden}
+.dam{position:absolute;right:-10px;top:0;bottom:0;width:70px;background:repeating-conic-gradient(#fff 0 25%,transparent 0 50%) 0 0/26px 26px;opacity:.13}
+.marca{display:flex;align-items:center;gap:12px}.marca img{width:46px;height:46px;border-radius:50%;background:#fff}
+.marca b{display:block;font-size:18px}.marca small{opacity:.85;font-size:13px}
+.hero h1{font-size:25px;line-height:1.2;margin-top:18px}
+.hero p{opacity:.9;margin-top:6px;font-size:15px}
+main{max-width:520px;margin:-40px auto 0;padding:0 14px 30px;position:relative}
+.card{background:#fff;border:1px solid var(--borde);border-radius:18px;padding:16px;box-shadow:0 6px 20px rgba(11,61,145,.08);margin-bottom:12px}
+h2{font-size:17px;margin-bottom:4px}.sub{color:var(--suave);font-size:14px;line-height:1.45}
+label{display:block;font-size:14px;font-weight:600;margin-top:12px;color:var(--suave)}
+input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px;font:inherit;font-size:18px;margin-top:6px;background:#fbfdff;color:var(--texto)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:16px 12px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;width:100%;margin-top:12px}
+.pri{background:var(--azul);color:#fff}.sec{background:#f3f5f9;color:var(--suave);font-size:15px;padding:12px}
+.btn:disabled{opacity:.6}
+.grande{font-size:22px;padding:26px 12px;border-radius:20px}
+.on{background:var(--verde);color:#fff}.off{background:#fdecea;color:#8e2a20;border:2px solid #f5c2bd}
+.estado{display:flex;align-items:center;gap:12px;border-radius:14px;padding:14px;font-weight:700;font-size:17px}
+.estado.si{background:#eaf7ef;border:1px solid #bfe5cc;color:#145a32}.estado.no{background:#f3f5f9;border:1px solid #e2e7ef;color:var(--suave)}
+.punto{width:14px;height:14px;border-radius:50%;flex:none}
+.si .punto{background:var(--verde);animation:lat 1.2s infinite}.no .punto{background:#b5c0d0}
+@keyframes lat{0%{box-shadow:0 0 0 0 rgba(30,132,73,.6)}100%{box-shadow:0 0 0 12px rgba(30,132,73,0)}}
+.auto{display:flex;align-items:center;gap:12px;margin-top:12px}
+.nm{background:var(--azul);color:#fff;border-radius:14px;padding:8px 12px;text-align:center;line-height:1;flex:none}
+.nm small{display:block;font-size:11px;opacity:.85}.nm b{font-size:26px}
+.pat{border:3px solid #14233d;border-radius:8px;background:#fff;padding:6px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:22px;letter-spacing:.06em;text-align:center;flex:1}
+.info{background:var(--celeste);border-radius:12px;padding:12px;font-size:14px;line-height:1.45;margin-top:12px;color:var(--azul)}
+.aviso{background:#fff4e5;border:1px solid #f0b46a;border-radius:12px;padding:12px;font-size:14px;line-height:1.45;margin-top:12px}
+.err{color:var(--rojo);font-size:14px;margin-top:8px;min-height:18px}
+.hidden{display:none!important}
+.pie{text-align:center;color:var(--suave);font-size:13px;line-height:1.6;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="hero"><div class="dam"></div>
+  <div class="marca"><img src="../icono-192.png" alt=""><div><b>Taxi 380mil</b><small>Choferes</small></div></div>
+  <h1 id="tit">🚕 Chofer en servicio</h1>
+  <p id="hola">Avisá cuando empezás y cuando terminás de trabajar.</p>
+</div>
+<main>
+  <div class="card" id="vLogin">
+    <h2>Entrar</h2>
+    <div class="sub">Lo hacés una sola vez: después queda guardado en este celular.</div>
+    <label>Número de móvil<input id="lMov" maxlength="6" inputmode="numeric" placeholder="Ej.: 245"></label>
+    <label>Tu DNI (sin puntos)<input id="lDni" maxlength="10" inputmode="numeric" placeholder="Ej.: 30123456"></label>
+    <button class="btn pri" id="lBtn">Entrar</button>
+    <div class="err" id="lErr"></div>
+    <p class="sub" style="margin-top:6px">Si no te deja entrar, pedile al titular del auto que te cargue como chofer en el Portal del Titular, o avisá por WhatsApp a la administración (341 313-8944).</p>
+  </div>
+
+  <div class="card hidden" id="vApp">
+    <div class="estado no" id="est"><span class="punto"></span><span id="estT">No estás en servicio</span></div>
+    <div class="auto"><div class="nm"><small>MÓVIL</small><b id="aMov"></b></div><div class="pat" id="aPat">—</div></div>
+    <div class="aviso hidden" id="otro"></div>
+    <button class="btn grande on" id="bOn">▶ Empiezo a trabajar</button>
+    <button class="btn grande off hidden" id="bOff">■ Terminé de trabajar</button>
+    <div class="err" id="aErr"></div>
+    <div class="info">Mientras estás en servicio, el pasajero que escanea el QR del auto ve tu nombre y que el auto está trabajando. Si te olvidás de terminar, se apaga solo a las 14 horas.</div>
+    <button class="btn sec" id="bSalir">Cambiar de móvil o de chofer</button>
+  </div>
+  <div class="pie"><b>Taxi 380mil</b> · Pueyrredón 382, Rosario</div>
+</main>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (fn, b) => fetch(SB + fn, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer "+KEY, "Content-Type":"application/json"}, body:JSON.stringify(b)}).then(r => r.json());
+const st = { get:k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} } };
+const fmtPat = p => { p = String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,""); return /^[A-Z]{2}\d{3}[A-Z]{2}$/.test(p) ? p.slice(0,2)+" "+p.slice(2,5)+" "+p.slice(5) : /^[A-Z]{3}\d{3}$/.test(p) ? p.slice(0,3)+" "+p.slice(3) : p; };
+const hora = t => new Date(t).toLocaleTimeString("es-AR", {hour:"2-digit", minute:"2-digit"});
+const ERR = {no_autorizado:"Ese DNI no figura como chofer de ese móvil.", demasiados_intentos:"Demasiados intentos. Esperá unos minutos."};
+let mov = st.get("ch_mov") || "", dni = st.get("ch_dni") || "";
+const q = new URLSearchParams(location.search); if(q.get("m") && !mov) $("lMov").value = q.get("m").replace(/\D/g,"").slice(0,6);
+
+function pintar(d){
+  $("vLogin").classList.add("hidden"); $("vApp").classList.remove("hidden");
+  const h = new Date().getHours();
+  $("tit").textContent = (h < 6 ? "Buenas noches" : h < 13 ? "Buen día" : h < 20 ? "Buenas tardes" : "Buenas noches") + ", " + (d.nombre || "").split(" ")[0];
+  $("hola").textContent = "Móvil " + d.movil;
+  $("aMov").textContent = d.movil; $("aPat").textContent = d.patente ? fmtPat(d.patente) : "—";
+  $("est").className = "estado " + (d.activo ? "si" : "no");
+  $("estT").textContent = d.activo ? "En servicio desde las " + hora(d.desde) : "No estás en servicio";
+  $("bOn").classList.toggle("hidden", !!d.activo); $("bOff").classList.toggle("hidden", !d.activo);
+  $("otro").textContent = d.otro ? "Ahora figura " + d.otro + " manejando este móvil. Si tocás Empiezo a trabajar, quedás vos." : "";
+  $("otro").classList.toggle("hidden", !d.otro);
+}
+async function llamar(accion, errEl){
+  try{ const d = await rpc("chofer_turno", {p_movil:mov, p_dni:dni, p_accion:accion});
+    if(d.error){ $(errEl).textContent = ERR[d.error] || "No se pudo. Probá de nuevo."; if(d.error === "no_autorizado" && errEl === "aErr"){ salir(); $("lErr").textContent = "Ya no figurás como chofer de ese móvil."; } return null; }
+    $(errEl).textContent = ""; pintar(d); return d;
+  }catch(e){ $(errEl).textContent = "Sin conexión. Probá de nuevo."; return null; }
+}
+function salir(){ st.set("ch_mov", null); st.set("ch_dni", null); mov = dni = ""; $("vApp").classList.add("hidden"); $("vLogin").classList.remove("hidden"); $("tit").textContent = "🚕 Chofer en servicio"; $("hola").textContent = "Avisá cuando empezás y cuando terminás de trabajar."; }
+$("lBtn").onclick = async () => {
+  mov = $("lMov").value.replace(/\D/g,""); dni = $("lDni").value.replace(/\D/g,"");
+  if(!mov || dni.length < 6){ $("lErr").textContent = "Completá el móvil y el DNI."; return; }
+  $("lBtn").disabled = true;
+  const d = await llamar("ver", "lErr");
+  if(d){ st.set("ch_mov", mov); st.set("ch_dni", dni); }
+  $("lBtn").disabled = false;
+};
+$("bOn").onclick = async () => { $("bOn").disabled = true; await llamar("prender", "aErr"); $("bOn").disabled = false; };
+$("bOff").onclick = async () => { if(!confirm("¿Terminaste de trabajar?")) return; $("bOff").disabled = true; await llamar("apagar", "aErr"); $("bOff").disabled = false; };
+$("bSalir").onclick = salir;
+if(mov && dni) llamar("ver", "lErr");
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && mov && dni) llamar("ver", "aErr"); });
+</script>
+</body>
+</html>

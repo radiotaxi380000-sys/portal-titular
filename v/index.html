@@ -52,6 +52,7 @@ textarea{min-height:80px;resize:vertical}
   <h1 id="saludo">¡Gracias por viajar con nosotros!</h1>
   <p>Estamos las 24 horas, los 365 días.</p>
   <div class="movil hidden" id="chip">🚕 Móvil <span id="nm"></span><span id="npat"></span><span id="nra"></span></div>
+  <div class="movil hidden" id="chChip" style="margin-left:4px"></div>
 </div>
 <main>
   <div class="card">
@@ -102,7 +103,8 @@ if(M){ $("waAdm").href = "https://wa.me/5493413138944?text=" + encodeURIComponen
   $("nm").textContent = M; $("chip").classList.remove("hidden"); $("olvide").href = "../perdi/?m=" + M; $("compartir").href = "../viaje/?m=" + M;
   $("waPedir").href = "https://wa.me/543414380000?text=" + encodeURIComponent("Hola, quiero pedir un taxi (vi el QR del móvil " + M + ")"); }
 try{ rpc("pasajero_visita", {p_movil: M}); }catch(e){}
-if(M) rpc("calco_ra", {p_movil: M}).then(d => { if(d && d.patente) $("npat").textContent = " · " + fmtPat(d.patente); if(d && d.ra) $("nra").textContent = " · R.A. " + d.ra; }).catch(()=>{});
+if(M) rpc("qr_auto", {p_movil: M}).then(d => { if(d && d.patente) $("npat").textContent = " · " + fmtPat(d.patente); if(d && d.ra) $("nra").textContent = " · R.A. " + d.ra;
+  if(d && d.en_servicio && d.chofer){ $("chChip").textContent = "👤 Chofer: " + d.chofer; $("chChip").classList.remove("hidden"); } }).catch(()=>{});
 const ua = navigator.userAgent;
 if(/iPhone|iPad|iPod/i.test(ua)) $("app").href = "https://apps.apple.com/ar/app/taxi-380mil/id6751862747";
 const h = new Date().getHours(); $("saludo").textContent = (h < 6 ? "¡Buenas noches!" : h < 13 ? "¡Buen día!" : h < 20 ? "¡Buenas tardes!" : "¡Buenas noches!") + " Gracias por viajar con nosotros";

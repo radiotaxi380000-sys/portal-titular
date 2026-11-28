@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taxi 380mil · Control del QR</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icono-192.png">
+<style>
+:root{--azul:#0b3d91;--celeste:#e8f1fd;--borde:#d6e2f3;--texto:#14233d;--suave:#5b6b85;--rojo:#c0392b;--verde:#1e8449}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f7fc;color:var(--texto)}
+header{background:var(--azul);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+header img{width:36px;height:36px;border-radius:50%;background:#fff}header b{font-size:17px}header small{display:block;opacity:.85;font-size:12.5px}
+header button{margin-left:auto;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+main{max-width:900px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--borde);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin-bottom:8px}
+label{display:block;font-size:14px;font-weight:600;margin-top:10px;color:var(--suave)}
+input,select{width:100%;border:1.5px solid var(--borde);border-radius:10px;padding:11px;font:inherit;font-size:16px;margin-top:5px;background:#fbfdff}
+.btn{border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;width:100%;margin-top:12px;background:var(--azul);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:26px;color:var(--azul)}.kpi.r b{color:var(--rojo)}.kpi small{color:var(--suave);font-size:12.5px}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filtros button{border:1.5px solid var(--borde);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer;color:var(--suave)}
+.filtros button.act{background:var(--azul);border-color:var(--azul);color:#fff}
+.filtros select{width:auto;margin:0;padding:7px 10px;font-size:14px}
+.fila{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-top:1px solid #eef3fa}
+.fila:first-child{border-top:0}
+.nm{background:var(--azul);color:#fff;border-radius:10px;padding:6px 8px;min-width:52px;text-align:center;font-weight:800;font-size:17px;flex:none}
+.tx{flex:1;font-size:14px;line-height:1.45}.tx small{color:var(--suave)}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin:2px 4px 0 0}
+.ok{background:#eaf7ef;color:#145a32}.mal{background:#fdecea;color:#8e2a20}.gris{background:#f0f3f8;color:var(--suave)}
+a.mp{color:var(--azul);font-weight:600;font-size:13px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:var(--celeste);color:var(--azul);border-radius:999px;padding:5px 10px;font-size:13px;font-weight:600}
+.err{color:var(--rojo);font-size:14px;margin-top:8px;min-height:18px}
+.muted{color:var(--suave);font-size:13.5px;line-height:1.45}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="../icono-192.png" alt=""><div><b>Control del QR</b><small id="hola">Taxi 380mil · Compartí tu viaje</small></div><button id="salir" class="hidden">Salir</button></header>
+<main>
+  <section class="card" id="vLogin">
+    <h2>Entrar</h2>
+    <p class="muted">Con el mismo usuario y contraseña de las Novedades del Portal.</p>
+    <label>Tu nombre<input id="lNom" autocomplete="username"></label>
+    <label>Contraseña<input id="lPass" type="password" autocomplete="current-password"></label>
+    <button class="btn" id="lBtn">Entrar</button>
+    <div class="err" id="lErr"></div>
+  </section>
+
+  <section id="vApp" class="hidden">
+    <div class="kpis">
+      <div class="kpi"><b id="kSrv">0</b><small>Móviles en servicio ahora</small></div>
+      <div class="kpi"><b id="kVia">0</b><small>Viajes compartidos</small></div>
+      <div class="kpi r"><b id="kAle">0</b><small>Para revisar</small></div>
+    </div>
+    <div class="card">
+      <h2>En servicio ahora</h2>
+      <div class="chips" id="srv"></div>
+    </div>
+    <div class="card">
+      <div class="filtros">
+        <button data-f="todos" class="act">Todos</button><button data-f="alertas">Para revisar</button>
+        <select id="dias"><option value="1">Hoy y ayer</option><option value="7" selected>Últimos 7 días</option><option value="30">Últimos 30 días</option></select>
+        <input id="buscar" placeholder="Buscar móvil" inputmode="numeric" style="width:130px;margin:0;padding:7px 10px;font-size:14px">
+      </div>
+      <div id="lista"></div>
+      <p class="muted" style="margin-top:10px"><b>Fuera de servicio:</b> se compartió un viaje con el QR de un móvil cuyo chofer no había tocado “Empiezo a trabajar”. Puede ser un olvido del chofer o una foto del QR usada en otro auto.<br><b>Usado en 2 lugares:</b> el mismo QR se usó en menos de 30 minutos en lugares a más de 3 km.</p>
+    </div>
+  </section>
+</main>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (fn, b) => fetch(SB + fn, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer "+KEY, "Content-Type":"application/json"}, body:JSON.stringify(b)}).then(r => r.json());
+const st = { get:k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} } };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fecha = t => new Date(t).toLocaleString("es-AR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
+const hora = t => new Date(t).toLocaleTimeString("es-AR", {hour:"2-digit", minute:"2-digit"});
+let token = st.get("nov_token"), datos = null, filtro = "todos";
+
+$("lNom").value = st.get("nov_usr") || "";
+$("lBtn").onclick = async () => {
+  const nom = $("lNom").value.trim(), pass = $("lPass").value;
+  if(!nom || !pass){ $("lErr").textContent = "Poné tu nombre y tu contraseña."; return; }
+  $("lBtn").disabled = true;
+  try{ const r = await rpc("nov_entrar", {p_nombre:nom, p_pass:pass, p_nueva:null});
+    if(r.cambiar){ $("lErr").textContent = "Primero entrá una vez en Novedades para elegir tu contraseña."; }
+    else if(r.error){ $("lErr").textContent = r.error === "limite" ? "Demasiados intentos. Esperá unos minutos." : "Nombre o contraseña incorrectos."; }
+    else { token = r.token; st.set("nov_token", token); st.set("nov_nombre", r.nombre); st.set("nov_usr", nom); $("lPass").value = ""; $("lErr").textContent = ""; cargar(); }
+  }catch(e){ $("lErr").textContent = "Sin conexión. Probá de nuevo."; }
+  $("lBtn").disabled = false;
+};
+$("lPass").addEventListener("keydown", e => { if(e.key === "Enter") $("lBtn").click(); });
+function salir(){ token = null; st.set("nov_token", null); $("vApp").classList.add("hidden"); $("vLogin").classList.remove("hidden"); $("salir").classList.add("hidden"); }
+$("salir").onclick = salir;
+
+async function cargar(){
+  if(!token) return;
+  let r; try{ r = await rpc("qr_control", {p_token:token, p_dias:+$("dias").value}); }catch(e){ return; }
+  if(r.error){ salir(); return; }
+  datos = r; $("vLogin").classList.add("hidden"); $("vApp").classList.remove("hidden"); $("salir").classList.remove("hidden");
+  $("hola").textContent = "Hola, " + r.nombre;
+  $("kSrv").textContent = r.en_servicio.length;
+  $("srv").innerHTML = r.en_servicio.length ? r.en_servicio.map(s => `<span>${esc(s.movil)} · ${esc(s.chofer)} · desde ${hora(s.desde)}</span>`).join("") : '<span class="muted" style="background:none">Ningún chofer tocó “Empiezo a trabajar” todavía.</span>';
+  pintar();
+}
+const alerta = v => v.en_servicio === false || v.doble;
+function pintar(){
+  const b = $("buscar").value.replace(/\D/g,"");
+  let L = datos.viajes;
+  $("kVia").textContent = L.length; $("kAle").textContent = L.filter(alerta).length;
+  if(filtro === "alertas") L = L.filter(alerta);
+  if(b) L = L.filter(v => String(v.movil).replace(/^0+/,"") === b.replace(/^0+/,""));
+  $("lista").innerHTML = L.length ? L.map(v => `<div class="fila"><div class="nm">${esc(v.movil)}</div><div class="tx">
+    <b>${esc(v.nombre || "Pasajero")}</b>${v.destino ? " → " + esc(v.destino) : ""}<br><small>${fecha(v.creado)}${v.chofer ? " · chofer " + esc(v.chofer) : ""}</small><br>
+    ${v.en_servicio === true ? '<span class="tag ok">En servicio</span>' : v.en_servicio === false ? '<span class="tag mal">Fuera de servicio</span>' : '<span class="tag gris">El chofer no usa el botón</span>'}
+    ${v.doble ? '<span class="tag mal">Usado en 2 lugares</span>' : ""}${v.llego_en ? '<span class="tag ok">Llegó bien</span>' : ""}</div>
+    ${v.lat ? `<a class="mp" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${v.lat},${v.lng}">📍 Dónde empezó</a>` : ""}</div>`).join("")
+    : '<p class="muted">No hay viajes para mostrar.</p>';
+}
+document.querySelectorAll(".filtros button").forEach(x => x.onclick = () => { filtro = x.dataset.f; document.querySelectorAll(".filtros button").forEach(y => y.classList.toggle("act", y === x)); pintar(); });
+$("dias").onchange = cargar; $("buscar").oninput = () => datos && pintar();
+if(token) cargar();
+setInterval(() => { if(token && document.visibilityState === "visible") cargar(); }, 60000);
+</script>
+</body>
+</html>

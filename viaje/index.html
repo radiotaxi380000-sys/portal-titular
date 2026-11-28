@@ -62,6 +62,8 @@ a.ln{color:var(--azul);font-weight:600}
     <h2>Primero, verificá el auto</h2>
     <div class="sub">Fijate que la patente coincida con la del taxi en el que vas.</div>
     <div class="auto"><div class="nm"><small>MÓVIL</small><b id="cMov"></b></div><div class="pat"><small>PATENTE</small><span id="cPat">—</span></div></div>
+    <div class="info hidden" id="cCho"></div>
+    <div class="aviso hidden" id="cFuera">⚠️ Este móvil <b>no figura en servicio</b> ahora. Verificá bien la patente antes de compartir.</div>
     <div class="dos"><button class="btn pri" id="bSi">✓ Sí, es este</button><button class="btn sec" id="bNo">No, es otro</button></div>
   </div>
   <!-- 1. Antes de empezar -->
@@ -120,10 +122,13 @@ let porVerificar = false, tPat = null;
 function verPat(){
   const m = $("iMov").value.replace(/\D/g,""); clearTimeout(tPat);
   if(!m){ $("pPat").textContent = ""; return; }
-  tPat = setTimeout(() => rpc("calco_ra", {p_movil:m}).then(d => {
+  tPat = setTimeout(() => rpc("qr_auto", {p_movil:m}).then(d => {
     if($("iMov").value.replace(/\D/g,"") !== m) return;
     $("pPat").textContent = d && d.patente ? "🚕 Móvil " + m + " · patente " + fmtPat(d.patente) + " · verificá que coincida" : "";
-    if(porVerificar){ $("cMov").textContent = m; $("cPat").textContent = d && d.patente ? fmtPat(d.patente) : "—"; }
+    if(porVerificar){ $("cMov").textContent = m; $("cPat").textContent = d && d.patente ? fmtPat(d.patente) : "—";
+      const enS = d && d.en_servicio;
+      $("cCho").textContent = enS && d.chofer ? "👤 Chofer en servicio: " + d.chofer + (d.modelo ? " · " + d.modelo : "") : "";
+      $("cCho").classList.toggle("hidden", !(enS && d.chofer)); $("cFuera").classList.toggle("hidden", !(d && d.en_servicio === false)); }
   }).catch(() => {}), 400);
 }
 $("iMov").addEventListener("input", verPat);

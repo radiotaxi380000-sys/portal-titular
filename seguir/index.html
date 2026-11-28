@@ -80,7 +80,7 @@ function pintarEstado(){
   const viejo = s > 90; $("pto").classList.toggle("gris", viejo);
   $("est").textContent = !viejo ? "En viaje · ubicación en vivo" : "Última ubicación hace " + (s < 3600 ? Math.round(s/60) + " min" : "más de 1 h");
   if(d.movil){ $("pMov").textContent = d.movil; $("movp").classList.remove("hidden"); if(d.patente){ $("pPat").textContent = fmtPat(d.patente); $("pPat").classList.remove("hidden"); } }
-  $("det").innerHTML = [d.destino ? "Va hacia: <b>" + esc(d.destino) + "</b>" : "", "Salió " + hora(d.creado)].filter(Boolean).join(" · ")
+  $("det").innerHTML = [d.movil && d.chofer ? "Chofer: <b>" + esc(d.chofer) + "</b>" : "", d.movil && d.en_servicio === false ? "⚠️ El móvil no figuraba en servicio" : "", d.destino ? "Va hacia: <b>" + esc(d.destino) + "</b>" : "", "Salió " + hora(d.creado)].filter(Boolean).join(" · ")
     + (viejo ? "<br>Puede tener la pantalla bloqueada o estar sin señal. Se actualiza solo." : "");
 }
 async function cargar(){
