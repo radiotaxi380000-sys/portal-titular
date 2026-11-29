@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarjeta de regalo · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+<style>
+.tarjeta{background:var(--azul);color:#fff;border-radius:22px;padding:22px;position:relative;overflow:hidden;margin-top:20px;box-shadow:0 14px 34px rgba(11,61,145,.25)}
+.tarjeta:after{content:"";position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;border:18px solid #b3261e;opacity:.9}
+.tarjeta .m{display:flex;align-items:center;gap:10px;position:relative;z-index:1}.tarjeta img{width:42px;height:42px;border-radius:50%;background:#fff}
+.tarjeta .t{font-size:12px;font-weight:700;letter-spacing:.12em;opacity:.85;margin-top:14px}
+.tarjeta .para{font-size:18px;font-weight:600;margin-top:8px}
+.tarjeta .monto{font-size:44px;font-weight:900;line-height:1.05;margin-top:4px}
+.tarjeta .msj{background:rgba(255,255,255,.12);border-radius:12px;padding:12px;font-style:italic;line-height:1.45;margin-top:12px}
+.tarjeta .cod{font-size:26px;margin-top:4px;display:block}
+.mov{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #eef3fa;font-size:15px}
+.estado{display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="vCarga" class="card" style="margin-top:30px;text-align:center"><p class="muted">Cargando…</p></div>
+  <div id="vBuscar" class="card hidden" style="margin-top:30px">
+    <div class="sec">Consultar una tarjeta</div>
+    <label>Código de la tarjeta<input id="bCod" class="cod" placeholder="380-XXXXXX" autocapitalize="characters"></label>
+    <button class="btn" id="bBtn">Ver saldo</button>
+    <div class="err" id="bErr"></div>
+  </div>
+
+  <div id="vPend" class="hidden">
+    <div class="card" style="margin-top:30px">
+      <span class="estado" style="background:#fff4e5;color:#7a4300">Esperando el pago</span>
+      <h2 style="margin-top:12px;font-size:22px">Tarjeta <span class="cod" id="pCod"></span></h2>
+      <p class="muted" style="margin-top:8px">Todavía no confirmamos la transferencia de <b id="pMonto"></b>. Apenas se acredite, en esta misma página vas a ver la tarjeta lista para reenviar.</p>
+      <button class="btn sec2" onclick="location.reload()">Actualizar</button>
+    </div>
+  </div>
+
+  <div id="vOk" class="hidden">
+    <div class="tarjeta">
+      <div class="m"><img src="../../icono-192.png" alt="Radio Taxi 380mil"><b>Taxi 380mil</b></div>
+      <div class="t">TARJETA DE REGALO</div>
+      <div class="para" id="tPara"></div>
+      <div class="monto" id="tMonto"></div>
+      <div>en viajes en taxi</div>
+      <div class="msj hidden" id="tMsj"></div>
+      <div class="t" style="margin-top:16px">TU CÓDIGO</div>
+      <span class="cod" id="tCod"></span>
+    </div>
+    <div class="card">
+      <div class="sec">Te quedan</div>
+      <div style="font-size:34px;font-weight:900;color:var(--azul)" id="tSaldo"></div>
+      <span class="estado hidden" id="tEst"></span>
+      <div id="tMovs" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="sec">Cómo se usa</div>
+      <p class="muted"><b>1.</b> Pedí el taxi como siempre: <a href="tel:3414380000">341 4-380.000</a>.<br><b>2.</b> Al terminar el viaje, mostrale este código al chofer. Él lo carga y se descuenta del saldo.<br><b>3.</b> Si el saldo no alcanza, la diferencia se paga al chofer.</p>
+    </div>
+    <button class="btn" id="compartir">Mandar la tarjeta por WhatsApp</button>
+  </div>
+  <div class="prueba">Versión de prueba</div>
+  <footer>Radio Taxi 380mil · Rosario · Desde 1980</footer>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const pesos = n => "$" + Number(n).toLocaleString("es-AR");
+const fecha = s => new Date(s).toLocaleDateString("es-AR", { weekday: "short", day: "2-digit", month: "2-digit" });
+const cod = new URLSearchParams(location.search).get("c");
+function ver(c){
+  $("vCarga").classList.remove("hidden"); $("vBuscar").classList.add("hidden");
+  rpc("regalo_ver", { p_codigo: c }).then(d => {
+    $("vCarga").classList.add("hidden");
+    if(!d || d.error){ $("vBuscar").classList.remove("hidden"); $("bErr").textContent = d && d.error === "limite" ? "Demasiados intentos. Esperá unos minutos." : (c ? "No encontramos esa tarjeta." : ""); return; }
+    history.replaceState(null, "", "?c=" + encodeURIComponent(d.codigo));
+    if(d.estado === "pendiente"){ $("pCod").textContent = d.codigo; $("pMonto").textContent = pesos(d.monto); $("vPend").classList.remove("hidden"); return; }
+    $("tPara").textContent = d.para ? d.para + ", te regalaron" : "Te regalaron";
+    $("tMonto").textContent = pesos(d.monto); $("tCod").textContent = d.codigo; $("tSaldo").textContent = pesos(d.saldo);
+    if(d.mensaje){ $("tMsj").textContent = "“" + d.mensaje + "”" + (d.de ? " · " + d.de : ""); $("tMsj").classList.remove("hidden"); }
+    if(d.estado !== "activa"){ $("tEst").textContent = d.estado === "usada" ? "Ya se usó todo el saldo" : "Tarjeta anulada"; $("tEst").style.cssText = "background:#eef2f7;color:#3d4a5e;margin-top:8px"; $("tEst").classList.remove("hidden"); }
+    $("tMovs").innerHTML = (d.movs || []).map(m => `<div class="mov"><span>${fecha(m.at)} · móvil ${m.movil}</span><b>− ${pesos(m.importe)}</b></div>`).join("");
+    $("compartir").onclick = () => { const t = (d.para ? d.para + ", t" : "T") + "e regalaron " + pesos(d.monto) + " en viajes en Taxi 380mil 🚕\n" + (d.mensaje ? "“" + d.mensaje + "”\n" : "") + "Tu código: " + d.codigo + "\nPedí el taxi al 341 4-380.000 y al terminar mostrale el código al chofer.\nTu saldo: " + location.href;
+      if(navigator.share) navigator.share({ text: t }).catch(() => {}); else open("https://wa.me/?text=" + encodeURIComponent(t), "_blank"); };
+    $("vOk").classList.remove("hidden");
+  }).catch(() => { $("vCarga").innerHTML = '<p class="muted">Sin conexión. Probá de nuevo.</p>'; });
+}
+$("bBtn").onclick = () => { const c = $("bCod").value.trim(); if(c) ver(c); };
+if(cod) ver(cod); else { $("vCarga").classList.add("hidden"); $("vBuscar").classList.remove("hidden"); }
+</script>
+</body>
+</html>

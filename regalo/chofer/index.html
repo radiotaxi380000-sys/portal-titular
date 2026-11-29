@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cobrar con tarjeta de regalo · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="m"><img src="../../icono-192.png" alt="Radio Taxi 380mil"><b>Taxi 380mil · Choferes</b></div>
+    <h1>Cobrar con tarjeta de regalo</h1>
+    <p>El pasajero te muestra su código. Cargalo con el importe del reloj y se descuenta en el momento.</p>
+  </div>
+
+  <div id="vForm">
+    <div class="card first">
+      <label style="margin-top:0">Código del pasajero<input id="cod" class="cod" placeholder="380-XXXXXX" autocapitalize="characters" autocomplete="off"></label>
+      <label>Tu móvil<input id="movil" inputmode="numeric" maxlength="5" placeholder="Ej.: 125"></label>
+      <label>Importe del viaje (reloj)<input id="imp" inputmode="numeric" placeholder="$"></label>
+      <button class="btn" id="cobrar">Descontar del saldo</button>
+      <div class="err" id="err"></div>
+    </div>
+  </div>
+
+  <div id="vOk" class="hidden">
+    <div class="card first" style="text-align:center">
+      <div style="width:64px;height:64px;border-radius:50%;background:#e6f6ee;color:var(--verde);font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px">✓</div>
+      <h2 style="font-size:22px">Descontado <span id="oDesc"></span></h2>
+      <p class="muted" style="margin-top:6px">Tarjeta <b class="cod" id="oCod"></b> · móvil <b id="oMov"></b></p>
+      <div id="oDif" class="hidden" style="background:#fff4e5;border:1.5px solid #f0b46a;color:#6b3d00;border-radius:12px;padding:12px;margin-top:12px;font-weight:700"></div>
+      <p class="muted" style="margin-top:12px">Al pasajero le quedan <b id="oSaldo"></b>.<br>Anotá el código en tu planilla y rendilo en la cobranza como un cupón de cuenta corriente.</p>
+      <button class="btn" id="otro">Cargar otro</button>
+    </div>
+  </div>
+  <div class="prueba">Versión de prueba</div>
+  <footer>Radio Taxi 380mil · Cobranza</footer>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const pesos = n => "$" + Number(n).toLocaleString("es-AR");
+const st = { get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} } };
+$("movil").value = st.get("regalo_movil") || "";
+const ERR = { codigo: "Ese código no existe. Revisalo con el pasajero.", pendiente: "Esa tarjeta todavía no está activa (falta confirmar el pago). Cobrale el viaje normal.", estado: "Esa tarjeta ya no tiene saldo o está anulada.", sinsaldo: "Esa tarjeta ya no tiene saldo.", movil: "Ese número de móvil no existe.", importe: "Revisá el importe.", limite: "Demasiados intentos. Esperá unos minutos." };
+$("cobrar").onclick = async () => {
+  const c = $("cod").value.trim(), m = $("movil").value.replace(/\D/g,""), imp = parseInt($("imp").value.replace(/\D/g,""), 10);
+  if(!c || !m || !imp){ $("err").textContent = "Completá el código, tu móvil y el importe."; return; }
+  $("cobrar").disabled = true; $("err").textContent = "";
+  try{
+    const r = await rpc("regalo_canjear", { p_codigo: c, p_movil: m, p_importe: imp });
+    if(!r || !r.ok){ $("err").textContent = (r && ERR[r.error]) || "No se pudo descontar. Probá de nuevo."; }
+    else {
+      st.set("regalo_movil", m);
+      $("oDesc").textContent = pesos(r.descontado); $("oCod").textContent = r.codigo; $("oMov").textContent = m; $("oSaldo").textContent = pesos(r.saldo);
+      if(r.diferencia > 0){ $("oDif").textContent = "El saldo no alcanzó: cobrale " + pesos(r.diferencia) + " al pasajero."; $("oDif").classList.remove("hidden"); } else $("oDif").classList.add("hidden");
+      $("vForm").classList.add("hidden"); $("vOk").classList.remove("hidden");
+    }
+  }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo."; }
+  $("cobrar").disabled = false;
+};
+$("otro").onclick = () => { $("cod").value = ""; $("imp").value = ""; $("vOk").classList.add("hidden"); $("vForm").classList.remove("hidden"); };
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarjetas de regalo · Cobranza</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+<style>
+header{background:var(--azul);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+header img{width:36px;height:36px;border-radius:50%;background:#fff}header b{font-size:17px}header small{display:block;opacity:.85;font-size:12.5px}
+header button{margin-left:auto;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+main{max-width:1000px;margin:0 auto;padding:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:24px;color:var(--azul)}.kpi small{color:var(--suave);font-size:12.5px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border:1.5px solid var(--borde);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--suave)}
+.tabs button.act{background:var(--azul);border-color:var(--azul);color:#fff}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--suave);font-size:12.5px;padding:8px 6px;border-bottom:1px solid var(--borde)}
+td{padding:9px 6px;border-bottom:1px solid #eef3fa;vertical-align:top}
+.tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.t-pend{background:#fff4e5;color:#7a4300}.t-act{background:#e6f6ee;color:#0f6b42}.t-gris{background:#eef2f7;color:#3d4a5e}
+.mini{border:1.5px solid var(--azul);background:#fff;color:var(--azul);border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin:2px}
+.mini.p{background:var(--azul);color:#fff}.mini.r{border-color:#d9a19b;color:var(--rojo)}
+</style>
+</head>
+<body>
+<header><img src="../../icono-192.png" alt=""><div><b>Tarjetas de regalo</b><small id="hola">Cobranza · versión de prueba</small></div><button id="salir" class="hidden">Salir</button></header>
+<main>
+  <section class="card" id="vLogin" style="max-width:420px;margin:20px auto">
+    <div class="sec">Entrar</div>
+    <p class="muted">Con el mismo usuario y contraseña de las Novedades del Portal.</p>
+    <label>Tu nombre<input id="lNom" autocomplete="username"></label>
+    <label>Contraseña<input id="lPass" type="password" autocomplete="current-password"></label>
+    <button class="btn" id="lBtn">Entrar</button>
+    <div class="err" id="lErr"></div>
+  </section>
+
+  <section id="vApp" class="hidden">
+    <div class="kpis">
+      <div class="kpi"><b id="kPend">0</b><small>Esperando el pago</small></div>
+      <div class="kpi"><b id="kVend">$0</b><small>Vendido (activas y usadas)</small></div>
+      <div class="kpi"><b id="kUsado">$0</b><small>Usado en viajes</small></div>
+      <div class="kpi"><b id="kAPagar">$0</b><small>A pagar a choferes</small></div>
+    </div>
+    <div class="tabs"><button data-t="tar" class="act">Tarjetas</button><button data-t="mov">Viajes cobrados con tarjeta</button><button id="recargar" style="margin-left:auto">Actualizar</button></div>
+    <div class="card" id="pTar"><div class="tw"><table><thead><tr><th>Código</th><th>De → para</th><th>Monto</th><th>Saldo</th><th>Estado</th><th></th></tr></thead><tbody id="tTar"></tbody></table></div>
+      <p class="muted" style="margin-top:10px">Activá la tarjeta solo cuando veas la transferencia acreditada. El comprador ve la tarjeta en su link apenas la activás.</p></div>
+    <div class="card hidden" id="pMov"><div class="tw"><table><thead><tr><th>Fecha</th><th>Móvil</th><th>Tarjeta</th><th>Importe</th><th>Al chofer</th><th></th></tr></thead><tbody id="tMov"></tbody></table></div>
+      <p class="muted" style="margin-top:10px">Cuando le pagás al chofer en la ventanilla, marcá "Pagado". Si un chofer cargó mal un importe, "Anular" devuelve el saldo a la tarjeta (solo si todavía no se le pagó).</p></div>
+    <div class="err" id="aErr"></div>
+  </section>
+</main>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const st = { get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set: (k, v) => { try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} } };
+const pesos = n => "$" + Number(n || 0).toLocaleString("es-AR");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fh = s => new Date(s).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+let token = st.get("nov_token"), datos = null;
+$("lNom").value = st.get("nov_usr") || "";
+$("lBtn").onclick = async () => {
+  const nom = $("lNom").value.trim(), pass = $("lPass").value;
+  if(!nom || !pass){ $("lErr").textContent = "Poné tu nombre y tu contraseña."; return; }
+  $("lBtn").disabled = true;
+  try{ const r = await rpc("nov_entrar", { p_nombre: nom, p_pass: pass, p_nueva: null });
+    if(r.cambiar) $("lErr").textContent = "Primero entrá una vez en Novedades para elegir tu contraseña.";
+    else if(r.error) $("lErr").textContent = r.error === "limite" ? "Demasiados intentos. Esperá unos minutos." : "Nombre o contraseña incorrectos.";
+    else { token = r.token; st.set("nov_token", token); st.set("nov_nombre", r.nombre); st.set("nov_usr", nom); $("lPass").value = ""; $("lErr").textContent = ""; cargar(); }
+  }catch(e){ $("lErr").textContent = "Sin conexión. Probá de nuevo."; }
+  $("lBtn").disabled = false;
+};
+$("lPass").addEventListener("keydown", e => { if(e.key === "Enter") $("lBtn").click(); });
+function salir(){ token = null; st.set("nov_token", null); $("vApp").classList.add("hidden"); $("vLogin").classList.remove("hidden"); $("salir").classList.add("hidden"); }
+$("salir").onclick = salir;
+document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button[data-t]"); if(!b) return;
+  document.querySelectorAll(".tabs button[data-t]").forEach(x => x.classList.toggle("act", x === b));
+  $("pTar").classList.toggle("hidden", b.dataset.t !== "tar"); $("pMov").classList.toggle("hidden", b.dataset.t !== "mov"); };
+$("recargar").onclick = () => cargar();
+async function cargar(){
+  if(!token) return;
+  try{ const d = await rpc("regalo_panel", { p_token: token });
+    if(d.error){ salir(); return; }
+    datos = d; $("hola").textContent = "Cobranza · " + d.nombre + " · versión de prueba";
+    $("vLogin").classList.add("hidden"); $("vApp").classList.remove("hidden"); $("salir").classList.remove("hidden"); pintar();
+  }catch(e){ $("aErr").textContent = "Sin conexión. Probá de nuevo."; }
+}
+function pintar(){
+  const T = datos.tarjetas || [], M = datos.movs || [];
+  $("kPend").textContent = T.filter(t => t.estado === "pendiente").length;
+  $("kVend").textContent = pesos(T.filter(t => t.estado === "activa" || t.estado === "usada").reduce((a, t) => a + t.monto, 0));
+  $("kUsado").textContent = pesos(M.filter(m => !m.anulado).reduce((a, m) => a + m.importe, 0));
+  $("kAPagar").textContent = pesos(M.filter(m => !m.anulado && !m.pagado).reduce((a, m) => a + m.importe, 0));
+  const E = { pendiente: ["Esperando el pago", "t-pend"], activa: ["Activa", "t-act"], usada: ["Usada", "t-gris"], anulada: ["Anulada", "t-gris"] };
+  $("tTar").innerHTML = T.length ? T.map(t => `<tr><td><b class="cod">${esc(t.codigo)}</b><br><small class="muted">${fh(t.creado)}</small></td>
+    <td>${esc(t.de_nombre)} <small class="muted">${esc(t.de_tel)}</small><br>→ ${esc(t.para || "—")}</td><td>${pesos(t.monto)}</td><td>${pesos(t.saldo)}</td>
+    <td><span class="tag ${E[t.estado][1]}">${E[t.estado][0]}</span>${t.activada_por ? `<br><small class="muted">por ${esc(t.activada_por)}</small>` : ""}</td>
+    <td>${t.estado === "pendiente" ? `<button class="mini p" data-a="activar" data-c="${esc(t.codigo)}">Activar</button>` : ""}${t.estado === "pendiente" || t.estado === "activa" ? `<button class="mini r" data-a="anular" data-c="${esc(t.codigo)}">Anular</button>` : ""}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="muted">Todavía no hay tarjetas.</td></tr>`;
+  $("tMov").innerHTML = M.length ? M.map(m => `<tr style="${m.anulado ? "opacity:.5;text-decoration:line-through" : ""}"><td>${fh(m.at)}</td><td><b>${esc(m.movil)}</b></td><td class="cod">${esc(m.codigo)}</td><td>${pesos(m.importe)}</td>
+    <td>${m.anulado ? "Anulado" : m.pagado ? `<span class="tag t-act">Pagado</span><br><small class="muted">${esc(m.pagado_por)}</small>` : `<span class="tag t-pend">Pendiente</span>`}</td>
+    <td>${!m.anulado && !m.pagado ? `<button class="mini p" data-a="pagar" data-m="${m.id}">Pagado</button><button class="mini r" data-a="anular_mov" data-m="${m.id}">Anular</button>` : ""}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="muted">Todavía no hay viajes cobrados con tarjeta.</td></tr>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-a]"); if(!b) return;
+  const a = b.dataset.a, txt = { activar: "¿Confirmás que la transferencia está acreditada? La tarjeta queda activa.", anular: "¿Anular esta tarjeta? No se va a poder usar más.", anular_mov: "¿Anular este cobro? El importe vuelve al saldo de la tarjeta.", pagar: null }[a];
+  if(txt && !confirm(txt)) return;
+  b.disabled = true;
+  try{ const r = await rpc("regalo_accion", { p_token: token, p_accion: a, p_codigo: b.dataset.c || null, p_mov: b.dataset.m ? +b.dataset.m : null });
+    if(r.error === "sesion"){ salir(); return; } await cargar();
+  }catch(err){ $("aErr").textContent = "Sin conexión. Probá de nuevo."; b.disabled = false; }
+});
+if(token) cargar();
+</script>
+</body>
+</html>

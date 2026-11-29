@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regalá viajes · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icono-192.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="m"><img src="../icono-192.png" alt="Radio Taxi 380mil"><b>Taxi 380mil</b></div>
+    <h1>Regalá viajes en taxi</h1>
+    <p>Para tus viejos, tus hijos o tu equipo. Lo usan cuando quieran: piden el taxi como siempre y pagan con el código.</p>
+  </div>
+
+  <div id="vForm">
+    <div class="card first">
+      <div class="sec">Elegí el monto</div>
+      <div class="montos" id="montos"></div>
+      <label>Para quién<input id="para" maxlength="40" placeholder="Mamá"></label>
+      <label>Mensaje (opcional)<textarea id="msj" maxlength="160" placeholder="¡Feliz Navidad! Para que vayas y vuelvas tranquila."></textarea></label>
+    </div>
+    <div class="card">
+      <div class="sec">Tus datos</div>
+      <label>Tu nombre<input id="de" maxlength="40" autocomplete="name"></label>
+      <label>Tu WhatsApp<input id="tel" inputmode="tel" maxlength="20" placeholder="341 ..." autocomplete="tel"></label>
+      <button class="btn" id="comprar">Continuar</button>
+      <div class="err" id="err"></div>
+    </div>
+  </div>
+
+  <div id="vPago" class="hidden">
+    <div class="card first">
+      <div class="sec">Último paso: el pago</div>
+      <p class="muted">Transferí <b id="pMonto" style="color:var(--texto)"></b> a cualquiera de estos alias:</p>
+      <p style="margin-top:10px;font-size:16px;line-height:1.7"><b>Mercado Pago:</b> <span class="cod">radio.380.mil.mp</span><br><b>Banco Credicoop:</b> <span class="cod">radio.380.mil</span></p>
+      <p class="muted" style="margin-top:10px">Tu número de regalo es <b class="cod" id="pCod" style="color:var(--texto)"></b>. Avisanos por WhatsApp cuando transfieras: apenas lo veamos, activamos la tarjeta.</p>
+      <a class="btn" id="pWa" target="_blank" rel="noopener">Avisar que transferí</a>
+      <a class="btn sec2" id="pLink">Ver mi tarjeta</a>
+      <p class="muted" style="margin-top:12px">Guardá ese link: cuando esté activa, desde ahí la reenviás a quien se la regalás.</p>
+    </div>
+  </div>
+
+  <div class="prueba">Versión de prueba</div>
+  <footer>Radio Taxi 380mil · Rosario · Desde 1980 · 341 4-380.000</footer>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const WA = "5493413138944";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const pesos = n => "$" + Number(n).toLocaleString("es-AR");
+let monto = null;
+rpc("regalo_montos").then(ms => {
+  $("montos").innerHTML = (ms || []).map(m => `<button type="button" data-m="${m}">${pesos(m)}</button>`).join("");
+  $("montos").onclick = e => { const b = e.target.closest("button"); if(!b) return; monto = +b.dataset.m; [...$("montos").children].forEach(x => x.classList.toggle("on", x === b)); };
+}).catch(() => { $("err").textContent = "Sin conexión. Probá de nuevo en un rato."; });
+$("comprar").onclick = async () => {
+  const de = $("de").value.trim(), tel = $("tel").value.trim();
+  if(!monto){ $("err").textContent = "Elegí un monto."; return; }
+  if(!de || tel.replace(/\D/g,"").length < 8){ $("err").textContent = "Poné tu nombre y tu WhatsApp."; return; }
+  $("comprar").disabled = true; $("err").textContent = "";
+  try{
+    const r = await rpc("regalo_comprar", { p_monto: monto, p_para: $("para").value, p_mensaje: $("msj").value, p_de: de, p_tel: tel });
+    if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Hay muchos pedidos en este momento. Probá en un rato." : "No se pudo guardar. Revisá los datos."; $("comprar").disabled = false; return; }
+    const link = location.origin + location.pathname.replace(/index\.html$/,"") + "t/?c=" + encodeURIComponent(r.codigo);
+    $("pMonto").textContent = pesos(r.monto); $("pCod").textContent = r.codigo; $("pLink").href = link;
+    $("pWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("Hola, transferí " + pesos(r.monto) + " para la tarjeta de regalo " + r.codigo + " (" + de + "). Te mando el comprobante.");
+    $("vForm").classList.add("hidden"); $("vPago").classList.remove("hidden"); scrollTo(0,0);
+  }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo."; $("comprar").disabled = false; }
+};
+</script>
+</body>
+</html>
