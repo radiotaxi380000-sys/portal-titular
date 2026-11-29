@@ -30,7 +30,7 @@ td{padding:9px 6px;border-bottom:1px solid #eef3fa;vertical-align:top}
 </style>
 </head>
 <body>
-<header><img src="../../icono-192.png" alt=""><div><b>Tarjetas de regalo</b><small id="hola">Cobranza · versión de prueba</small></div><button id="salir" class="hidden">Salir</button></header>
+<header><img src="../../icono-192.png" alt=""><div><b>Tarjetas de regalo</b><small id="hola">Cobranza</small></div><button id="salir" class="hidden">Salir</button></header>
 <main>
   <section class="card" id="vLogin" style="max-width:420px;margin:20px auto">
     <div class="sec">Entrar</div>
@@ -88,7 +88,7 @@ async function cargar(){
   if(!token) return;
   try{ const d = await rpc("regalo_panel", { p_token: token });
     if(d.error){ salir(); return; }
-    datos = d; $("hola").textContent = "Cobranza · " + d.nombre + " · versión de prueba";
+    datos = d; $("hola").textContent = "Cobranza · " + d.nombre;
     $("vLogin").classList.add("hidden"); $("vApp").classList.remove("hidden"); $("salir").classList.remove("hidden"); pintar();
   }catch(e){ $("aErr").textContent = "Sin conexión. Probá de nuevo."; }
 }
