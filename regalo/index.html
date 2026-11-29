@@ -20,7 +20,7 @@
   <div id="vForm">
     <div class="card first">
       <div class="sec">Elegí el monto</div>
-      <div class="montos" id="montos"></div>
+      <div class="montos" id="montos"><button type="button" data-m="10000">$10.000</button><button type="button" data-m="20000">$20.000</button><button type="button" data-m="30000">$30.000</button></div>
       <label>Para quién<input id="para" maxlength="40" placeholder="Mamá"></label>
       <label>Mensaje (opcional)<textarea id="msj" maxlength="160" placeholder="¡Feliz cumple! Para que vayas y vuelvas tranquila."></textarea></label>
     </div>
@@ -54,13 +54,11 @@ const $ = id => document.getElementById(id);
 const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
 const pesos = n => "$" + Number(n).toLocaleString("es-AR");
 let monto = null;
-rpc("regalo_montos").then(ms => {
-  $("montos").innerHTML = (ms || []).map(m => `<button type="button" data-m="${m}">${pesos(m)}</button>`).join("");
-  $("montos").onclick = e => { const b = e.target.closest("button"); if(!b) return; monto = +b.dataset.m; [...$("montos").children].forEach(x => x.classList.toggle("on", x === b)); };
-}).catch(() => { $("err").textContent = "Sin conexión. Probá de nuevo en un rato."; });
+$("montos").onclick = e => { const b = e.target.closest("button"); if(!b) return; monto = +b.dataset.m; [...$("montos").children].forEach(x => x.classList.toggle("on", x === b)); $("err").textContent = ""; };
+rpc("regalo_montos").then(ms => { if(Array.isArray(ms) && ms.length) $("montos").innerHTML = ms.map(m => `<button type="button" data-m="${m}">${pesos(m)}</button>`).join(""); }).catch(() => {});
 $("comprar").onclick = async () => {
   const de = $("de").value.trim(), tel = $("tel").value.trim();
-  if(!monto){ $("err").textContent = "Elegí un monto."; return; }
+  if(!monto){ $("err").textContent = "Elegí un monto arriba de todo."; $("montos").scrollIntoView({behavior:"smooth", block:"center"}); return; }
   if(!de || tel.replace(/\D/g,"").length < 8){ $("err").textContent = "Poné tu nombre y tu WhatsApp."; return; }
   $("comprar").disabled = true; $("err").textContent = "";
   try{
