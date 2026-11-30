@@ -509,6 +509,7 @@ function pintarNovedades(){
 function ytId(u){ const m = String(u||"").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/); return m ? m[1] : null; }
 function videoHtml(u){ if(!u || !/^https?:\/\//i.test(u)) return ""; const id = ytId(u);
   if(id) return `<div class="nov-vid"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="Video" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
+  if(/\.mp4(\?|#|$)/i.test(u)) return `<video class="nov-mp4" src="${esc(u)}" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:12px;margin-top:10px;background:#000"></video>`;
   return /drive\.google|vimeo|\.mp4/i.test(u) ? `<a class="btn btn-ghost" style="margin-top:10px" href="${esc(u)}" target="_blank" rel="noopener">▶️ Ver video</a>` : `<a class="btn btn-ghost" style="margin-top:10px" href="${esc(u)}" target="_blank" rel="noopener">👉 Ver más</a>`; }
 /* Imágenes: se piden aparte y se guardan mientras está abierta la app */
 const imgCache = {};
