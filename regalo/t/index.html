@@ -36,6 +36,9 @@
       <span class="estado" style="background:#fff4e5;color:#7a4300">Esperando el pago</span>
       <h2 style="margin-top:12px;font-size:22px">Tarjeta <span class="cod" id="pCod"></span></h2>
       <p class="muted" style="margin-top:8px">Todavía no confirmamos la transferencia de <b id="pMonto"></b>. Apenas se acredite, en esta misma página vas a ver la tarjeta lista para reenviar.</p>
+      <p class="muted hidden" id="pVerif" style="margin-top:8px"><b>Estamos confirmando tu pago con Mercado Pago…</b> No cierres esta página.</p>
+      <button class="btn hidden" id="tMp" type="button">Pagar con Mercado Pago</button>
+      <p class="err" id="tMpErr"></p>
       <button class="btn sec2" onclick="location.reload()">Actualizar</button>
     </div>
   </div>
@@ -71,14 +74,26 @@ const $ = id => document.getElementById(id);
 const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
 const pesos = n => "$" + Number(n).toLocaleString("es-AR");
 const fecha = s => new Date(s).toLocaleDateString("es-AR", { weekday: "short", day: "2-digit", month: "2-digit" });
-const cod = new URLSearchParams(location.search).get("c");
+const Q = new URLSearchParams(location.search), cod = Q.get("c");
+const FN = "https://muemdhlrsjlmxvfraljp.supabase.co/functions/v1/regalo-mp";
+const fn = b => fetch(FN, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(r => r.json());
+const pagoId = Q.get("payment_id") || Q.get("collection_id") || "";
+const volvioDePago = Q.get("pago") === "1" && !/rejected|null|failure/.test(Q.get("status") || Q.get("collection_status") || "");
+let codMp = null, intentos = 0;
+const mpListo = fn({ accion: "estado" }).then(d => !!(d && d.mp)).catch(() => false);
+if(volvioDePago && pagoId) fn({ accion: "verificar", pago: pagoId }).catch(() => {});
+document.addEventListener("DOMContentLoaded", () => {});
 function ver(c){
   $("vCarga").classList.remove("hidden"); $("vBuscar").classList.add("hidden");
   rpc("regalo_ver", { p_codigo: c }).then(d => {
     $("vCarga").classList.add("hidden");
     if(!d || d.error){ $("vBuscar").classList.remove("hidden"); $("bErr").textContent = d && d.error === "limite" ? "Demasiados intentos. Esperá unos minutos." : (c ? "No encontramos esa tarjeta." : ""); return; }
     history.replaceState(null, "", "?c=" + encodeURIComponent(d.codigo));
-    if(d.estado === "pendiente"){ $("pCod").textContent = d.codigo; $("pMonto").textContent = pesos(d.monto); $("vPend").classList.remove("hidden"); return; }
+    if(d.estado === "pendiente"){ $("pCod").textContent = d.codigo; $("pMonto").textContent = pesos(d.monto); $("vPend").classList.remove("hidden");
+      codMp = d.codigo; mpListo.then(ok => { if(ok && !volvioDePago) $("tMp").classList.remove("hidden"); });
+      if(volvioDePago && intentos < 30){ $("pVerif").classList.remove("hidden"); intentos++; setTimeout(() => ver(d.codigo), 4000); }
+      return; }
+    $("pVerif").classList.add("hidden"); $("vPend").classList.add("hidden");
     $("tPara").textContent = d.para ? d.para + ", te regalaron" : "Te regalaron";
     $("tMonto").textContent = pesos(d.monto); $("tCod").textContent = d.codigo; $("tSaldo").textContent = pesos(d.saldo);
     if(d.mensaje){ $("tMsj").textContent = "“" + d.mensaje + "”" + (d.de ? " · " + d.de : ""); $("tMsj").classList.remove("hidden"); }
@@ -89,6 +104,10 @@ function ver(c){
     $("vOk").classList.remove("hidden");
   }).catch(() => { $("vCarga").innerHTML = '<p class="muted">Sin conexión. Probá de nuevo.</p>'; });
 }
+$("tMp").onclick = async () => { $("tMp").disabled = true; $("tMpErr").textContent = "";
+  try{ const d = await fn({ accion: "crear", codigo: codMp }); if(d && d.url){ location.href = d.url; return; } $("tMpErr").textContent = "No se pudo abrir Mercado Pago. Probá de nuevo."; }
+  catch(e){ $("tMpErr").textContent = "Sin conexión. Probá de nuevo."; }
+  $("tMp").disabled = false; };
 $("bBtn").onclick = () => { const c = $("bCod").value.trim(); if(c) ver(c); };
 if(cod) ver(cod); else { $("vCarga").classList.add("hidden"); $("vBuscar").classList.remove("hidden"); }
 </script>

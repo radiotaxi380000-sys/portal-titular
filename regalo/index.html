@@ -36,7 +36,13 @@
   <div id="vPago" class="hidden">
     <div class="card first">
       <div class="sec">Último paso: el pago</div>
-      <p class="muted">Transferí <b id="pMonto" style="color:var(--texto)"></b> a cualquiera de estos alias:</p>
+      <div id="mpBox" class="hidden">
+        <p class="muted">Pagá <b id="pMonto2" style="color:var(--texto)"></b> con Mercado Pago (dinero en cuenta, débito o crédito) y <b style="color:var(--texto)">la tarjeta se activa al instante</b>, a cualquier hora.</p>
+        <button class="btn" id="pMp" type="button">Pagar con Mercado Pago</button>
+        <p class="err" id="pMpErr"></p>
+        <p class="muted" style="margin-top:14px">O si preferís transferir:</p>
+      </div>
+      <p class="muted" id="pTrTxt">Transferí <b id="pMonto" style="color:var(--texto)"></b> a cualquiera de estos alias:</p>
       <p style="margin-top:10px;font-size:16px;line-height:1.7"><b>Mercado Pago:</b> <span class="cod">radio.380.mil.mp</span><br><b>Banco Credicoop:</b> <span class="cod">radio.380.mil</span></p>
       <p class="muted" style="margin-top:10px">Tu número de regalo es <b class="cod" id="pCod" style="color:var(--texto)"></b>. Avisanos por WhatsApp cuando transfieras: apenas lo veamos, activamos la tarjeta.</p>
       <a class="btn" id="pWa" target="_blank" rel="noopener">Avisar que transferí</a>
@@ -53,7 +59,18 @@ const WA = "5493413138944";
 const $ = id => document.getElementById(id);
 const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
 const pesos = n => "$" + Number(n).toLocaleString("es-AR");
-let monto = null;
+let monto = null, codMp = null, hayMp = false;
+const FN = "https://muemdhlrsjlmxvfraljp.supabase.co/functions/v1/regalo-mp";
+const fn = b => fetch(FN, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(r => r.json());
+fn({ accion: "estado" }).then(d => { hayMp = !!(d && d.mp); }).catch(() => {});
+$("pMp").onclick = async () => {
+  $("pMp").disabled = true; $("pMpErr").textContent = "";
+  try{ const d = await fn({ accion: "crear", codigo: codMp });
+    if(d && d.url){ location.href = d.url; return; }
+    $("pMpErr").textContent = "No se pudo abrir Mercado Pago. Probá de nuevo o transferí.";
+  }catch(e){ $("pMpErr").textContent = "Sin conexión. Probá de nuevo."; }
+  $("pMp").disabled = false;
+};
 $("montos").onclick = e => { const b = e.target.closest("button"); if(!b) return; monto = +b.dataset.m; [...$("montos").children].forEach(x => x.classList.toggle("on", x === b)); $("err").textContent = ""; };
 rpc("regalo_montos").then(ms => { if(Array.isArray(ms) && ms.length) $("montos").innerHTML = ms.map(m => `<button type="button" data-m="${m}">${pesos(m)}</button>`).join(""); }).catch(() => {});
 $("comprar").onclick = async () => {
@@ -67,6 +84,8 @@ $("comprar").onclick = async () => {
     const link = location.origin + location.pathname.replace(/index\.html$/,"") + "t/?c=" + encodeURIComponent(r.codigo);
     $("pMonto").textContent = pesos(r.monto); $("pCod").textContent = r.codigo; $("pLink").href = link;
     $("pWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("Hola, transferí " + pesos(r.monto) + " para la tarjeta de regalo " + r.codigo + " (" + de + "). Te mando el comprobante.");
+    $("pMonto2").textContent = pesos(r.monto); codMp = r.codigo;
+    if(hayMp){ $("mpBox").classList.remove("hidden"); $("pWa").textContent = "Transferí: avisar por WhatsApp"; }
     $("vForm").classList.add("hidden"); $("vPago").classList.remove("hidden"); scrollTo(0,0);
   }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo."; $("comprar").disabled = false; }
 };
