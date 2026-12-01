@@ -46,6 +46,11 @@ const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Au
 const pesos = n => "$" + Number(n).toLocaleString("es-AR");
 const st = { get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} } };
 $("movil").value = st.get("regalo_movil") || "";
+{ const c0 = new URLSearchParams(location.search).get("c");
+  if(c0){ $("cod").value = c0; const av = document.createElement("div");
+    av.style.cssText = "background:#e8f5e9;color:#1b5e20;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.45";
+    av.innerHTML = "<b>El pasajero paga con tarjeta de regalo de Radio Taxi 380mil.</b> Es oficial de la empresa: se descuenta acá y lo rendís en la cobranza como un cupón de cuenta corriente. El código ya está cargado: poné tu móvil y el importe del reloj.";
+    $("cod").closest("form, .card, div").prepend(av); setTimeout(() => ($("movil").value ? $("imp") : $("movil")).focus(), 300); } }
 const ERR = { codigo: "Ese código no existe. Revisalo con el pasajero.", pendiente: "Esa tarjeta todavía no está activa (falta confirmar el pago). Cobrale el viaje normal.", estado: "Esa tarjeta ya no tiene saldo o está anulada.", sinsaldo: "Esa tarjeta ya no tiene saldo.", movil: "Ese número de móvil no existe.", importe: "Revisá el importe.", limite: "Demasiados intentos. Esperá unos minutos." };
 $("cobrar").onclick = async () => {
   const c = $("cod").value.trim(), m = $("movil").value.replace(/\D/g,""), imp = parseInt($("imp").value.replace(/\D/g,""), 10);

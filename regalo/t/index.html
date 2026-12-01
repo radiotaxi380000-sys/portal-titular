@@ -64,10 +64,17 @@
       <div class="sec">Cómo se usa</div>
       <p class="muted"><b>1.</b> Pedí el taxi como siempre: <a href="tel:3414380000">341 4-380.000</a>.<br><b>2.</b> Al terminar el viaje, mostrale este código al chofer. Él lo carga y se descuenta del saldo.<br><b>3.</b> Si el saldo no alcanza, la diferencia se paga al chofer.</p>
     </div>
+    <div class="card" id="qrBox" style="text-align:center">
+      <div class="sec">Para el chofer</div>
+      <p class="muted" style="margin-top:6px">Si el chofer no conoce la tarjeta, mostrale este QR. Es la página <b style="color:var(--texto)">oficial de cobro de Radio Taxi 380mil</b>: escanea, pone su móvil y el importe, y listo.</p>
+      <div id="qrChofer" style="width:200px;margin:12px auto 4px"></div>
+      <p class="muted" style="font-size:13px">Ante cualquier duda, el chofer puede consultar con la central.</p>
+    </div>
     <button class="btn" id="compartir">Mandar la tarjeta por WhatsApp</button>
   </div>
   <footer>Radio Taxi 380mil · Rosario · Desde 1980</footer>
 </div>
+<script src="../qr.js"></script>
 <script>
 const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
 const $ = id => document.getElementById(id);
@@ -101,6 +108,8 @@ function ver(c){
     $("tMovs").innerHTML = (d.movs || []).map(m => `<div class="mov"><span>${fecha(m.at)} · móvil ${m.movil}</span><b>− ${pesos(m.importe)}</b></div>`).join("");
     $("compartir").onclick = () => { const t = (d.para ? d.para + ", t" : "T") + "e regalaron " + pesos(d.monto) + " en viajes en Taxi 380mil 🚕\n" + (d.mensaje ? "“" + d.mensaje + "”\n" : "") + "Tu código: " + d.codigo + "\nPedí el taxi al 341 4-380.000 y al terminar mostrale el código al chofer.\nTu saldo: " + location.href;
       if(navigator.share) navigator.share({ text: t }).catch(() => {}); else open("https://wa.me/?text=" + encodeURIComponent(t), "_blank"); };
+    try{ const q = qrcode(0, "M"); q.addData(location.origin + location.pathname.replace(/t\/(index\.html)?$/, "") + "chofer/?c=" + encodeURIComponent(d.codigo)); q.make(); $("qrChofer").innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }catch(e){ $("qrBox").classList.add("hidden"); }
+    if(d.estado !== "activa") $("qrBox").classList.add("hidden");
     $("vOk").classList.remove("hidden");
   }).catch(() => { $("vCarga").innerHTML = '<p class="muted">Sin conexión. Probá de nuevo.</p>'; });
 }
