@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Traslados LVC · Radio Taxi 380mil</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icono-192.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#0b3d91">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#eef3fb;color:#14213d}
+header{background:linear-gradient(135deg,#082d67,#0b3d91);color:#fff;padding:18px 18px 22px}
+.hrow{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto}
+.hrow img{width:48px;height:48px;border-radius:50%;background:#fff}
+h1{font-size:20px;margin:0}header small{opacity:.85}
+main{max-width:900px;margin:-12px auto 40px;padding:0 14px}
+.card{background:#fff;border-radius:18px;box-shadow:0 4px 18px rgba(8,45,103,.08);padding:16px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin:14px 0 10px}.tabs button{flex:1;border:0;border-radius:12px;padding:11px;font-weight:700;font-size:15px;background:#fff;color:#0b3d91;cursor:pointer}
+.tabs button.on{background:#0b3d91;color:#fff}
+.dia{font-weight:800;color:#0b3d91;margin:18px 4px 8px;font-size:15px;text-transform:capitalize}
+.via{background:#fff;border-radius:16px;padding:14px 14px 12px;margin-bottom:10px;box-shadow:0 2px 10px rgba(8,45,103,.06);border-left:5px solid #0b3d91}
+.via.ok{border-left-color:#1a8a4a}.via.anu{border-left-color:#b9c6d8;opacity:.75}
+.r1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.pac{font-weight:800;font-size:16px}.art{font-size:13px;color:#5b6b85;margin-top:2px}
+.hr{text-align:right;white-space:nowrap}.hr b{font-size:18px;color:#0b3d91;display:block}.hr span{font-size:12px;color:#5b6b85}
+.ruta{margin:8px 0 10px;font-size:14px;color:#2d3c57}
+.pasos{display:flex;gap:6px;flex-wrap:wrap}
+.p{font-size:12.5px;padding:5px 9px;border-radius:20px;background:#f1f4f9;color:#8a97ab;font-weight:600}
+.p.si{background:#e7f6ee;color:#0f7a3d}
+.tag{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.tv{background:#e3ecfa;color:#0b3d91}.tt{background:#fff4d6;color:#8a5a00}
+.vacio{text-align:center;color:#5b6b85;padding:30px 10px}
+input{width:100%;padding:13px 14px;border:1px solid #cdd8ea;border-radius:12px;font-size:16px;margin:8px 0}
+button.pri{width:100%;background:#0b3d91;color:#fff;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;cursor:pointer}
+.err{color:#b3261e;font-weight:600;min-height:20px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;color:#5b6b85;font-size:12.5px;padding:6px 4px}td{padding:8px 4px;border-top:1px solid #eef2f8}
+.num{text-align:right}.big{font-weight:800;color:#0b3d91}
+.nota{font-size:13.5px;color:#4a5872;line-height:1.5}
+.pie{text-align:center;font-size:13px;color:#5b6b85;margin-top:20px}
+.pie a{color:#0b3d91;font-weight:700}
+.hidden{display:none}
+</style></head><body>
+<header><div class="hrow"><img src="../icono-192.png" alt=""><div><h1>Traslados LVC</h1><small>Radio Taxi 380mil · Rosario · desde 1980</small></div></div></header>
+<main>
+<div id="vLogin" class="card" style="margin-top:22px">
+  <p style="margin:4px 0 2px;font-weight:700">Seguimiento de sus traslados</p>
+  <p class="nota">Ingresá el código de acceso que te pasamos.</p>
+  <input id="cod" placeholder="Ej.: LVC-XXXXXX" autocomplete="off" autocapitalize="characters">
+  <div class="err" id="lErr"></div>
+  <button class="pri" id="entrar">Entrar</button>
+</div>
+<div id="vApp" class="hidden">
+  <div class="tabs"><button id="tV" class="on">🚕 Traslados</button><button id="tT">⭐ Tarifas</button></div>
+  <div id="pV">
+    <div class="card nota" style="margin-bottom:4px">Cada traslado pasa por estos pasos: <b>Recibido</b> → <b>Coordinado con el paciente</b> → <b>Móvil asignado</b> → <b>Realizado</b>. La hora de búsqueda se calcula según el turno y la distancia. Se actualiza sola.</div>
+    <div id="lista"></div>
+    <p class="pie" id="act"></p>
+  </div>
+  <div id="pT" class="hidden">
+    <div class="card"><p style="margin:0 0 6px;font-weight:800;color:#0b3d91">Tarifario LVC · ida y vuelta</p>
+    <p class="nota" style="margin-top:0">Precios totales: lo buscamos, lo traemos a Rosario y, cuando nos avisan que está listo, lo llevamos de vuelta. No se cobra espera. Precios al centro de cada localidad; si la dirección queda en las afueras, se ajusta a los km reales. Dentro de Rosario va por reloj.</p>
+    <div id="tabla"></div></div>
+  </div>
+  <p class="pie">¿Algo para avisarnos? <a href="https://wa.me/5493416536382" target="_blank" rel="noopener">WhatsApp 341 653-6382</a></p>
+</div>
+</main>
+<script>
+const SB="https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/",KEY="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $=id=>document.getElementById(id);
+const st={get:k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+async function rpc(f,b){const r=await fetch(SB+f,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(b)});return r.json()}
+const TAR=[["Villa Gobernador Gálvez (Villa Diego y Pueblo Nuevo)",22000],["Granadero Baigorria",26400],["Pérez",28600],["Capitán Bermúdez",33000],["Álvarez",36000],["Funes",37400],["Soldini",37400],["Ibarlucea",39600],["Alvear",39600],["Fray Luis Beltrán",44000],["Pueblo Esther",44000],["Piñero",44000],["San Lorenzo",55000],["Zavalla",55000],["General Lagos",55000],["Roldán",57200],["Arroyo Seco",59400],["Puerto General San Martín",66000],["Fighiera",77000],["Timbúes",88000],["Carcarañá",99000],["Oliveros",110000],["Villa Constitución",121000],["Casilda",132000],["Cañada de Gómez",143000],["San Nicolás",143000],["Firmat",231000],["Coronda",275000],["Venado Tuerto",363000],["Santa Fe",374000]];
+const money=n=>"$ "+Number(n).toLocaleString("es-AR");
+$("tabla").innerHTML="<table><tr><th>Localidad</th><th class='num'>Ida y vuelta</th></tr>"+TAR.map(t=>"<tr><td>"+t[0]+"</td><td class='num big'>"+money(t[1])+"</td></tr>").join("")+"</table>";
+function hoyStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function diaTxt(f){const h=hoyStr(),m=new Date();m.setDate(m.getDate()+1);const ay=new Date();ay.setDate(ay.getDate()-1);
+  if(f===h)return "Hoy";if(f===hoyStr(m))return "Mañana";if(f===hoyStr(ay))return "Ayer";
+  return new Date(f+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"})}
+const hm=t=>t?new Date(t).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false}):"";
+let cod=st.get("lvc_cod"),items=[];
+function pintar(){const h=hoyStr();
+  const fut=items.filter(x=>x.fecha>=h),pas=items.filter(x=>x.fecha<h).reverse();
+  const grupo=L=>{let o="",d="";L.forEach(x=>{if(x.fecha!==d){d=x.fecha;o+=`<div class="dia">${diaTxt(d)}</div>`}o+=card(x)});return o};
+  $("lista").innerHTML=(fut.length?grupo(fut):`<div class="vacio">No hay traslados próximos cargados.</div>`)+(pas.length?`<div class="dia" style="margin-top:28px;color:#5b6b85">Últimos días</div>`+grupo(pas):"");
+  $("act").textContent="Actualizado a las "+new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false})}
+function card(x){const hecho=x.estado==="hecho",anu=x.estado==="anulado";
+  const p=(ok,t)=>`<span class="p ${ok?"si":""}">${ok?"✓ ":""}${t}</span>`;
+  const coord=!!x.coordinado;
+  return `<div class="via ${hecho?"ok":anu?"anu":""}"><div class="r1"><div><div class="pac">${esc(x.paciente||"")}${x.vuelta?'<span class="tag tv">VUELTA</span>':""}${x.tarifado?'<span class="tag tt">TARIFADO</span>':""}</div><div class="art">${esc(x.art||"")}</div></div>
+    <div class="hr">${x.vuelta?`<b>≈ ${esc(x.busca||x.hora||"")}</b><span>se coordina al terminar</span>`:`<b>${esc(x.busca||"")}</b><span>búsqueda · turno ${esc(x.hora||"")}</span>`}</div></div>
+    <div class="ruta">📍 ${esc(x.desde||"")} → ${esc(x.hasta||"")}</div>
+    <div class="pasos">${anu?p(false,"Cancelado"):p(true,"Recibido")+p(coord||hecho,"Coordinado con el paciente"+(coord?" "+hm(x.coordinado):""))+p(!!x.movil||hecho,x.movil?"Móvil "+esc(x.movil):"Móvil asignado")+p(hecho,"Realizado")}</div></div>`}
+async function cargar(silencio){try{const d=await rpc("lvc_listar",{p_codigo:cod});if(d.error){if(!silencio)salir("El código no es correcto.");return false}items=d.items||[];pintar();return true}catch(e){if(!silencio)$("lErr").textContent="Sin conexión. Probá de nuevo.";return false}}
+function salir(m){cod="";st.set("lvc_cod","");$("vApp").classList.add("hidden");$("vLogin").classList.remove("hidden");$("lErr").textContent=m||""}
+$("entrar").onclick=async()=>{const c=$("cod").value.trim().toUpperCase();if(!c){$("lErr").textContent="Poné el código.";return}cod=c;$("entrar").disabled=true;
+  if(await cargar()){st.set("lvc_cod",c);$("vLogin").classList.add("hidden");$("vApp").classList.remove("hidden")}$("entrar").disabled=false};
+$("cod").addEventListener("keydown",e=>{if(e.key==="Enter")$("entrar").click()});
+$("tV").onclick=()=>{$("tV").classList.add("on");$("tT").classList.remove("on");$("pV").classList.remove("hidden");$("pT").classList.add("hidden")};
+$("tT").onclick=()=>{$("tT").classList.add("on");$("tV").classList.remove("on");$("pT").classList.remove("hidden");$("pV").classList.add("hidden")};
+const q=new URLSearchParams(location.search).get("c");if(q){cod=q.toUpperCase();st.set("lvc_cod",cod)}
+if(cod){cargar().then(ok=>{if(ok){$("vLogin").classList.add("hidden");$("vApp").classList.remove("hidden")}})}
+setInterval(()=>{if(cod&&!document.hidden)cargar(true)},60000);
+</script></body></html>
