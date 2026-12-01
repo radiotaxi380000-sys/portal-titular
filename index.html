@@ -473,6 +473,10 @@ function mostrar(r){
     ? '<div class="aviso ok">No te quedó nada pendiente.</div>'
     : `<div class="aviso">Te quedó un saldo pendiente de <b>${pesos(r.saldo)}</b>.</div>`;
 
+  if(ss){ /* sin datos de dinero: lo consulta con la cobranza (a pedido de Daniel) */
+    $("cCuota").textContent = "Consultar";
+    $("lPagos").innerHTML = `<li><div class="d" style="padding:6px 0">Para ver tus pagos, consultanos por WhatsApp.</div></li>`;
+  }
   pintarChoferes(r);
   pintarAuto(r);
 
