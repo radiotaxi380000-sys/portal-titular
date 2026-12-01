@@ -507,12 +507,19 @@ function tarjetaAut(a){
   const pend = a.estado==="pendiente", hecho = a.estado==="hecho";
   const ped = !!a.a_pedido_hasta, pedF = ped ? a.a_pedido_hasta.split("-").reverse().slice(0,2).join("/") : "", pedVen = ped && new Date(a.a_pedido_hasta+"T23:59:59") < new Date();
   const est = pend ? `<span class="tag abierto">Pendiente</span>` : hecho ? `<span class="tag ok">Hecho${a.movil?" · móvil "+esc(a.movil):""}</span>` : `<span class="tag fin">Anulado</span>`;
-  let h = `<div class="it" style="border-left:5px solid ${pend?"#0b3d91":"#b9c6d8"}${pend?"":";opacity:.8"}"><div class="top"><span><span class="tag ok">AUTORIZADO</span> ${est}${a.fuera?' <span class="tag abierto" style="background:#fdecea;color:#b3261e">Fuera de horario</span>':""}${a.origen==="A mano"?` <span class="tag">A mano${a.cargado_por?" · "+esc(a.cargado_por):""}</span>`:""}${a.ida_vuelta?' <span class="tag" style="background:#0b3d91;color:#fff">IDA Y VUELTA</span>':""}${ped?(pedVen?` <span class="tag fin">A pedido · venció el ${pedF}</span>`:` <span class="tag" style="background:#e3ecfa;color:#0b3d91;font-weight:700">VIGENTE A PEDIDO hasta el ${pedF}</span>`):""}</span></div>
+  const art = a.origen==="App ART";
+  let h = `<div class="it" style="border-left:5px solid ${pend?(art?"#b3261e":"#0b3d91"):"#b9c6d8"}${pend?"":";opacity:.8"}"><div class="top"><span>${art?'<span class="tag" style="background:#b3261e;color:#fff;font-weight:800">VIAJE DE ART</span>':'<span class="tag ok">AUTORIZADO</span>'} ${est}${a.fuera?' <span class="tag abierto" style="background:#fdecea;color:#b3261e">Fuera de horario</span>':""}${a.origen==="A mano"?` <span class="tag">A mano${a.cargado_por?" · "+esc(a.cargado_por):""}</span>`:""}${a.ida_vuelta?' <span class="tag" style="background:#0b3d91;color:#fff">IDA Y VUELTA</span>':""}${ped?(pedVen?` <span class="tag fin">A pedido · venció el ${pedF}</span>`:` <span class="tag" style="background:#e3ecfa;color:#0b3d91;font-weight:700">VIGENTE A PEDIDO hasta el ${pedF}</span>`):""}</span></div>
     <div class="obj">${esc(a.asunto||"(sin asunto)")}</div>
     ${a.desde?`<div style="font-weight:600;margin-top:4px">De ${esc(a.desde)} a ${esc(a.hasta||"?")}</div>`:""}
     ${a.texto && a.texto!==a.asunto?`<div class="d">${esc(a.texto)}</div>`:""}
     <div class="m">Recibido ${fecha(a.recibido)}${a.hilo?` · <a href="https://mail.google.com/mail/u/0/#all/${encodeURIComponent(a.hilo)}" target="_blank" rel="noopener">ver el mail</a>`:""}</div>`;
   if(a.visto_por) h += `<div class="m">👁 Lo vio ${esc(a.visto_por)} · ${fecha(a.visto_en)}</div>`;
+  if(art){
+    const chk = (que, por, en, txt) => por
+      ? `<button class="b" data-amarc="${que}|${esc(a.id)}|1" style="background:#e7f6ee;border-color:#9fd8b8;color:#0f7a3d;font-weight:700">✅ ${txt} · ${esc(por)} ${fecha(en)}</button>`
+      : `<button class="b" data-amarc="${que}|${esc(a.id)}|0" style="border:2px solid #b3261e;color:#b3261e;font-weight:700">☐ ${txt}</button>`;
+    h += `<div class="acc" style="margin-top:6px">${chk("coord", a.coordinado_por, a.coordinado_en, "📞 Coordinado con el paciente")}${chk("carg", a.cargado_sis_por, a.cargado_sis_en, "🖥 Cargado en el sistema")}</div>`;
+  }
   if(pend && a.recordar_en) h += `<div class="m" style="color:#b3261e;font-weight:600">📅 Avisar ${fecha(a.recordar_en)}${new Date(a.recordar_en)<=new Date()?" (¡ya es hora!)":""}</div>`;
   const notas = a.notas||[]; if(notas.length) h += `<div class="notas">${notas.map(n=>`💬 ${esc(n.t)} <span class="m">— ${esc(n.quien)}, ${fecha(n.at)}</span>`).join("<br>")}</div>`;
   h += `<div class="acc">`;
@@ -542,6 +549,9 @@ $("afBtn").addEventListener("click", async () => {
   }catch(e){ $("afMsg").textContent = "Sin conexión."; }
   $("afBtn").disabled = false;
 });
+document.addEventListener("click", async e => { const t = e.target.closest("[data-amarc]"); if(!t) return; const [que,id,des] = t.dataset.amarc.split("|");
+  if(des==="1" && !confirm("¿Desmarcar? Queda registrado quién lo desmarcó.")) return;
+  t.disabled = true; try{ await rpc("autoriz_marcar",{p_clave:clave,p_id:id,p_que:que,p_quien:st.get("obj_vi_nom")||yo,p_deshacer:des==="1"}); }catch(err){} await cargar(); });
 async function aAccion(id, o){ try{ await rpc("autoriz_accion",Object.assign({p_clave:clave,p_id:id,p_estado:null,p_movil:null,p_nota:null,p_recordar:null,p_quitar_recordar:false,p_quien:st.get("obj_vi_nom")||yo},o)); }catch(e){} await cargar(); }
 function aCaja(id, html){ const b = document.getElementById("ain-"+id); if(!b) return null; b.innerHTML = html; b.classList.remove("hidden"); const i = b.querySelector("input"); if(i) i.focus(); return b; }
 document.addEventListener("click", e => {
