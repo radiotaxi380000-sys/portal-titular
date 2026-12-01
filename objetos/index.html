@@ -633,7 +633,7 @@ function arrancar(intento){ if(!(clave && yo)) return; $("lNom").value = yo; $("
     turnosV = d.turnos||turnosV; notasT = d.notas_turno||notasT; if(d.rol){ rol=d.rol; st.set("obj_rol",rol); } items = d.items||[]; entrar(); })
   .catch(() => setTimeout(() => arrancar((intento||0)+1), 10000)); }
 arrancar(0);
-setInterval(() => { const f = document.activeElement; if(f && f.closest && f.closest("#lista,#vCargar,#vAyuda,#mVi,#aLista,#aForm,#vLibro") && /INPUT|SELECT/.test(f.tagName)) return; if(clave && !$("vPanel").classList.contains("hidden")) cargar(); }, 15000);
+setInterval(() => { const f = document.activeElement; if(f && f.closest && f.closest("#lista,#vCargar,#vAyuda,#mVi,#aLista,#aForm,#vLibro") && /INPUT|SELECT/.test(f.tagName)) return; if(clave && !$("vPanel").classList.contains("hidden")) cargar(); }, 10000);
 </script>
 </body>
 </html>
