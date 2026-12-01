@@ -80,6 +80,7 @@
     <label id="waLbl" style="display:flex;gap:8px;align-items:center;font-size:13px;margin:0 0 10px;color:#555"><input type="checkbox" id="esWa" style="width:auto"> Esta PC tiene el WhatsApp de la oficina (acá suenan los avisos para contestar)</label>
     <div class="tabs" id="tabs">
       <button data-f="aut" class="on">🚙 Autorizados<span class="n" id="n0"></span></button>
+      <button data-f="art">🚕 Viajes ART<span class="n" id="n7"></span></button>
       <button data-f="libro">📓 Libro del turno<span class="n" id="n6"></span></button>
       <button data-f="buscando">Pasajeros buscando<span class="n" id="n1"></span></button>
       <button data-f="guardados">Objetos guardados<span class="n" id="n2"></span></button>
@@ -380,9 +381,9 @@ function pintar(){
   const res = items.filter(o=>o.estado==="entregado"||o.estado==="cerrado");
   $("n1").textContent = busc.length; $("n2").textContent = guard.length; $("n3").textContent = res.length;
   const abiertos = busc.filter(o=>o.estado==="abierto").length + guard.filter(o=>o.estado==="abierto").length;
-  const aPend = auts.filter(a=>a.estado==="pendiente").length; $("n0").textContent = aPend;
-  document.title = ((abiertos+aPend)?"("+(abiertos+aPend)+") ":"") + "Central 380mil";
-  $("vAut").classList.toggle("hidden", filtro!=="aut"); if(filtro==="aut") pintarAut();
+  const esArt = a => a.origen==="App ART"; const aPend = auts.filter(a=>a.estado==="pendiente"&&!esArt(a)).length, artPend = auts.filter(a=>a.estado==="pendiente"&&esArt(a)).length; $("n0").textContent = aPend; $("n7").textContent = artPend;
+  document.title = ((abiertos+aPend+artPend)?"("+(abiertos+aPend+artPend)+") ":"") + "Central 380mil";
+  $("vAut").classList.toggle("hidden", filtro!=="aut" && filtro!=="art"); if(filtro==="aut"||filtro==="art") pintarAut();
   $("vLibro").classList.toggle("hidden", filtro!=="libro"); if(filtro==="libro") pintarLibro();
   { const nl = notasT.filter(n=>!n.leido_en).length; $("n6").textContent = nl || ""; }
   $("vPas").classList.toggle("hidden", filtro!=="pas"); if(filtro==="pas") pintarPas(); $("n5").textContent = pas ? (pas.calif.filter(c=>!c.visto && c.estrellas<=3).length + pas.empresas.filter(e=>!e.visto).length) || "" : "";
@@ -531,11 +532,12 @@ function tarjetaAut(a){
 }
 function pintarAut(){
   const q = sinTilde($("aBus").value.trim()), ver = $("aVer").value;
-  let L = auts.filter(a => ver==="pend" ? a.estado==="pendiente" : ver==="hechos" ? a.estado!=="pendiente" : true);
+  const soloArt = filtro==="art"; $("aNueva").classList.toggle("hidden", soloArt);
+  let L = auts.filter(a => (a.origen==="App ART") === soloArt).filter(a => ver==="pend" ? a.estado==="pendiente" : ver==="hechos" ? a.estado!=="pendiente" : true);
   if(q) L = L.filter(a => sinTilde([a.asunto,a.texto,a.desde,a.hasta,a.movil,a.cargado_por].join(" ")).includes(q));
   L.sort((x,y) => { const rx = x.estado==="pendiente" && x.recordar_en ? new Date(x.recordar_en) : new Date(x.recibido), ry = y.estado==="pendiente" && y.recordar_en ? new Date(y.recordar_en) : new Date(y.recibido); return ver==="pend" ? rx-ry : new Date(y.recibido)-new Date(x.recibido); });
   const f = document.activeElement; if(f && f.closest && f.closest("#aLista") && /INPUT|SELECT/.test(f.tagName)) return;
-  $("aLista").innerHTML = L.length ? L.map(tarjetaAut).join("") : `<div class="vacio">${ver==="pend"?"No hay autorizaciones pendientes. ✅":"No hay nada acá."}</div>`;
+  $("aLista").innerHTML = L.length ? L.map(tarjetaAut).join("") : `<div class="vacio">${ver==="pend"?(soloArt?"No hay viajes de ART pendientes. ✅":"No hay autorizaciones pendientes. ✅"):"No hay nada acá."}</div>`;
 }
 $("aBus").addEventListener("input", pintarAut); $("aVer").addEventListener("change", pintarAut);
 $("afPed").addEventListener("change", e => { $("afPedH").classList.toggle("hidden", !e.target.checked); if(e.target.checked && !$("afPedF").value){ const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7)); $("afPedF").value = `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; } });
