@@ -74,7 +74,7 @@ details p{font-size:15px;line-height:1.5;color:var(--suave);margin-top:8px}
 </div>
 <script>
 document.getElementById("comp").onclick = () => {
-  const t = "🚕 *Próximamente: tarjetas de regalo Taxi 380mil*\nLos pasajeros van a poder pagar el viaje con un código de regalo (380-XXXXXX). Mirá cómo cobrarlo acá 👉 " + location.origin + location.pathname;
+  const t = "🚕 *Ya están las tarjetas de regalo Taxi 380mil*\nLos pasajeros ya pueden pagar el viaje con un código de regalo (380-XXXXXX). Mirá cómo cobrarlo acá 👉 " + location.origin + location.pathname;
   if(navigator.share) navigator.share({ text: t }).catch(() => {}); else open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
 };
 </script>
