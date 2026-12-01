@@ -63,6 +63,9 @@ let monto = null, codMp = null, hayMp = false;
 const FN = "https://muemdhlrsjlmxvfraljp.supabase.co/functions/v1/regalo-mp";
 const fn = b => fetch(FN, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(r => r.json());
 fn({ accion: "estado" }).then(d => { hayMp = !!(d && d.mp); }).catch(() => {});
+{ const q = new URLSearchParams(location.search), o = q.get("o") || q.get("utm_source") || "";
+  let vid = ""; try{ vid = localStorage.getItem("rg_vid") || ""; if(!vid){ vid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("rg_vid", vid); } }catch(e){}
+  rpc("regalo_visita", { p_origen: o, p_pagina: "compra", p_vid: vid }).catch(() => {}); }
 $("pMp").onclick = async () => {
   $("pMp").disabled = true; $("pMpErr").textContent = "";
   try{ const d = await fn({ accion: "crear", codigo: codMp });
