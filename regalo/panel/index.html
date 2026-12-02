@@ -104,7 +104,7 @@ function pintar(){
     $("vHoy").textContent = V.filter(v => v.dia === hoy).reduce((a, v) => a + v.personas, 0);
     $("vTot").textContent = V.reduce((a, v) => a + v.personas, 0);
     $("vCom").textContent = Object.values(compras).reduce((a, n) => a + n, 0);
-    const N = { estado: "Estado de WhatsApp", directo: "Directo / sin link especial", facebook: "Facebook", instagram: "Instagram", qr: "QR" };
+    const N = { estado: "Estado de WhatsApp", directo: "Directo / sin link especial", facebook: "Facebook", instagram: "Instagram", qr: "QR impreso", titulares: "Mensaje a titulares", portal: "Portal del titular", web: "Página web radiotaxi380mil.com", clientes: "Clientes de cuenta corriente", whatsapp: "Mensaje de WhatsApp" };
     const vistos = new Set();
     $("tVis").innerHTML = V.map(v => { const c = vistos.has(v.dia) ? "" : (vistos.add(v.dia), compras[v.dia] || 0);
       return `<tr><td>${esc(v.dia.split("-").reverse().join("/"))}</td><td>${esc(N[v.origen] || v.origen)}</td><td><b>${v.personas}</b></td><td>${v.visitas}</td><td>${c}</td></tr>`; }).join("") || '<tr><td colspan="5" class="muted">Todavía no entró nadie.</td></tr>'; }
