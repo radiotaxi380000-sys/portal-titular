@@ -25,6 +25,10 @@
       <button class="btn" id="cobrar">Descontar del saldo</button>
       <div class="err" id="err"></div>
     </div>
+    <div class="card" style="margin-top:12px">
+      <p class="muted" style="font-size:14px;line-height:1.5"><b style="color:var(--texto)">¿No te deja cargarlo o no tenés señal?</b> Quedate tranquilo: <b style="color:var(--texto)">el viaje se te paga igual</b>. Anotá el código del pasajero y el importe en tu planilla, y avisanos con este botón. Lo resolvemos en la cobranza.</p>
+      <a class="btn sec2" id="planB" target="_blank" rel="noopener">Avisar a la cobranza por WhatsApp</a>
+    </div>
   </div>
 
   <div id="vOk" class="hidden">
@@ -68,6 +72,9 @@ $("cobrar").onclick = async () => {
   }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo."; }
   $("cobrar").disabled = false;
 };
+const planB = () => { const c = $("cod").value.trim() || "(no lo pude anotar)", m = $("movil").value.trim() || "?", i = $("imp").value.trim() || "?";
+  $("planB").href = "https://wa.me/5493413138944?text=" + encodeURIComponent("Hola, soy el móvil " + m + ". Un pasajero pagó con tarjeta de regalo y no lo pude cargar.\nCódigo: " + c + "\nImporte del viaje: $" + i + "\n¿Me lo cargan ustedes?"); };
+["cod","movil","imp"].forEach(id => $(id).addEventListener("input", planB)); planB();
 $("otro").onclick = () => { $("cod").value = ""; $("imp").value = ""; $("vOk").classList.add("hidden"); $("vForm").classList.remove("hidden"); };
 </script>
 </body>
