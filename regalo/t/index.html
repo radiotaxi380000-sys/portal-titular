@@ -44,6 +44,12 @@
   </div>
 
   <div id="vOk" class="hidden">
+    <div id="aviso" class="card hidden" style="border:2px solid var(--azul);background:#eef4ff">
+      <div class="sec">🔔 Nuevo descuento</div>
+      <p id="avTxt" style="margin:6px 0 12px"></p>
+      <button class="btn" id="avSi" type="button">Sí, fui yo</button>
+      <a class="btn sec2" id="avNo" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;text-decoration:none">No fui yo: avisar a Taxi 380mil</a>
+    </div>
     <div class="tarjeta">
       <div class="m"><img src="../../icono-192.png" alt="Radio Taxi 380mil"><b>Taxi 380mil</b></div>
       <div class="t">TARJETA DE REGALO</div>
@@ -90,6 +96,26 @@ let codMp = null, intentos = 0;
 const mpListo = fn({ accion: "estado" }).then(d => !!(d && d.mp)).catch(() => false);
 if(volvioDePago && pagoId) fn({ accion: "verificar", pago: pagoId }).catch(() => {});
 document.addEventListener("DOMContentLoaded", () => {});
+const hora = s => new Date(s).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+const stG = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, stS = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+let ultimo = null;
+function avisoMovs(d){
+  const movs = d.movs || [], k = "regalo_vistos_" + d.codigo, n = movs.length, vistos = stG(k);
+  ultimo = d;
+  if(vistos === null){ stS(k, String(n)); return; }
+  const nuevos = movs.slice().sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, Math.max(0, n - parseInt(vistos, 10)));
+  const box = $("aviso");
+  if(!nuevos.length){ box.classList.add("hidden"); return; }
+  const tot = nuevos.reduce((t, m) => t + m.importe, 0), m0 = nuevos[0];
+  $("avTxt").innerHTML = "Se descontaron <b>" + pesos(tot) + "</b> de tu tarjeta" + (nuevos.length === 1 ? " (móvil " + m0.movil + ", " + fecha(m0.at) + " " + hora(m0.at) + ")" : " en " + nuevos.length + " viajes") + ". Te quedan <b>" + pesos(d.saldo) + "</b>.";
+  $("avNo").href = "https://wa.me/5493413138944?text=" + encodeURIComponent("Hola, tengo la tarjeta de regalo " + d.codigo + " y no reconozco un descuento de " + pesos(m0.importe) + " del móvil " + m0.movil + " (" + fecha(m0.at) + " " + hora(m0.at) + ").");
+  $("avSi").onclick = () => { stS(k, String(n)); box.classList.add("hidden"); };
+  box.classList.remove("hidden");
+}
+setInterval(() => {
+  if(!ultimo || ultimo.estado !== "activa" || document.visibilityState !== "visible") return;
+  rpc("regalo_ver", { p_codigo: ultimo.codigo }).then(d => { if(d && !d.error && (d.movs || []).length !== (ultimo.movs || []).length) ver(d.codigo); }).catch(() => {});
+}, 20000);
 function ver(c){
   $("vCarga").classList.remove("hidden"); $("vBuscar").classList.add("hidden");
   rpc("regalo_ver", { p_codigo: c }).then(d => {
@@ -105,7 +131,8 @@ function ver(c){
     $("tMonto").textContent = pesos(d.monto); $("tCod").textContent = d.codigo; $("tSaldo").textContent = pesos(d.saldo);
     if(d.mensaje){ $("tMsj").textContent = "“" + d.mensaje + "”" + (d.de ? " · " + d.de : ""); $("tMsj").classList.remove("hidden"); }
     if(d.estado !== "activa"){ $("tEst").textContent = d.estado === "usada" ? "Ya se usó todo el saldo" : "Tarjeta anulada"; $("tEst").style.cssText = "background:#eef2f7;color:#3d4a5e;margin-top:8px"; $("tEst").classList.remove("hidden"); }
-    $("tMovs").innerHTML = (d.movs || []).map(m => `<div class="mov"><span>${fecha(m.at)} · móvil ${m.movil}</span><b>− ${pesos(m.importe)}</b></div>`).join("");
+    $("tMovs").innerHTML = (d.movs || []).map(m => `<div class="mov"><span>${fecha(m.at)} ${hora(m.at)} · móvil ${m.movil}</span><b>− ${pesos(m.importe)}</b></div>`).join("");
+    avisoMovs(d);
     $("compartir").onclick = () => { const t = (d.para ? d.para + ", t" : "T") + "e regalaron " + pesos(d.monto) + " en viajes en Taxi 380mil 🚕\n" + (d.mensaje ? "“" + d.mensaje + "”\n" : "") + "Tu código: " + d.codigo + "\nPedí el taxi al 341 4-380.000 y al terminar mostrale el código al chofer.\nTu saldo: " + location.href;
       if(navigator.share) navigator.share({ text: t }).catch(() => {}); else open("https://wa.me/?text=" + encodeURIComponent(t), "_blank"); };
     try{ const q = qrcode(0, "M"); q.addData(location.origin + location.pathname.replace(/t\/(index\.html)?$/, "") + "chofer/?c=" + encodeURIComponent(d.codigo)); q.make(); $("qrChofer").innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }catch(e){ $("qrBox").classList.add("hidden"); }
