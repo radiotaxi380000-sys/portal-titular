@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Reimpresión de tickets</title>
+<style>
+:root{--az:#0b3d91}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#eef2f8;color:#1b2430}
+header{background:var(--az);color:#fff;padding:14px 20px;font-size:20px;font-weight:700}
+main{display:flex;gap:20px;padding:20px;flex-wrap:wrap;align-items:flex-start}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px #0002}
+#izq{flex:1 1 420px;max-width:620px}
+#der{flex:0 0 auto}
+.drop{display:block;border:2px dashed #9fb3d8;border-radius:12px;padding:22px;text-align:center;cursor:pointer;background:#f7f9fd}
+.drop b{color:var(--az)}
+#foto{max-width:100%;max-height:260px;display:none;margin-top:10px;border-radius:8px}
+#estado{margin:10px 0;font-size:14px;color:#555;min-height:20px}
+.grid{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;align-items:center;font-size:14px}
+.grid input{padding:6px 8px;border:1px solid #c9d3e3;border-radius:6px;font-size:14px;width:100%}
+.grid input.vacio{background:#fff6e0;border-color:#e3b341}
+h3{margin:16px 0 8px;font-size:15px;color:var(--az)}
+.btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer}
+.prim{background:var(--az);color:#fff}.sec{background:#e3e9f4;color:#1b2430}
+.aviso{font-size:13px;color:#a05a00;margin-top:6px}
+/* ticket */
+#ticket{width:58mm;background:#fff;padding:3mm 2.5mm;font-family:'Consolas','Courier New',monospace;font-size:11.5px;line-height:1.3;color:#000;border:1px solid #ddd}
+#ticket .r{display:flex;justify-content:space-between;gap:4px}
+#ticket .c{text-align:center}
+#ticket .d{overflow:hidden;white-space:nowrap;letter-spacing:1px}
+#ticket .big{font-size:18px;letter-spacing:1px}
+#ticket .chico{font-size:9.5px;text-align:center}
+@media print{
+  @page{size:58mm auto;margin:0}
+  body{background:#fff}
+  header,#izq,.noprint{display:none!important}
+  main{padding:0}
+  .card{box-shadow:none;padding:0}
+  #ticket{border:0}
+}
+</style></head><body>
+<header>Reimpresión de tickets · Radio Taxi 380 mil</header>
+<main>
+<section id="izq" class="card">
+  <label class="drop" id="drop">
+    <input type="file" id="archivo" accept="image/*" hidden>
+    <div><b>Tocá acá o arrastrá la foto del ticket fallado</b></div>
+    <div style="font-size:13px;color:#666;margin-top:4px">Puede estar al revés; la leo igual.</div>
+    <img id="foto" alt="">
+  </label>
+  <div id="estado"></div>
+
+  <h3>Datos del ticket (revisalos antes de imprimir)</h3>
+  <div class="grid" id="campos"></div>
+  <div class="aviso" id="aviso"></div>
+
+  <div class="btns">
+    <button class="prim" onclick="imprimir()">🖨️ Imprimir</button>
+    <button class="sec" onclick="limpiar()">Nuevo ticket</button>
+  </div>
+</section>
+
+<section id="der" class="card">
+  <div class="noprint" style="font-size:13px;color:#555;margin-bottom:8px">Así sale impreso:</div>
+  <div id="ticket"></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const CAMPOS=[
+ ['nombre','Titular / chofer'],['cuit','CUIT'],['modelo','Modelo auto'],
+ ['reloj','Reloj Ful-Mar'],['patente','Patente'],['licencia','Licencia'],['rodado','Rodado'],
+ ['recibo','Recibo Nro'],['tarifa','Tarifa'],['bajada','Bajada $'],['ficha','Ficha $'],['metros','Metros x ficha'],
+ ['fecha','Fecha CORRECTA'],['inicio','Inicio (hh:mm)'],['fin','Fin (hh:mm)'],
+ ['km','Km recorridos'],['vel','Velocidad máx.'],['espera','Min. de espera'],['fichas','Fichas del viaje'],['total','A pagar $']
+];
+const g=document.getElementById('campos');
+CAMPOS.forEach(([k,t])=>{g.insertAdjacentHTML('beforeend',`<label for="f_${k}">${t}</label><input id="f_${k}" oninput="dibujar()">`)});
+const v=k=>document.getElementById('f_'+k).value.trim();
+const set=(k,x)=>{if(x!=null&&x!=='')document.getElementById('f_'+k).value=String(x).trim()};
+
+function hoy(){const d=new Date();return [d.getDate(),d.getMonth()+1,d.getFullYear()%100].map(n=>String(n).padStart(2,'0')).join('/')}
+
+function dibujar(){
+  const fila=(a,b)=>`<div class="r"><span>${a}</span><span>${b||''}</span></div>`;
+  const L='<div class="d">- - - - - - - - - - - - - - -</div>';
+  let total=v('total');
+  const calc=(+v('bajada')||0)+(+v('fichas')||0)*(+v('ficha')||0);
+  const av=document.getElementById('aviso');
+  if(v('bajada')&&v('fichas')&&v('ficha')){
+    if(!total) total=String(calc);
+    av.textContent = (+total!==calc) ? `Ojo: bajada + fichas × ficha da $${calc}, y el total dice $${total}. Revisá los números.` : '';
+  } else av.textContent='';
+  document.querySelectorAll('.grid input').forEach(i=>i.classList.toggle('vacio',!i.value.trim()));
+  document.getElementById('ticket').innerHTML=
+   L+'<div>SERVICIO DE TAXI</div><div>CIUDAD DE ROSARIO</div>'+
+   `<div>${v('nombre')}</div><div>CUIT: ${v('cuit')}</div><div>${v('modelo')}</div>`+L+
+   fila('RELOJ FUL-MAR:',v('reloj'))+fila('PATENTE:',v('patente'))+fila('LICENCIA:',v('licencia'))+fila('RODADO:',v('rodado'))+L+
+   '<div class="c">*****REIMPRESION*****</div>'+
+   fila('RECIBO Nro:',v('recibo'))+fila('TARIFA:',v('tarifa'))+fila('BAJADA:','$ '+v('bajada'))+fila('FICHA:','$ '+v('ficha'))+
+   fila('METROS X FICHA:',v('metros'))+fila('INICIO DEL VIAJE:',v('inicio'))+fila('FIN: '+v('fecha'),v('fin'))+
+   fila('km.RECORRIDOS:',v('km'))+fila('VELOCIDAD MAX.',v('vel'))+fila('MINUTOS DE ESPERA:',v('espera'))+fila('FICHAS DEL VIAJE:',v('fichas'))+L+
+   '<div class="c big">A PAGAR:</div>'+`<div class="r big"><span>$</span><span>${total}</span></div>`+L+
+   '<div class="chico">Fecha corregida por falla del reloj</div><div>GRACIAS POR ELEGIRNOS...</div>';
+}
+
+function leer(t){
+  const T=t.toUpperCase().replace(/[|]/g,'I');
+  const m=(re)=>{const x=T.match(re);return x?x[1]:null};
+  const num=s=>s?s.replace(/[^\d.,]/g,'').replace(',','.'):s;
+  set('reloj',m(/RELOJ[^:\n]*:\s*([A-Z0-9]+)/));
+  set('patente',m(/PATENTE\s*:?\s*([A-Z0-9]{6,7})/));
+  set('licencia',m(/LICENCIA\s*:?\s*(\d+)/));
+  set('rodado',m(/RODADO\s*:?\s*([\d\/]+)/));
+  set('recibo',m(/RECIBO[^\d\n]*(\d+)/));
+  set('tarifa',m(/TARIFA\s*:?\s*(\d+)/));
+  set('bajada',num(m(/BAJADA[^\d\n]*(\d[\d.,]*)/)));
+  set('ficha',num(m(/\bFICHA\s*:[^\d\n]*(\d[\d.,]*)/)));
+  set('metros',m(/METROS[^\d\n]*(\d+)/));
+  set('inicio',m(/INICIO[^\d\n]*(\d{1,2}:\d{2})/));
+  const fin=T.match(/FIN\s*:?\s*(\d{2}\/\d{2}\/\d{2,4})?\s*(\d{1,2}:\d{2})/);
+  if(fin) set('fin',fin[2]);
+  set('km',m(/KM[\s.]*RECORRIDOS[^\d\n]*(\d+[.,]?\d*)/));
+  set('vel',m(/VELOCIDAD[^\d\n]*(\d+\s*KM\/H)/)?.toLowerCase().replace(/\s/g,''));
+  set('espera',m(/ESPERA[^\d\n]*(\d{1,2}:\d{2})/));
+  set('fichas',m(/FICHAS\s*DEL\s*VIAJE[^\d\n]*(\d+)/));
+  set('total',num(m(/PAGAR[\s\S]{0,20}?\$?\s*(\d[\d.,]{2,})/)));
+  set('cuit',m(/CUIT\s*:?\s*([\d-]{11,13})/));
+  set('modelo',m(/\n\s*([A-Z0-9 ]+MOD[^\n]*)/));
+  const ls=T.split('\n').map(s=>s.trim());
+  const i=ls.findIndex(s=>/ROSARIO/.test(s));
+  if(i>=0&&ls[i+1]&&!/CUIT/.test(ls[i+1])) set('nombre',ls[i+1]);
+  let n=0;CAMPOS.forEach(([k])=>{if(v(k))n++});return n;
+}
+
+function rotar(img,g){const c=document.createElement('canvas');const w=img.naturalWidth,h=img.naturalHeight;
+  const v90=g%180!==0;c.width=v90?h:w;c.height=v90?w:h;const x=c.getContext('2d');
+  x.translate(c.width/2,c.height/2);x.rotate(g*Math.PI/180);x.drawImage(img,-w/2,-h/2);return c}
+
+async function procesar(file){
+  const est=document.getElementById('estado'),foto=document.getElementById('foto');
+  foto.src=URL.createObjectURL(file);foto.style.display='block';
+  await new Promise(r=>foto.onload=r);
+  est.textContent='Leyendo el ticket… (tarda unos segundos)';
+  try{
+    const w=await Tesseract.createWorker('spa');
+    let n=0;
+    for(const gr of [0,180,90,270]){
+      if(gr) est.textContent='Probando la foto girada…';
+      const r=await w.recognize(gr?rotar(foto,gr):foto); n=Math.max(n,leer(r.data.text));
+      if(n>=10) break;
+    }
+    await w.terminate();
+    if(!v('fecha')) set('fecha',hoy());
+    est.textContent=`Leí ${n} datos. IMPORTANTE: compará cada número con el ticket (la lectura automática se puede equivocar) y poné la FECHA CORRECTA.`;
+  }catch(e){est.textContent='No pude leer la foto. Cargá los datos a mano.';}
+  dibujar();
+}
+const inp=document.getElementById('archivo'),drop=document.getElementById('drop');
+inp.onchange=()=>inp.files[0]&&procesar(inp.files[0]);
+drop.ondragover=e=>{e.preventDefault()};
+drop.ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)procesar(f)};
+document.addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f)procesar(f)});
+
+function imprimir(){
+  if(!v('fecha')||!v('recibo')||!v('fichas')){alert('Faltan datos: revisá fecha, recibo y fichas.');return}
+  dibujar();window.print();
+}
+function limpiar(){document.querySelectorAll('.grid input').forEach(i=>i.value='');document.getElementById('foto').style.display='none';
+  document.getElementById('estado').textContent='';inp.value='';set('fecha',hoy());dibujar()}
+set('fecha',hoy());
+try{ if(location.hash.length>2){ const o=JSON.parse(decodeURIComponent(location.hash.slice(1))); Object.keys(o).forEach(k=>{ if(document.getElementById('f_'+k)) set(k,o[k]) });
+  document.getElementById('estado').textContent='Datos cargados. Revisalos y tocá Imprimir.'; } }catch(e){}
+dibujar();
+</script>
+</body></html>
