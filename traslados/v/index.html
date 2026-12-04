@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voucher de traslado · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+<style>
+.vh{background:var(--azul);color:#fff;border-radius:20px;padding:18px;margin-top:20px}
+.vh .m{display:flex;align-items:center;gap:10px}.vh img{width:40px;height:40px;border-radius:50%;background:#fff}
+.vh h1{font-size:22px;margin-top:10px}.vh .cod{font-size:15px;opacity:.9}
+.firmaImg{width:100%;max-height:180px;object-fit:contain;border:1px solid var(--borde);border-radius:12px;background:#fff;margin-top:8px}
+@media print{.noprint{display:none!important}body{background:#fff}.card,.vh{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="vCarga" class="card" style="margin-top:30px;text-align:center"><p class="muted">Cargando…</p></div>
+  <div id="vNo" class="card hidden" style="margin-top:30px"><p class="muted">No encontramos este voucher. Revisá el link o escribinos al WhatsApp 341 313-8944.</p></div>
+
+  <div id="vOk" class="hidden">
+    <div class="vh">
+      <div class="m"><img src="../../icono-192.png" alt=""><b>Taxi 380mil · Rosario</b></div>
+      <h1>Voucher de traslado</h1>
+      <div class="cod" id="cod"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="sec" style="margin:0">Datos del viaje</div><span class="est" id="est"></span></div>
+      <div id="datos" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card noprint" id="fBox">
+      <div class="sec">Al terminar el viaje</div>
+      <p class="muted">Pedile al chofer el <b>número de móvil</b>, ponelo acá y firmá con el dedo.</p>
+      <label>Número de móvil<input id="movil" inputmode="numeric" maxlength="5" class="cod" style="font-size:22px;text-align:center"></label>
+      <label>Tu nombre (aclaración)<input id="acl" maxlength="80"></label>
+      <label>Firma</label>
+      <canvas class="firma" id="cv"></canvas>
+      <button class="btn sec2" id="borrar" type="button" style="min-height:42px;margin-top:8px">Borrar firma</button>
+      <button class="btn" id="firmar" type="button">Firmar y confirmar el viaje</button>
+      <div class="err" id="err"></div>
+    </div>
+
+    <div class="card hidden" id="okBox">
+      <div class="sec">Viaje confirmado</div>
+      <div id="okDatos"></div>
+      <img class="firmaImg" id="okFirma" alt="Firma">
+      <button class="btn sec2 noprint" type="button" onclick="print()">Guardar / imprimir</button>
+    </div>
+    <div class="card hidden" id="anBox"><p class="muted">Este traslado fue anulado. Ante cualquier duda escribinos al WhatsApp 341 313-8944.</p></div>
+  </div>
+  <footer>Taxi 380mil · Pueyrredón 382, Rosario · desde 1980</footer>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ff = d => d ? d.split("-").reverse().join("/") : "";
+const fh = s => new Date(s).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const COD = (new URLSearchParams(location.search).get("c") || "").trim();
+const dato = (k, v) => v ? `<div class="dato"><span>${k}</span><b>${esc(v)}</b></div>` : "";
+let d = null;
+function pintar(){
+  $("vCarga").classList.add("hidden"); $("vOk").classList.remove("hidden");
+  $("cod").textContent = d.codigo + (d.agencia ? " · " + d.agencia : "");
+  $("est").className = "est e-" + d.estado; $("est").textContent = { pendiente: "Pendiente", firmado: "Confirmado", anulado: "Anulado" }[d.estado] || d.estado;
+  const dni = d.dni ? "•••" + String(d.dni).replace(/\D/g, "").slice(-3) : "";
+  $("datos").innerHTML = dato("Paciente", d.paciente) + dato("DNI", dni) + dato("ART", d.art) + dato("Siniestro", d.siniestro) + dato("Fecha", ff(d.fecha) + (d.hora ? " · " + d.hora : "")) +
+    dato("Origen", d.origen) + dato("Destino", d.destino) + dato("Con vuelta", d.ida_vuelta ? "Sí" : "") + dato("Observaciones", d.obs);
+  $("fBox").classList.toggle("hidden", d.estado !== "pendiente");
+  $("anBox").classList.toggle("hidden", d.estado !== "anulado");
+  $("okBox").classList.toggle("hidden", d.estado !== "firmado");
+  if(d.estado === "firmado"){
+    $("okDatos").innerHTML = dato("Móvil", d.movil) + dato("Firmó", d.firma_nombre) + dato("Fecha y hora", fh(d.firmado_at));
+    $("okFirma").src = d.firma || "";
+  } else if(d.estado === "pendiente") setTimeout(ajustar, 50);
+}
+function cargar(){
+  if(!COD){ $("vCarga").classList.add("hidden"); $("vNo").classList.remove("hidden"); return; }
+  rpc("traslado_ver", { p_codigo: COD }).then(r => {
+    if(!r || r.error){ $("vCarga").classList.add("hidden"); $("vNo").classList.remove("hidden"); return; }
+    d = r; pintar();
+  }).catch(() => { $("vCarga").innerHTML = '<p class="muted">Sin conexión. Probá de nuevo.</p>'; });
+}
+/* firma */
+const cv = $("cv"), cx = cv.getContext("2d"); let traz = 0, ab = false, ult = null;
+function ajustar(){ const r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1; cv.width = r.width * k; cv.height = r.height * k; cx.setTransform(k, 0, 0, k, 0, 0); cx.lineWidth = 2.4; cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = "#0b2a66"; traz = 0; }
+const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+cv.addEventListener("pointerdown", e => { ab = true; ult = pt(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if(!ab) return; const p = pt(e); cx.beginPath(); cx.moveTo(ult.x, ult.y); cx.lineTo(p.x, p.y); cx.stroke(); traz += Math.hypot(p.x - ult.x, p.y - ult.y); ult = p; });
+["pointerup", "pointercancel"].forEach(t => cv.addEventListener(t, () => { ab = false; }));
+$("borrar").onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); traz = 0; };
+window.addEventListener("resize", () => { if(d && d.estado === "pendiente" && !traz) ajustar(); });
+$("firmar").onclick = async () => {
+  const m = $("movil").value.replace(/\D/g, "");
+  if(!m){ $("err").textContent = "Poné el número de móvil que te dice el chofer."; return; }
+  if(traz < 40){ $("err").textContent = "Firmá en el recuadro."; return; }
+  $("firmar").disabled = true; $("err").textContent = "";
+  try{
+    const r = await rpc("traslado_firmar", { p_codigo: d.codigo, p_movil: m, p_firma: cv.toDataURL("image/png"), p_nombre: $("acl").value });
+    if(!r || !r.ok){
+      $("err").textContent = r && r.error === "movil" ? "Ese número de móvil no es de Taxi 380mil. Revisalo con el chofer." : r && r.error === "firmado" ? "Este voucher ya estaba firmado." : "No se pudo confirmar. Probá de nuevo.";
+      $("firmar").disabled = false; if(r && r.error === "firmado") cargar(); return;
+    }
+    cargar(); scrollTo(0, 0);
+  }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo."; $("firmar").disabled = false; }
+};
+cargar();
+</script>
+</body>
+</html>

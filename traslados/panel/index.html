@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Traslados · Panel · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+<style>.wrap{max-width:760px}.top{display:flex;justify-content:space-between;align-items:center;margin-top:16px}.top h1{font-size:22px;color:var(--azul)}
+.salir{font:inherit;font-size:13px;border:1.5px solid var(--borde);background:#fff;border-radius:10px;padding:6px 10px;cursor:pointer}
+.fil{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.fil button{font:inherit;font-size:13px;font-weight:700;border:1.5px solid var(--borde);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer}.fil button.on{background:var(--celeste);border-color:var(--azul);color:var(--azul)}
+.pay{display:flex;gap:6px;margin-top:8px}.pay input{margin:0;padding:8px;font-size:15px}.pay button{font:inherit;font-weight:800;border:0;background:var(--verde);color:#fff;border-radius:10px;padding:0 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>🚑 Traslados · vouchers</h1><button class="salir hidden" id="salir">Salir</button></div>
+
+  <div id="vLogin" class="card">
+    <div class="sec">Entrar</div>
+    <p class="muted">Con tu usuario de Novedades.</p>
+    <label>Nombre<input id="lNom" autocomplete="username"></label>
+    <label>Contraseña<input id="lPass" type="password" autocomplete="current-password"></label>
+    <button class="btn" id="lBtn">Entrar</button>
+    <div class="err" id="lErr"></div>
+  </div>
+
+  <div id="vApp" class="hidden">
+    <div class="tabs">
+      <button data-t="via" class="act">Viajes</button><button data-t="nue">+ Nuevo</button><button data-t="pag">A pagar <span id="nPag"></span></button><button data-t="age">Agencias</button>
+    </div>
+
+    <div id="pVia">
+      <div class="fil" id="fil"><button data-f="hoy" class="on">Hoy</button><button data-f="prox">Próximos</button><button data-f="pend">Pendientes</button><button data-f="firm">Firmados</button><button data-f="todos">Todos</button></div>
+      <input id="busca" placeholder="Buscar paciente, dirección, móvil o código" style="margin-top:10px">
+      <div id="lVia"></div>
+    </div>
+
+    <div id="pNue" class="hidden">
+      <div class="card">
+        <div class="sec">Pegá la orden (opcional)</div>
+        <p class="muted">Si la orden llegó por WhatsApp o mail, copiá el texto y pegalo acá: se completan los campos solos. Revisalos antes de guardar.</p>
+        <textarea id="pega" placeholder="Pegá acá el texto de la orden"></textarea>
+        <button class="btn sec2" id="leer" type="button" style="min-height:44px">Completar con el texto</button>
+      </div>
+      <div class="card">
+        <div class="sec">Datos del traslado</div>
+        <label>Agencia / empresa<input id="n_agencia" list="dlAg" maxlength="60" placeholder="Supernova, LVC…"></label><datalist id="dlAg"></datalist>
+        <label>Paciente<input id="n_paciente" maxlength="80"></label>
+        <div class="row2"><label>DNI<input id="n_dni" maxlength="20"></label><label>Teléfono<input id="n_tel" maxlength="30"></label></div>
+        <div class="row2"><label>ART<input id="n_art" maxlength="60"></label><label>Siniestro<input id="n_siniestro" maxlength="40"></label></div>
+        <label>Origen<input id="n_origen" maxlength="150"></label>
+        <label>Destino<input id="n_destino" maxlength="150"></label>
+        <div class="row2"><label>Fecha<input id="n_fecha" type="date"></label><label>Hora del turno<input id="n_hora" type="time"></label></div>
+        <label class="chk"><input type="checkbox" id="n_iv"> Con vuelta</label>
+        <label>Observaciones<textarea id="n_obs" maxlength="300"></textarea></label>
+        <button class="btn" id="guardar">Generar voucher</button>
+        <div class="err" id="nErr"></div>
+      </div>
+    </div>
+
+    <div id="pPag" class="hidden"><div id="lPag"></div></div>
+
+    <div id="pAge" class="hidden">
+      <div class="card">
+        <div class="sec">Nueva agencia</div>
+        <p class="muted">Cada agencia recibe su propio link para cargar los traslados. El voucher se arma solo.</p>
+        <label>Nombre<input id="aNom" maxlength="60" placeholder="Supernova S.A."></label>
+        <button class="btn" id="aCrear">Crear link</button>
+        <div class="err" id="aErr"></div>
+      </div>
+      <div id="lAge"></div>
+    </div>
+  </div>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const st = { get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set: (k, v) => { try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} } };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pesos = n => "$" + Number(n || 0).toLocaleString("es-AR");
+const ff = d => d ? d.split("-").reverse().join("/") : "";
+const fh = s => s ? new Date(s).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const hoyS = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const base = location.origin + location.pathname.replace(/panel\/(index\.html)?$/, "");
+const vLink = c => base + "v/?c=" + encodeURIComponent(c), aLink = t => base + "pedir/?a=" + encodeURIComponent(t);
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const EST = { pendiente: "Pendiente", firmado: "Firmado", anulado: "Anulado" };
+let token = st.get("nov_token"), D = null, filtro = "hoy";
+const copiar = (t, b, lbl) => { navigator.clipboard && navigator.clipboard.writeText(t); b.textContent = "¡Copiado!"; setTimeout(() => b.textContent = lbl, 1400); };
+const waPac = v => { const t = String(v.tel || "").replace(/\D/g, ""); return "https://wa.me/" + (t ? (t.length === 10 ? "549" + t : t) : "") + "?text=" + encodeURIComponent("Hola " + String(v.paciente || "").split(" ")[0] + ", te escribimos de Taxi 380mil por tu traslado del " + ff(v.fecha) + (v.hora ? " a las " + v.hora : "") + ". Este es tu voucher: al terminar el viaje, abrilo, poné el número de móvil que te dice el chofer y firmá. " + vLink(v.codigo)); };
+
+$("lNom").value = st.get("nov_usr") || "";
+$("lBtn").onclick = async () => {
+  const nom = $("lNom").value.trim(), pass = $("lPass").value;
+  if(!nom || !pass){ $("lErr").textContent = "Poné tu nombre y tu contraseña."; return; }
+  $("lBtn").disabled = true;
+  try{ const r = await rpc("nov_entrar", { p_nombre: nom, p_pass: pass, p_nueva: null });
+    if(r.cambiar) $("lErr").textContent = "Primero entrá una vez en Novedades para elegir tu contraseña.";
+    else if(r.error) $("lErr").textContent = r.error === "limite" ? "Demasiados intentos. Esperá unos minutos." : "Nombre o contraseña incorrectos.";
+    else { token = r.token; st.set("nov_token", token); st.set("nov_usr", nom); $("lPass").value = ""; $("lErr").textContent = ""; cargar(); }
+  }catch(e){ $("lErr").textContent = "Sin conexión. Probá de nuevo."; }
+  $("lBtn").disabled = false;
+};
+$("lPass").addEventListener("keydown", e => { if(e.key === "Enter") $("lBtn").click(); });
+function salir(){ token = null; st.set("nov_token", null); $("vApp").classList.add("hidden"); $("vLogin").classList.remove("hidden"); $("salir").classList.add("hidden"); }
+$("salir").onclick = salir;
+
+async function cargar(){
+  if(!token) return;
+  try{ const r = await rpc("traslado_panel", { p_ntoken: token });
+    if(!r || !r.ok){ salir(); return; }
+    D = r; $("vLogin").classList.add("hidden"); $("vApp").classList.remove("hidden"); $("salir").classList.remove("hidden"); pintar();
+  }catch(e){}
+}
+async function accion(a, c, p){ const r = await rpc("traslado_accion", { p_ntoken: token, p_accion: a, p_codigo: c || null, p: p || {} }); if(r && r.error === "sesion"){ salir(); return r; } await cargar(); return r; }
+
+document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button[data-t]"); if(!b) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("act", x === b));
+  ["via", "nue", "pag", "age"].forEach(k => $("p" + k[0].toUpperCase() + k.slice(1)).classList.toggle("hidden", b.dataset.t !== k)); };
+$("fil").onclick = e => { const b = e.target.closest("button"); if(!b) return; filtro = b.dataset.f; document.querySelectorAll("#fil button").forEach(x => x.classList.toggle("on", x === b)); pintar(); };
+$("busca").oninput = () => pintar();
+
+function item(v){
+  const acts = [`<button data-c="${v.codigo}" data-a="copiar">Copiar link</button>`, `<a href="${waPac(v)}" target="_blank" rel="noopener">WhatsApp paciente</a>`, `<a href="${vLink(v.codigo)}" target="_blank" rel="noopener">Ver</a>`];
+  if(v.estado === "pendiente") acts.push(`<button data-c="${v.codigo}" data-a="anular">Anular</button>`);
+  if(v.estado !== "pendiente" && !v.pagado) acts.push(`<button data-c="${v.codigo}" data-a="reabrir">Volver a pendiente</button>`);
+  return `<div class="it"><div class="t1"><b>${esc(v.paciente)}</b><span class="est e-${v.estado}">${EST[v.estado]}${v.movil ? " · móvil " + esc(v.movil) : ""}${v.pagado ? " · pagado" : ""}</span></div>
+    <div class="t2">${ff(v.fecha)} ${esc(v.hora || "")}${v.ida_vuelta ? " · con vuelta" : ""} · <span class="cod">${v.codigo}</span>${v.agencia ? " · " + esc(v.agencia) : ""}${v.art ? " · " + esc(v.art) : ""}<br>${esc(v.origen)} → ${esc(v.destino)}${v.firmado_at ? "<br>Firmó " + esc(v.firma_nombre || "") + " · " + fh(v.firmado_at) : ""}</div>
+    <div class="acts">${acts.join("")}</div></div>`;
+}
+function pintar(){
+  if(!D) return;
+  const h = hoyS(), q = norm($("busca").value);
+  let L = D.viajes.slice();
+  if(filtro === "hoy") L = L.filter(v => v.fecha === h);
+  else if(filtro === "prox") L = L.filter(v => v.fecha > h && v.estado === "pendiente");
+  else if(filtro === "pend") L = L.filter(v => v.estado === "pendiente");
+  else if(filtro === "firm") L = L.filter(v => v.estado === "firmado");
+  if(q) L = L.filter(v => norm([v.paciente, v.origen, v.destino, v.movil, v.codigo, v.agencia, v.art].join(" ")).includes(q));
+  if(filtro !== "todos" && filtro !== "firm") L.sort((a, b) => (a.fecha + (a.hora || "")).localeCompare(b.fecha + (b.hora || "")));
+  $("lVia").innerHTML = L.length ? L.map(item).join("") : '<div class="card"><p class="muted">No hay traslados acá.</p></div>';
+  const P = D.viajes.filter(v => v.estado === "firmado" && !v.pagado), Pg = D.viajes.filter(v => v.pagado).sort((a, b) => String(b.pagado_en).localeCompare(String(a.pagado_en))).slice(0, 30);
+  $("nPag").textContent = P.length ? "(" + P.length + ")" : "";
+  $("lPag").innerHTML = '<div class="card"><div class="sec">Firmados para pagar al chofer</div><p class="muted">Cuando el chofer trae el ticket, poné el importe y tocá Pagar.</p></div>' +
+    (P.length ? P.sort((a, b) => String(a.movil).localeCompare(String(b.movil), undefined, { numeric: true })).map(v => `<div class="it"><div class="t1"><b>Móvil ${esc(v.movil)}</b><span class="cod">${v.codigo}</span></div>
+      <div class="t2">${esc(v.paciente)} · ${ff(v.fecha)} ${esc(v.hora || "")}${v.agencia ? " · " + esc(v.agencia) : ""}<br>${esc(v.origen)} → ${esc(v.destino)}</div>
+      <div class="pay"><input inputmode="numeric" placeholder="Importe del ticket" id="imp_${v.codigo}"><button data-c="${v.codigo}" data-a="pagar">Pagar</button></div></div>`).join("") : '<div class="card"><p class="muted">No hay vouchers firmados pendientes de pago.</p></div>') +
+    (Pg.length ? '<div class="card"><div class="sec">Últimos pagados</div>' + Pg.map(v => `<div class="dato"><span>Móvil ${esc(v.movil)} · ${esc(v.paciente)} · ${fh(v.pagado_en)} · ${esc(v.pagado_por || "")}</span><b>${pesos(v.importe)}</b></div>`).join("") + "</div>" : "");
+  $("lAge").innerHTML = (D.agencias || []).map(a => `<div class="it"><div class="t1"><b>${esc(a.nombre)}</b><span class="est ${a.activa ? "e-firmado" : "e-anulado"}">${a.activa ? "Activa" : "De baja"}</span></div>
+    <div class="t2" style="word-break:break-all">${esc(aLink(a.token))}</div>
+    <div class="acts"><button data-l="${esc(aLink(a.token))}" data-a="copiarAg">Copiar link</button><a href="${esc(aLink(a.token))}" target="_blank" rel="noopener">Abrir</a><button data-id="${a.id}" data-a="bajaAg">${a.activa ? "Dar de baja" : "Reactivar"}</button></div></div>`).join("");
+  $("dlAg").innerHTML = (D.agencias || []).map(a => `<option value="${esc(a.nombre)}">`).join("");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-a]"); if(!b) return;
+  const a = b.dataset.a, c = b.dataset.c;
+  if(a === "copiar") return copiar(vLink(c), b, "Copiar link");
+  if(a === "copiarAg") return copiar(b.dataset.l, b, "Copiar link");
+  if(a === "anular" && !confirm("¿Anular el voucher " + c + "?")) return;
+  if(a === "reabrir" && !confirm("¿Volver a pendiente el voucher " + c + "? Se borra la firma.")) return;
+  b.disabled = true;
+  if(a === "pagar"){ const imp = parseInt(($("imp_" + c).value || "").replace(/\D/g, ""), 10); if(!imp){ alert("Poné el importe del ticket."); b.disabled = false; return; } await accion("pagar", c, { importe: imp }); return; }
+  if(a === "bajaAg"){ await accion("agencia_baja", null, { id: +b.dataset.id }); return; }
+  await accion(a, c);
+});
+$("aCrear").onclick = async () => { const n = $("aNom").value.trim(); if(!n){ $("aErr").textContent = "Poné el nombre."; return; } $("aCrear").disabled = true; const r = await accion("agencia", null, { nombre: n }); $("aCrear").disabled = false; if(r && r.ok){ $("aNom").value = ""; $("aErr").textContent = ""; } else $("aErr").textContent = "No se pudo crear."; };
+
+/* pegar orden: busca etiquetas comunes */
+function leerOrden(t){
+  const L = String(t || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean), o = {};
+  const tag = (re, k) => { for(const l of L){ const m = l.match(re); if(m && m[1] && !o[k]){ o[k] = m[1].trim().replace(/^[:\-–\s]+/, ""); } } };
+  tag(/^(?:paciente|nombre(?: y apellido)?|apellido y nombre|beneficiario|afiliado)\s*[:\-–]\s*(.+)$/i, "paciente");
+  tag(/^(?:dni|documento|d\.n\.i\.?)\s*[:\-–]?\s*([\d.\s]{6,})/i, "dni");
+  tag(/^(?:tel(?:[eé]fono)?|cel(?:ular)?|contacto|whatsapp)\s*[:\-–]\s*(.+)$/i, "tel");
+  tag(/^(?:art|aseguradora|cliente)\s*[:\-–]\s*(.+)$/i, "art");
+  tag(/^(?:siniestro|n[°º]? ?de siniestro|nro\.? siniestro)\s*[:\-–]?\s*(.+)$/i, "siniestro");
+  tag(/^(?:origen|desde|domicilio(?: de origen)?|retiro|buscar en)\s*[:\-–]\s*(.+)$/i, "origen");
+  tag(/^(?:destino|hasta|prestador|llevar a)\s*[:\-–]\s*(.+)$/i, "destino");
+  tag(/^(?:hora|horario|turno)\s*[:\-–]?\s*(\d{1,2}[:.]\d{2})/i, "hora");
+  const all = L.join(" ");
+  const f = all.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); if(f){ const y = f[3].length === 2 ? "20" + f[3] : f[3]; o.fecha = y + "-" + f[2].padStart(2, "0") + "-" + f[1].padStart(2, "0"); }
+  if(!o.hora){ const h = all.match(/\b(\d{1,2})[:.](\d{2})\s*(?:hs|h)?\b/); if(h) o.hora = h[1].padStart(2, "0") + ":" + h[2]; } else o.hora = o.hora.replace(".", ":").padStart(5, "0");
+  if(o.dni) o.dni = o.dni.replace(/\D/g, "");
+  o.iv = /ida y vuelta|i\/v|con regreso|con vuelta/i.test(all);
+  return o;
+}
+$("leer").onclick = () => { const o = leerOrden($("pega").value); let n = 0;
+  ["paciente", "dni", "tel", "art", "siniestro", "origen", "destino", "fecha", "hora"].forEach(k => { if(o[k]){ $("n_" + k).value = o[k]; n++; } });
+  if(o.iv) $("n_iv").checked = true; $("nErr").textContent = n ? "Se completaron " + n + " campos. Revisalos." : "No encontré datos en el texto: completalo a mano."; };
+$("n_fecha").value = hoyS();
+$("guardar").onclick = async () => {
+  const p = {}; ["agencia", "paciente", "dni", "tel", "art", "siniestro", "origen", "destino", "fecha", "hora", "obs"].forEach(k => p[k] = $("n_" + k).value); p.ida_vuelta = $("n_iv").checked;
+  if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim() || !p.fecha){ $("nErr").textContent = "Completá paciente, origen, destino y fecha."; return; }
+  $("guardar").disabled = true;
+  const r = await accion("crear", null, p); $("guardar").disabled = false;
+  if(!r || !r.ok){ $("nErr").textContent = "No se pudo guardar."; return; }
+  ["paciente", "dni", "tel", "art", "siniestro", "origen", "destino", "hora", "obs"].forEach(k => $("n_" + k).value = ""); $("n_iv").checked = false; $("pega").value = "";
+  $("nErr").textContent = "";
+  const v = D.viajes.find(x => x.codigo === r.codigo) || Object.assign({ codigo: r.codigo }, p);
+  if(confirm("Voucher " + r.codigo + " creado. ¿Mandarlo ahora al paciente por WhatsApp?")) window.open(waPac(v), "_blank");
+  document.querySelector('.tabs button[data-t="via"]').click();
+};
+setInterval(() => { if(token && document.visibilityState === "visible") cargar(); }, 60000);
+cargar();
+</script>
+</body>
+</html>

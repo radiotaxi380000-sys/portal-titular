@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedir traslado · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="m"><img src="../../icono-192.png" alt=""><b>Taxi 380mil · Rosario</b></div>
+    <h1>Pedido de traslado</h1>
+    <p id="hAg">Cargá el traslado y te devolvemos el voucher digital al instante.</p>
+  </div>
+
+  <div id="vErr" class="card first hidden"><p class="muted">Este link no es válido o fue dado de baja. Comunicate con Taxi 380mil al WhatsApp 341 313-8944.</p></div>
+
+  <div id="vForm" class="hidden">
+    <div class="card first">
+      <div class="sec">Paciente</div>
+      <label>Nombre y apellido<input id="paciente" maxlength="80" autocomplete="off"></label>
+      <div class="row2">
+        <label>DNI<input id="dni" inputmode="numeric" maxlength="20"></label>
+        <label>Teléfono<input id="tel" inputmode="tel" maxlength="30" placeholder="341 ..."></label>
+      </div>
+      <div class="row2">
+        <label>ART<input id="art" maxlength="60"></label>
+        <label>N° de siniestro<input id="siniestro" maxlength="40"></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec">Traslado</div>
+      <label>Origen (dirección y localidad)<input id="origen" maxlength="150"></label>
+      <label>Destino (dirección y localidad)<input id="destino" maxlength="150"></label>
+      <div class="row2">
+        <label>Fecha<input id="fecha" type="date"></label>
+        <label>Hora del turno<input id="hora" type="time"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="iv"> Con vuelta</label>
+      <label>Observaciones (opcional)<textarea id="obs" maxlength="300" placeholder="Silla de ruedas, acompañante, etc."></textarea></label>
+      <button class="btn" id="enviar">Generar voucher</button>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="card" id="lista"></div>
+  </div>
+
+  <div id="vOk" class="hidden">
+    <div class="card first">
+      <div class="sec">Listo</div>
+      <h2 style="font-size:22px">Voucher <span class="cod" id="oCod"></span></h2>
+      <p class="muted" style="margin-top:6px">El traslado ya está en nuestra central. Mandale el voucher al paciente: al terminar el viaje, firma ahí mismo en su celular.</p>
+      <a class="btn" id="oWa" target="_blank" rel="noopener">Mandar al paciente por WhatsApp</a>
+      <button class="btn sec2" id="oCopy" type="button">Copiar link del voucher</button>
+      <a class="btn sec2" id="oVer" target="_blank" rel="noopener">Ver voucher</a>
+      <button class="btn sec2" id="oOtro" type="button">Cargar otro traslado</button>
+    </div>
+  </div>
+  <footer>Taxi 380mil · Pueyrredón 382, Rosario · desde 1980</footer>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ff = d => d ? d.split("-").reverse().join("/") : "";
+const TOK = new URLSearchParams(location.search).get("a") || "";
+const base = location.origin + location.pathname.replace(/pedir\/(index\.html)?$/, "");
+const vLink = c => base + "v/?c=" + encodeURIComponent(c);
+const EST = { pendiente: "Pendiente", firmado: "Firmado", anulado: "Anulado" };
+function lista(vs){
+  if(!vs || !vs.length){ $("lista").classList.add("hidden"); return; }
+  $("lista").classList.remove("hidden");
+  $("lista").innerHTML = '<div class="sec">Tus últimos traslados</div>' + vs.slice(0, 30).map(v =>
+    `<div class="it"><div class="t1"><b>${esc(v.paciente)}</b><span class="est e-${v.estado}">${EST[v.estado] || v.estado}${v.movil ? " · móvil " + esc(v.movil) : ""}</span></div>
+     <div class="t2">${ff(v.fecha)} ${esc(v.hora || "")} · ${esc(v.origen)} → ${esc(v.destino)}</div>
+     <div class="acts"><a href="${vLink(v.codigo)}" target="_blank" rel="noopener">Voucher ${esc(v.codigo)}</a></div></div>`).join("");
+}
+function cargar(){
+  rpc("traslado_agencia", { p_token: TOK }).then(r => {
+    if(!r || !r.ok){ $("vErr").classList.remove("hidden"); return; }
+    $("hAg").textContent = r.nombre + ": cargá el traslado y te devolvemos el voucher digital al instante.";
+    $("vForm").classList.remove("hidden"); lista(r.viajes);
+  }).catch(() => { $("vErr").classList.remove("hidden"); });
+}
+if(!TOK) $("vErr").classList.remove("hidden"); else cargar();
+$("fecha").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+$("enviar").onclick = async () => {
+  const p = { paciente: $("paciente").value, dni: $("dni").value, tel: $("tel").value, art: $("art").value, siniestro: $("siniestro").value,
+    origen: $("origen").value, destino: $("destino").value, fecha: $("fecha").value, hora: $("hora").value, ida_vuelta: $("iv").checked, obs: $("obs").value };
+  if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim() || !p.fecha){ $("err").textContent = "Completá paciente, origen, destino y fecha."; return; }
+  $("enviar").disabled = true; $("err").textContent = "";
+  try{
+    const r = await rpc("traslado_crear", { p_token: TOK, p });
+    if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Demasiados pedidos seguidos. Probá en un rato." : "No se pudo guardar. Revisá los datos."; $("enviar").disabled = false; return; }
+    const l = vLink(r.codigo), tel = p.tel.replace(/\D/g, "");
+    $("oCod").textContent = r.codigo; $("oVer").href = l;
+    const txt = "Hola " + p.paciente.trim().split(" ")[0] + ", te escribimos por tu traslado del " + ff(p.fecha) + (p.hora ? " a las " + p.hora : "") + ". Este es tu voucher de Taxi 380mil: al terminar el viaje, abrilo, poné el número de móvil que te dice el chofer y firmá. " + l;
+    $("oWa").href = "https://wa.me/" + (tel ? (tel.length === 10 ? "549" + tel : tel) : "") + "?text=" + encodeURIComponent(txt);
+    $("oCopy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(l); $("oCopy").textContent = "¡Copiado!"; setTimeout(() => $("oCopy").textContent = "Copiar link del voucher", 1500); };
+    ["paciente", "dni", "tel", "siniestro", "origen", "destino", "hora", "obs"].forEach(k => $(k).value = ""); $("iv").checked = false;
+    $("vForm").classList.add("hidden"); $("vOk").classList.remove("hidden"); scrollTo(0, 0);
+  }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo."; }
+  $("enviar").disabled = false;
+};
+$("oOtro").onclick = () => { $("vOk").classList.add("hidden"); cargar(); scrollTo(0, 0); };
+</script>
+</body>
+</html>
