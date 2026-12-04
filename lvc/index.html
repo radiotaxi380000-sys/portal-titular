@@ -88,7 +88,7 @@ function card(x){const hecho=x.estado==="hecho",anu=x.estado==="anulado";
   return `<div class="via ${hecho?"ok":anu?"anu":""}"><div class="r1"><div><div class="pac">${esc(x.paciente||"")}${x.vuelta?'<span class="tag tv">VUELTA</span>':""}${x.tarifado?'<span class="tag tt">TARIFADO</span>':""}</div><div class="art">${esc(x.art||"")}</div></div>
     <div class="hr">${x.vuelta?`<b>≈ ${esc(x.busca||x.hora||"")}</b><span>se coordina al terminar</span>`:`<b>${esc(x.busca||"")}</b><span>búsqueda · turno ${esc(x.hora||"")}</span>`}</div></div>
     <div class="ruta">📍 ${esc(x.desde||"")} → ${esc(x.hasta||"")}</div>
-    <div class="pasos">${anu?p(false,"Cancelado"):p(true,"Recibido")+p(coord||hecho,"Coordinado con el paciente"+(coord?" "+hm(x.coordinado):""))+p(!!x.movil||hecho,x.movil?"Móvil "+esc(x.movil):"Móvil asignado")+p(hecho,"Realizado")}</div></div>`}
+    <div class="pasos">${anu?p(false,"Cancelado"):p(true,"Recibido")+p(coord||hecho,"Coordinado con el paciente"+(coord?" "+hm(x.coordinado):""))+p(!!x.movil||hecho,x.movil?"Móvil "+esc(x.movil)+(x.patente?" · "+esc(x.patente):""):"Móvil asignado")+p(hecho,"Realizado")}</div></div>`}
 async function cargar(silencio){try{const d=await rpc("lvc_listar",{p_codigo:cod});if(d.error){if(!silencio)salir("El código no es correcto.");return false}items=d.items||[];pintar();return true}catch(e){if(!silencio)$("lErr").textContent="Sin conexión. Probá de nuevo.";return false}}
 function salir(m){cod="";st.set("lvc_cod","");$("vApp").classList.add("hidden");$("vLogin").classList.remove("hidden");$("lErr").textContent=m||""}
 $("entrar").onclick=async()=>{const c=$("cod").value.trim().toUpperCase();if(!c){$("lErr").textContent="Poné el código.";return}cod=c;$("entrar").disabled=true;
