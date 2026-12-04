@@ -64,6 +64,7 @@
       <div class="sec">Te quedan</div>
       <div style="font-size:34px;font-weight:900;color:var(--azul)" id="tSaldo"></div>
       <span class="estado hidden" id="tEst"></span>
+      <div id="tBonus" class="muted hidden" style="margin-top:6px;font-weight:700;color:var(--azul)"></div>
       <div id="tMovs" style="margin-top:10px"></div>
     </div>
     <div class="card">
@@ -129,6 +130,7 @@ function ver(c){
     $("pVerif").classList.add("hidden"); $("vPend").classList.add("hidden");
     $("tPara").textContent = d.para ? d.para + ", te regalaron" : "Te regalaron";
     $("tMonto").textContent = pesos(d.monto); $("tCod").textContent = d.codigo; $("tSaldo").textContent = pesos(d.saldo);
+    $("tBonus").classList.toggle("hidden", !(d.bonus > 0)); if(d.bonus > 0) $("tBonus").textContent = "🎁 Incluye " + pesos(d.bonus) + " de regalo por cliente frecuente";
     if(d.mensaje){ $("tMsj").textContent = "“" + d.mensaje + "”" + (d.de ? " · " + d.de : ""); $("tMsj").classList.remove("hidden"); }
     if(d.estado !== "activa"){ $("tEst").textContent = d.estado === "usada" ? "Ya se usó todo el saldo" : "Tarjeta anulada"; $("tEst").style.cssText = "background:#eef2f7;color:#3d4a5e;margin-top:8px"; $("tEst").classList.remove("hidden"); }
     $("tMovs").innerHTML = (d.movs || []).map(m => `<div class="mov"><span>${fecha(m.at)} ${hora(m.at)} · móvil ${m.movil}</span><b>− ${pesos(m.importe)}</b></div>`).join("");
