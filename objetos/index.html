@@ -320,7 +320,7 @@ function alarma(){
   const venc = ofi() ? [] : vencidos(), tp = turnoPend();
   const aN = auts.filter(a => !a.visto_en && a.estado==="pendiente");
   const aR = ofi() ? [] : auts.filter(a => a.estado==="pendiente" && a.recordar_en && new Date(a.recordar_en) <= new Date());
-  const impN = ofi() ? [] : notasT.filter(n => n.importante && !n.leido_en && !(tp && tp.N.includes(n)));
+  const tk = turnoActual().key; const impN = ofi() ? [] : notasT.filter(n => n.importante && !(n.lecturas||[]).some(l => l.turno===tk) && !(tp && tp.N.includes(n)));
   sonando = nuevos.length > 0 || venc.length > 0 || !!tp || aN.length > 0 || aR.length > 0 || impN.length > 0;
   const box = $("alarma"); box.classList.toggle("hidden", !sonando);
   const fila = (izq, btn) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0">${izq}${btn}</div>`;
@@ -352,7 +352,7 @@ async function viOk(){
   $("mViOk").disabled = true; $("mViErr").textContent = "";
   try{ const d = (viModo==="entrar" || viModo==="cambio") ? await rpc("objetos_entrar",{p_nombre:nom,p_pass:pass,p_nueva:nueva})
       : viModo==="nota" ? await rpc("turno_nota_agregar",{p_clave:clave,p_texto:viTurno.texto,p_importante:viTurno.imp,p_nombre:nom,p_pass:pass,p_nueva:nueva})
-      : viModo==="notaleida" ? await rpc("turno_nota_leida",{p_clave:clave,p_id:Number(viTurno.id),p_nombre:nom,p_pass:pass,p_nueva:nueva})
+      : viModo==="notaleida" ? await rpc("turno_nota_leida",{p_clave:clave,p_id:Number(viTurno.id),p_turno:turnoActual().key,p_nombre:nom,p_pass:pass,p_nueva:nueva})
       : viModo==="turno" ? await rpc("objetos_turno_ok",{p_clave:clave,p_turno:viTurno.key,p_pendientes:viTurno.n,p_nombre:nom,p_pass:pass,p_nueva:nueva})
       : viModo==="recor" ? await rpc("objetos_recordatorio_ok",{p_clave:clave,p_id:viId,p_nombre:nom,p_pass:pass,p_nueva:nueva,p_nota:$("mViNota").value.trim()})
       : viModo==="aut" ? await rpc("autoriz_visto",{p_clave:clave,p_id:viId,p_nombre:nom,p_pass:pass,p_nueva:nueva})
@@ -612,13 +612,14 @@ function pintarLibro(){
     ${n.importante?'<div style="color:#c0392b;font-weight:700;font-size:13px">IMPORTANTE</div>':""}
     <div style="font-size:16px;margin:4px 0;white-space:pre-wrap">${esc(n.texto)}</div>
     <div class="m">✍️ ${esc(n.autor)} · ${fecha(n.creado)}${n.leido_en?` · 👁 leído por ${esc(n.leido_por)} ${fecha(n.leido_en)}`:" · <b>sin leer</b>"}</div>
+    ${n.importante && (n.lecturas||[]).length ? `<div class="m">✔️ Confirmado por turno: ${n.lecturas.map(l => esc(l.por||"")+" ("+fecha(l.en)+")").join(" · ")}</div>`:""}
     ${ofi()?`<div class="acc"><button class="b" data-lbborrar="${n.id}">Borrar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay novedades anotadas en los últimos 7 días.</div>';
 }
 $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5){ $("lbMsg").textContent = "Escribí la novedad."; return; } $("lbMsg").textContent = ""; viAbrir(null, "nota", {texto:t, imp:$("lbImp").checked}); };
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-05a";
+const VERSION = "2026-12-05b";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
