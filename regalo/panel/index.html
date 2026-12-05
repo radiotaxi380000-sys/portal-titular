@@ -48,7 +48,7 @@ td{padding:9px 6px;border-bottom:1px solid #eef3fa;vertical-align:top}
       <div class="kpi"><b id="kUsado">$0</b><small>Usado en viajes</small></div>
       <div class="kpi"><b id="kAPagar">$0</b><small>A pagar a choferes</small></div>
     </div>
-    <div class="tabs"><button data-t="tar" class="act">Tarjetas</button><button data-t="mov">Viajes cobrados con tarjeta</button><button data-t="vis">📈 Repercusión</button><button data-t="cho">🚕 Choferes que venden</button><button data-t="emp">🏢 Empresas</button><button id="recargar" style="margin-left:auto">Actualizar</button></div>
+    <div class="tabs"><button data-t="tar" class="act">Tarjetas</button><button data-t="mov">Viajes cobrados con tarjeta</button><button data-t="vis">📈 Repercusión</button><button data-t="cho">🚕 Choferes que venden</button><button data-t="emp">🏢 Empresas</button><button data-t="res">📊 Resumen para gerencia</button><button id="recargar" style="margin-left:auto">Actualizar</button></div>
     <div class="card" id="pTar"><div class="tw"><table><thead><tr><th>Código</th><th>De → para</th><th>Monto</th><th>Saldo</th><th>Estado</th><th></th></tr></thead><tbody id="tTar"></tbody></table></div>
       <p class="muted" style="margin-top:10px">Activá la tarjeta solo cuando veas la transferencia acreditada. El comprador ve la tarjeta en su link apenas la activás.</p></div>
     <div class="card hidden" id="pMov"><div class="tw"><table><thead><tr><th>Fecha</th><th>Móvil</th><th>Tarjeta</th><th>Importe</th><th>Al chofer</th><th></th></tr></thead><tbody id="tMov"></tbody></table></div>
@@ -64,6 +64,10 @@ td{padding:9px 6px;border-bottom:1px solid #eef3fa;vertical-align:top}
     <div class="card hidden" id="pEmp">
       <div class="tw"><table><thead><tr><th>Empresa</th><th>Pedido</th><th>Total a cobrar</th><th>Extra</th><th>Estado</th><th></th></tr></thead><tbody id="tEmp"></tbody></table></div>
       <p class="muted" style="margin-top:10px">Las empresas piden desde <b>…/regalo/empresas/</b>. Pagan precio lleno por transferencia; cuando veas la plata acreditada, tocá "Activar pedido" y se activan todas sus tarjetas juntas. Desde 20 tarjetas, cada una trae saldo extra. La empresa ve los códigos en su link apenas activás.</p></div>
+    <div class="card hidden" id="pRes">
+      <div class="kpis" style="margin-bottom:12px"><div class="kpi"><b id="rSaldo">$0</b><small>Saldo de tarjetas sin usar (viajes que se deben)</small></div><div class="kpi"><b id="rVP">$0</b><small>Viajes con tarjeta sin liquidar al chofer</small></div><div class="kpi"><b id="rPP">$0</b><small>Premios a choferes sin pagar</small></div></div>
+      <div class="tw"><table><thead><tr><th>Semana</th><th>Vendido por Mercado Pago</th><th>Vendido por transferencia</th><th>Crédito extra regalado</th><th>Viajes pagados a choferes</th><th>Premios pagados</th></tr></thead><tbody id="tRes"></tbody></table></div>
+      <p class="muted" style="margin-top:10px">Lo vendido entra por Mercado Pago o transferencia (no pasa por la caja). Los viajes con tarjeta se le liquidan al chofer en la cobranza como cupón de "TARJETAS DE REGALO", y los premios salen de caja como gasto. El saldo sin usar es plata que ya entró pero que todavía se debe en viajes.</p></div>
     <div class="err" id="aErr"></div>
   </section>
 </main>
@@ -93,7 +97,7 @@ function salir(){ token = null; st.set("nov_token", null); $("vApp").classList.a
 $("salir").onclick = salir;
 document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button[data-t]"); if(!b) return;
   document.querySelectorAll(".tabs button[data-t]").forEach(x => x.classList.toggle("act", x === b));
-  $("pTar").classList.toggle("hidden", b.dataset.t !== "tar"); $("pMov").classList.toggle("hidden", b.dataset.t !== "mov"); $("pVis").classList.toggle("hidden", b.dataset.t !== "vis"); $("pCho").classList.toggle("hidden", b.dataset.t !== "cho"); $("pEmp").classList.toggle("hidden", b.dataset.t !== "emp"); };
+  $("pTar").classList.toggle("hidden", b.dataset.t !== "tar"); $("pMov").classList.toggle("hidden", b.dataset.t !== "mov"); $("pVis").classList.toggle("hidden", b.dataset.t !== "vis"); $("pCho").classList.toggle("hidden", b.dataset.t !== "cho"); $("pEmp").classList.toggle("hidden", b.dataset.t !== "emp"); $("pRes").classList.toggle("hidden", b.dataset.t !== "res"); };
 $("recargar").onclick = () => cargar();
 async function cargar(){
   if(!token) return;
@@ -141,6 +145,10 @@ function pintar(){
     <td><span class="tag ${EL[l.estado][1]}">${EL[l.estado][0]}</span>${l.activado_por ? `<br><small class="muted">por ${esc(l.activado_por)}</small>` : ""}</td>
     <td>${l.estado === "pendiente" ? `<button class="mini p" data-a="activar_lote" data-c="${esc(l.id)}">Activar pedido</button><button class="mini r" data-a="anular_lote" data-c="${esc(l.id)}">Anular</button>` : ""}<a class="mini" href="../empresas/?l=${esc(l.id)}" target="_blank">Ver</a></td></tr>`).join("")
     : `<tr><td colspan="6" class="muted">Todavía no hay pedidos de empresas.</td></tr>`;
+  const R = datos.resumen || {};
+  $("rSaldo").textContent = pesos(R.saldo_sin_usar); $("rVP").textContent = pesos(R.viajes_pendientes); $("rPP").textContent = pesos(R.premios_pendientes);
+  const sem = d => { const a = new Date(d + "T12:00:00"), b = new Date(a.getTime() + 6*864e5), f = x => x.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" }); return f(a) + " al " + f(b); };
+  $("tRes").innerHTML = (R.semanas || []).map(w => `<tr><td>${sem(w.desde)}</td><td>${pesos(w.mp)}</td><td>${pesos(w.transf)}</td><td>${pesos(w.extra)}</td><td>${pesos(w.viajes)}</td><td>${pesos(w.premios)}</td></tr>`).join("");
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("button[data-a]"); if(!b) return;
