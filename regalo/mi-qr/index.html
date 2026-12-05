@@ -70,7 +70,6 @@ async function ver(m){
   try{ const r = await rpc("regalo_ref_ok", { p_ref: m }); $("ver").disabled = false;
     if(!r || !r.movil){ $("err").textContent = "No encontramos ese móvil. Revisá el número."; return; }
     MOV = r.movil; ETQ = conA ? "A" + String(Number(m.slice(1))) : ""; try{ localStorage.setItem("rg_mi_movil", ETQ || MOV); }catch(e){}
-    history.replaceState(null, "", "?m=" + (ETQ || MOV));
     dibujar(MOV); $("vPedir").classList.add("hidden"); $("vQr").classList.remove("hidden");
   }catch(e){ $("ver").disabled = false; $("err").textContent = "Sin conexión. Probá de nuevo."; }
 }
@@ -82,8 +81,9 @@ $("comp").onclick = () => $("cv").toBlob(async b => {
   try{ if(navigator.canShare && navigator.canShare({ files: [f] })){ await navigator.share({ files: [f], title: "Regalá viajes en taxi" }); return; } }catch(e){ if(e && e.name === "AbortError") return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click();
 }, "image/png");
-{ const q = new URLSearchParams(location.search).get("m"); let g = ""; try{ g = localStorage.getItem("rg_mi_movil") || ""; }catch(e){}
-  if(q || g) ver(q || g); }
+if(location.search) history.replaceState(null, "", location.pathname);
+{ let g = ""; try{ g = localStorage.getItem("rg_mi_movil") || ""; }catch(e){}
+  if(g) ver(g); }
 </script>
 </body>
 </html>
