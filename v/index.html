@@ -105,6 +105,7 @@ if(M){ $("waAdm").href = "https://wa.me/5493413138944?text=" + encodeURIComponen
   $("nm").textContent = M; $("chip").classList.remove("hidden"); $("olvide").href = "../perdi/?m=" + M; $("compartir").href = "../viaje/?m=" + M;
   $("waPedir").href = "https://wa.me/543414380000?text=" + encodeURIComponent("Hola, quiero pedir un taxi (vi el QR del móvil " + M + ")"); }
 try{ rpc("pasajero_visita", {p_movil: M}); }catch(e){}
+if(M){ const rg=document.getElementById("regalo"); if(rg) rg.href="../regalo/?m="+M+"&o=qr"; }
 if(M) rpc("qr_auto", {p_movil: M}).then(d => { if(d && d.patente) $("npat").textContent = " · " + fmtPat(d.patente); if(d && d.ra) $("nra").textContent = " · R.A. " + d.ra;
   if(d && d.en_servicio && d.chofer){ $("chChip").textContent = "👤 Chofer: " + d.chofer; $("chChip").classList.remove("hidden"); } }).catch(()=>{});
 const ua = navigator.userAgent;
