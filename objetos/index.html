@@ -320,11 +320,13 @@ function alarma(){
   const venc = ofi() ? [] : vencidos(), tp = turnoPend();
   const aN = auts.filter(a => !a.visto_en && a.estado==="pendiente");
   const aR = ofi() ? [] : auts.filter(a => a.estado==="pendiente" && a.recordar_en && new Date(a.recordar_en) <= new Date());
-  sonando = nuevos.length > 0 || venc.length > 0 || !!tp || aN.length > 0 || aR.length > 0;
+  const impN = ofi() ? [] : notasT.filter(n => n.importante && !n.leido_en && !(tp && tp.N.includes(n)));
+  sonando = nuevos.length > 0 || venc.length > 0 || !!tp || aN.length > 0 || aR.length > 0 || impN.length > 0;
   const box = $("alarma"); box.classList.toggle("hidden", !sonando);
   const fila = (izq, btn) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0">${izq}${btn}</div>`;
   let h = aN.map(a => fila(`<div><b style="font-size:17px">🚙 Nueva autorización: ${esc(a.asunto||a.texto||"")}</b><br><span style="opacity:.9;font-size:13px">${a.desde?"De "+esc(a.desde)+" a "+esc(a.hasta||"?")+" · ":""}${a.fuera?"FUERA DE HORARIO · ":""}${fecha(a.recibido)}</span></div>`, ofi() ? `<span style="font-size:13px;font-weight:600;background:rgba(255,255,255,.18);border-radius:8px;padding:8px 10px">⏳ Esperando que un operador toque LO VI · llegó hace ${Math.max(0,Math.round((Date.now()-new Date(a.recibido))/60000))} min</span>` : `<button class="b" data-avisto="${esc(a.id)}">LO VI</button>`)).join("");
   h += aR.map(a => fila(`<div><b style="font-size:17px">📅 Es la hora del viaje autorizado: ${esc(a.asunto||"")}</b><br><span style="opacity:.9;font-size:13px">${a.desde?"De "+esc(a.desde)+" a "+esc(a.hasta||"?")+" · ":""}Lo programó ${esc(a.recordar_por||"")}</span></div>`, `<button class="b" data-arecok="${esc(a.id)}">YA LO ATENDÍ</button>`)).join("");
+  h += impN.map(n => fila(`<div><b style="font-size:17px">📓 IMPORTANTE en el libro: ${esc(n.texto.split("\n")[0].slice(0,90))}</b><br><span style="opacity:.9;font-size:13px">Anotó ${esc(n.autor||"")} · ${fecha(n.creado)} · Tocá LEÍDO para leerla completa</span></div>`, `<button class="b" data-notaleida="${n.id}">LEÍDO</button>`)).join("");
   h += nuevos.map(o => fila(`<div><b style="font-size:17px">🚨 ${o.tipo==="perdido"?"Pasajero busca":"Chofer encontró"}: ${esc(o.objeto)}</b><br><span style="opacity:.9;font-size:13px">#${o.nro} · ${esc(o.origen)}${o.movil?" · Móvil "+esc(o.movil):""} · ${fecha(o.creado)}</span></div>`, `<button class="b" data-visto="${o.id}">LO VI</button>`)).join("");
   h += venc.map(o => fila(`<div><b style="font-size:17px">⏰ Volver a preguntar${o.movil?" al móvil "+esc(o.movil):""}: ${esc(o.objeto)}</b><br><span style="opacity:.9;font-size:13px">#${o.nro} · Recordatorio que dejó ${esc(o.recordar_por||"")}</span></div>`, `<button class="b" data-recok="${o.id}">YA PREGUNTÉ</button>`)).join("");
   if(tp){ const partes = []; if(tp.N.length) partes.push(tp.N.length+(tp.N.length===1?" novedad del libro":" novedades del libro")); if(tp.A.length) partes.push(tp.A.length+(tp.A.length===1?" autorización pendiente":" autorizaciones pendientes")); if(tp.L.length) partes.push(tp.L.length+(tp.L.length===1?" objeto perdido sin resolver":" objetos perdidos sin resolver"));
@@ -335,9 +337,10 @@ function alarma(){
 let viId = null, viPaso = 1, viModo = "visto", viTurno = null;
 function viAbrir(id, modo, turno){ viId = id; viPaso = 1; viModo = modo||"visto"; viTurno = turno||null;
   const esA = viModo==="aut" || viModo==="autrec"; const o = esA ? auts.find(x=>x.id===id) : items.find(x=>x.id===id);
-  $("mViTit").textContent = viModo==="entrar" ? "👤 Entrar" : viModo==="cambio" ? "👤 ¿Quién está en este turno?" : viModo==="nota" ? "📓 ¿Quién anota?" : viModo==="turno" ? "🔄 ¿Quién toma el turno?" : viModo==="recor" ? "⏰ ¿Quién volvió a preguntar?" : viModo==="autrec" ? "📅 ¿Quién atiende el viaje?" : "👁 ¿Quién lo vio?";
+  $("mViTit").textContent = viModo==="entrar" ? "👤 Entrar" : viModo==="cambio" ? "👤 ¿Quién está en este turno?" : viModo==="nota" ? "📓 ¿Quién anota?" : viModo==="notaleida" ? "📓 ¿Quién la leyó?" : viModo==="turno" ? "🔄 ¿Quién toma el turno?" : viModo==="recor" ? "⏰ ¿Quién volvió a preguntar?" : viModo==="autrec" ? "📅 ¿Quién atiende el viaje?" : "👁 ¿Quién lo vio?";
   $("mViNotaBox").classList.toggle("hidden", viModo!=="recor" && viModo!=="autrec"); $("mViNota").value = "";
-  $("mViObj").textContent = viModo==="entrar" ? "Tu nombre y tu contraseña personal." : viModo==="cambio" ? "Turno " + turnoActual().nombre + "." : viModo==="nota" ? "“" + (viTurno && viTurno.texto || "") + "”" : viModo==="turno" ? "Confirmá que leíste lo pendiente del turno anterior." : !o ? "" : esA ? `🚙 ${o.asunto||""}` : `#${o.nro} · ${o.objeto}`; $("mViNom").value = viModo==="cambio" ? "" : (st.get("obj_vi_nom") || ""); $("mViPass").value = ""; $("mViN1").value = ""; $("mViN2").value = "";
+  $("mViObj").textContent = viModo==="entrar" ? "Tu nombre y tu contraseña personal." : viModo==="cambio" ? "Turno " + turnoActual().nombre + "." : viModo==="nota" ? "“" + (viTurno && viTurno.texto || "") + "”" : viModo==="notaleida" ? (viTurno && viTurno.texto || "") : viModo==="turno" ? "Confirmá que leíste lo pendiente del turno anterior." : !o ? "" : esA ? `🚙 ${o.asunto||""}` : `#${o.nro} · ${o.objeto}`; $("mViNom").value = viModo==="cambio" ? "" : (st.get("obj_vi_nom") || ""); $("mViPass").value = ""; $("mViN1").value = ""; $("mViN2").value = "";
+  { const lg = viModo==="notaleida"; Object.assign($("mViObj").style, {whiteSpace: lg?"pre-wrap":"", maxHeight: lg?"45vh":"", overflowY: lg?"auto":"", textAlign: lg?"left":""}); }
   $("mViP1").classList.remove("hidden"); $("mViP2").classList.add("hidden"); $("mViErr").textContent = ""; $("mVi").classList.remove("hidden");
   setTimeout(() => ($("mViNom").value ? $("mViPass") : $("mViNom")).focus(), 50); }
 function viCerrar(){ $("mVi").classList.add("hidden"); viId = null; }
@@ -349,6 +352,7 @@ async function viOk(){
   $("mViOk").disabled = true; $("mViErr").textContent = "";
   try{ const d = (viModo==="entrar" || viModo==="cambio") ? await rpc("objetos_entrar",{p_nombre:nom,p_pass:pass,p_nueva:nueva})
       : viModo==="nota" ? await rpc("turno_nota_agregar",{p_clave:clave,p_texto:viTurno.texto,p_importante:viTurno.imp,p_nombre:nom,p_pass:pass,p_nueva:nueva})
+      : viModo==="notaleida" ? await rpc("turno_nota_leida",{p_clave:clave,p_id:Number(viTurno.id),p_nombre:nom,p_pass:pass,p_nueva:nueva})
       : viModo==="turno" ? await rpc("objetos_turno_ok",{p_clave:clave,p_turno:viTurno.key,p_pendientes:viTurno.n,p_nombre:nom,p_pass:pass,p_nueva:nueva})
       : viModo==="recor" ? await rpc("objetos_recordatorio_ok",{p_clave:clave,p_id:viId,p_nombre:nom,p_pass:pass,p_nueva:nueva,p_nota:$("mViNota").value.trim()})
       : viModo==="aut" ? await rpc("autoriz_visto",{p_clave:clave,p_id:viId,p_nombre:nom,p_pass:pass,p_nueva:nueva})
@@ -365,6 +369,7 @@ async function viOk(){
 $("mViOk").addEventListener("click", viOk); $("mViNo").addEventListener("click", viCerrar);
 $("mVi").addEventListener("keydown", e => { if(e.key==="Enter") viOk(); if(e.key==="Escape") viCerrar(); });
 document.addEventListener("click", e => { const v = e.target.closest("[data-visto]"); if(v) viAbrir(v.dataset.visto);
+  const nl = e.target.closest("[data-notaleida]"); if(nl){ const nn = notasT.find(x => String(x.id)===nl.dataset.notaleida); if(nn) viAbrir(null, "notaleida", {id:nn.id, texto:nn.texto}); }
   const r = e.target.closest("[data-recok]"); if(r) viAbrir(r.dataset.recok, "recor");
   const av = e.target.closest("[data-avisto]"); if(av) viAbrir(av.dataset.avisto, "aut");
   const ar = e.target.closest("[data-arecok]"); if(ar) viAbrir(ar.dataset.arecok, "autrec");
@@ -613,7 +618,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-11-25a";
+const VERSION = "2026-12-05a";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
