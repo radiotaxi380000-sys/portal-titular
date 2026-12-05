@@ -48,7 +48,7 @@ td{padding:9px 6px;border-bottom:1px solid #eef3fa;vertical-align:top}
       <div class="kpi"><b id="kUsado">$0</b><small>Usado en viajes</small></div>
       <div class="kpi"><b id="kAPagar">$0</b><small>A pagar a choferes</small></div>
     </div>
-    <div class="tabs"><button data-t="tar" class="act">Tarjetas</button><button data-t="mov">Viajes cobrados con tarjeta</button><button data-t="vis">📈 Repercusión</button><button id="recargar" style="margin-left:auto">Actualizar</button></div>
+    <div class="tabs"><button data-t="tar" class="act">Tarjetas</button><button data-t="mov">Viajes cobrados con tarjeta</button><button data-t="vis">📈 Repercusión</button><button data-t="cho">🚕 Choferes que venden</button><button data-t="emp">🏢 Empresas</button><button id="recargar" style="margin-left:auto">Actualizar</button></div>
     <div class="card" id="pTar"><div class="tw"><table><thead><tr><th>Código</th><th>De → para</th><th>Monto</th><th>Saldo</th><th>Estado</th><th></th></tr></thead><tbody id="tTar"></tbody></table></div>
       <p class="muted" style="margin-top:10px">Activá la tarjeta solo cuando veas la transferencia acreditada. El comprador ve la tarjeta en su link apenas la activás.</p></div>
     <div class="card hidden" id="pMov"><div class="tw"><table><thead><tr><th>Fecha</th><th>Móvil</th><th>Tarjeta</th><th>Importe</th><th>Al chofer</th><th></th></tr></thead><tbody id="tMov"></tbody></table></div>
@@ -57,6 +57,13 @@ td{padding:9px 6px;border-bottom:1px solid #eef3fa;vertical-align:top}
       <div class="kpis" style="margin-bottom:12px"><div class="kpi"><b id="vHoy">0</b><small>Personas que entraron hoy</small></div><div class="kpi"><b id="vTot">0</b><small>Personas en 30 días</small></div><div class="kpi"><b id="vCom">0</b><small>Compras en 30 días</small></div></div>
       <div class="tw"><table><thead><tr><th>Día</th><th>De dónde vinieron</th><th>Personas</th><th>Visitas</th><th>Compras del día</th></tr></thead><tbody id="tVis"></tbody></table></div>
       <p class="muted" style="margin-top:10px">Cuenta las personas que abrieron la página de compra. Para saber de dónde vienen, usá un link distinto en cada lugar: <b>…/regalo/?o=estado</b> (estado de WhatsApp), <b>?o=facebook</b>, <b>?o=instagram</b>, <b>?o=qr</b>. Sin nada al final figura como "directo".</p></div>
+    <div class="card hidden" id="pCho">
+      <div class="tw"><table><thead><tr><th>Móvil</th><th>Tarjetas vendidas</th><th>Vendido</th><th>Premio a pagar</th><th>Ya pagado</th><th></th></tr></thead><tbody id="tCho"></tbody></table></div>
+      <p class="muted" style="margin-top:10px">Cada chofer tiene su QR (<b>…/regalo/?m=NÚMERO DE MÓVIL</b>). Cuando alguien compra desde ese QR, la tarjeta queda a nombre del móvil. El premio es el <b id="cPct">5</b>% de lo vendido y cuenta solo las tarjetas ya pagadas (activas o usadas). Se le paga aparte, en la ventanilla: no se descuenta del abono. Cuando se lo pagás, tocá "Pagado".</p>
+      <p style="margin-top:8px"><a class="mini p" href="qr-moviles/" target="_blank" style="text-decoration:none;display:inline-block">🖨️ Imprimir tarjetitas con el QR de cada móvil</a></p></div>
+    <div class="card hidden" id="pEmp">
+      <div class="tw"><table><thead><tr><th>Empresa</th><th>Pedido</th><th>Total a cobrar</th><th>Extra</th><th>Estado</th><th></th></tr></thead><tbody id="tEmp"></tbody></table></div>
+      <p class="muted" style="margin-top:10px">Las empresas piden desde <b>…/regalo/empresas/</b>. Pagan precio lleno por transferencia; cuando veas la plata acreditada, tocá "Activar pedido" y se activan todas sus tarjetas juntas. Desde 20 tarjetas, cada una trae saldo extra. La empresa ve los códigos en su link apenas activás.</p></div>
     <div class="err" id="aErr"></div>
   </section>
 </main>
@@ -86,7 +93,7 @@ function salir(){ token = null; st.set("nov_token", null); $("vApp").classList.a
 $("salir").onclick = salir;
 document.querySelector(".tabs").onclick = e => { const b = e.target.closest("button[data-t]"); if(!b) return;
   document.querySelectorAll(".tabs button[data-t]").forEach(x => x.classList.toggle("act", x === b));
-  $("pTar").classList.toggle("hidden", b.dataset.t !== "tar"); $("pMov").classList.toggle("hidden", b.dataset.t !== "mov"); $("pVis").classList.toggle("hidden", b.dataset.t !== "vis"); };
+  $("pTar").classList.toggle("hidden", b.dataset.t !== "tar"); $("pMov").classList.toggle("hidden", b.dataset.t !== "mov"); $("pVis").classList.toggle("hidden", b.dataset.t !== "vis"); $("pCho").classList.toggle("hidden", b.dataset.t !== "cho"); $("pEmp").classList.toggle("hidden", b.dataset.t !== "emp"); };
 $("recargar").onclick = () => cargar();
 async function cargar(){
   if(!token) return;
@@ -104,7 +111,7 @@ function pintar(){
     $("vHoy").textContent = V.filter(v => v.dia === hoy).reduce((a, v) => a + v.personas, 0);
     $("vTot").textContent = V.reduce((a, v) => a + v.personas, 0);
     $("vCom").textContent = Object.values(compras).reduce((a, n) => a + n, 0);
-    const N = { estado: "Estado de WhatsApp", directo: "Directo / sin link especial", facebook: "Facebook", instagram: "Instagram", qr: "QR impreso", titulares: "Mensaje a titulares", portal: "Portal del titular", web: "Página web radiotaxi380mil.com", clientes: "Clientes de cuenta corriente", whatsapp: "Mensaje de WhatsApp" };
+    const N = { estado: "Estado de WhatsApp", directo: "Directo / sin link especial", facebook: "Facebook", instagram: "Instagram", qr: "QR impreso", titulares: "Mensaje a titulares", portal: "Portal del titular", web: "Página web radiotaxi380mil.com", clientes: "Clientes de cuenta corriente", whatsapp: "Mensaje de WhatsApp", movil: "QR de un chofer", viaje: "Página de compartir el viaje" };
     const vistos = new Set();
     $("tVis").innerHTML = V.map(v => { const c = vistos.has(v.dia) ? "" : (vistos.add(v.dia), compras[v.dia] || 0);
       return `<tr><td>${esc(v.dia.split("-").reverse().join("/"))}</td><td>${esc(N[v.origen] || v.origen)}</td><td><b>${v.personas}</b></td><td>${v.visitas}</td><td>${c}</td></tr>`; }).join("") || '<tr><td colspan="5" class="muted">Todavía no entró nadie.</td></tr>'; }
@@ -122,10 +129,22 @@ function pintar(){
     <td>${m.anulado ? "Anulado" : m.pagado ? `<span class="tag t-act">Pagado</span><br><small class="muted">${esc(m.pagado_por)}</small>` : `<span class="tag t-pend">Pendiente</span>`}</td>
     <td>${!m.anulado && !m.pagado ? `<button class="mini p" data-a="pagar" data-m="${m.id}">Pagado</button><button class="mini r" data-a="anular_mov" data-m="${m.id}">Anular</button>` : ""}</td></tr>`).join("")
     : `<tr><td colspan="6" class="muted">Todavía no hay viajes cobrados con tarjeta.</td></tr>`;
+  const C = datos.comisiones || [], L = datos.lotes || [];
+  $("cPct").textContent = datos.comision_pct || 5;
+  $("tCho").innerHTML = C.length ? C.map(c => `<tr><td><b>${esc(c.movil)}</b></td><td>${c.vendidas}${c.pendientes ? ` <small class="muted">(+${c.pendientes} esperando pago)</small>` : ""}</td><td>${pesos(c.vendido)}</td>
+    <td>${c.a_pagar ? `<b>${pesos(c.a_pagar)}</b>` : "—"}</td><td>${c.pagado ? pesos(c.pagado) : "—"}</td>
+    <td>${c.a_pagar ? `<button class="mini p" data-a="pagar_comision" data-c="${esc(c.movil)}">Pagado</button>` : ""}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="muted">Todavía ningún chofer vendió con su QR.</td></tr>`;
+  const EL = { pendiente: ["Esperando el pago", "t-pend"], activo: ["Activo", "t-act"], anulado: ["Anulado", "t-gris"] };
+  $("tEmp").innerHTML = L.length ? L.map(l => `<tr><td><b>${esc(l.empresa)}</b>${l.cuit ? `<br><small class="muted">CUIT ${esc(l.cuit)}</small>` : ""}<br><small class="muted">${esc(l.contacto || "")} ${esc(l.tel || "")} ${esc(l.mail || "")}</small><br><small class="muted">${fh(l.creado)}</small></td>
+    <td>${l.cantidad} × ${pesos(l.monto)}</td><td><b>${pesos(l.total)}</b></td><td>${l.bonus_pct ? `+${l.bonus_pct}% de saldo` : "—"}</td>
+    <td><span class="tag ${EL[l.estado][1]}">${EL[l.estado][0]}</span>${l.activado_por ? `<br><small class="muted">por ${esc(l.activado_por)}</small>` : ""}</td>
+    <td>${l.estado === "pendiente" ? `<button class="mini p" data-a="activar_lote" data-c="${esc(l.id)}">Activar pedido</button><button class="mini r" data-a="anular_lote" data-c="${esc(l.id)}">Anular</button>` : ""}<a class="mini" href="../empresas/?l=${esc(l.id)}" target="_blank">Ver</a></td></tr>`).join("")
+    : `<tr><td colspan="6" class="muted">Todavía no hay pedidos de empresas.</td></tr>`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("button[data-a]"); if(!b) return;
-  const a = b.dataset.a, txt = { activar: "¿Confirmás que la transferencia está acreditada? La tarjeta queda activa.", anular: "¿Anular esta tarjeta? No se va a poder usar más.", anular_mov: "¿Anular este cobro? El importe vuelve al saldo de la tarjeta.", pagar: null }[a];
+  const a = b.dataset.a, txt = { activar: "¿Confirmás que la transferencia está acreditada? La tarjeta queda activa.", anular: "¿Anular esta tarjeta? No se va a poder usar más.", anular_mov: "¿Anular este cobro? El importe vuelve al saldo de la tarjeta.", pagar: null, activar_lote: "¿Confirmás que la transferencia de la empresa está acreditada? Se activan todas sus tarjetas.", anular_lote: "¿Anular este pedido de empresa?", pagar_comision: "¿Le pagaste el premio a este chofer? Queda marcado como pagado." }[a];
   if(txt && !confirm(txt)) return;
   b.disabled = true;
   try{ const r = await rpc("regalo_accion", { p_token: token, p_accion: a, p_codigo: b.dataset.c || null, p_mov: b.dataset.m ? +b.dataset.m : null });

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regalos para empresas · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+<style>
+.fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select{width:100%;font:inherit;font-size:17px;padding:12px;border:1.5px solid var(--borde);border-radius:14px;background:#fff;margin-top:6px}
+.tot{background:#eef4ff;border:1.5px solid var(--azul);border-radius:14px;padding:12px 14px;margin-top:12px}
+.tot b{font-size:26px;display:block}
+.lista{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.lista td{padding:8px 4px;border-bottom:1px solid var(--borde)}
+.lista a{color:var(--azul)}
+@media print{.noprint{display:none!important}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="m"><img src="../../icono-192.png" alt="Radio Taxi 380mil"><b>Taxi 380mil</b></div>
+    <h1>Regalale viajes a tu equipo</h1>
+    <p>Un regalo de fin de año útil y fácil de dar: cada persona recibe su tarjeta con crédito para viajar en Taxi 380mil cuando quiera.</p>
+  </div>
+
+  <div id="vForm">
+    <div class="card first">
+      <div class="sec">Tu pedido</div>
+      <div class="fila2">
+        <label>Cantidad de tarjetas<input id="cant" type="number" min="2" max="300" value="20" inputmode="numeric"></label>
+        <label>Crédito de cada una<select id="monto"></select></label>
+      </div>
+      <div class="tot"><small class="muted">Total a pagar</small><b id="total">$0</b><span id="extra" class="muted"></span></div>
+      <p class="muted" style="margin-top:10px" id="extraInfo"></p>
+    </div>
+    <div class="card">
+      <div class="sec">Datos de la empresa</div>
+      <label>Empresa<input id="emp" maxlength="60" autocomplete="organization"></label>
+      <label>CUIT (opcional)<input id="cuit" maxlength="20" inputmode="numeric"></label>
+      <label>Persona de contacto<input id="con" maxlength="40" autocomplete="name"></label>
+      <label>WhatsApp<input id="tel" maxlength="20" inputmode="tel" placeholder="341 ..." autocomplete="tel"></label>
+      <label>Mail (opcional)<input id="mail" maxlength="80" inputmode="email" autocomplete="email"></label>
+      <button class="btn" id="pedir">Hacer el pedido</button>
+      <div class="err" id="err"></div>
+    </div>
+  </div>
+
+  <div id="vLote" class="hidden">
+    <div class="card first">
+      <div class="sec" id="lEmp"></div>
+      <p id="lRes" style="font-size:16px;margin:0 0 8px"></p>
+      <div id="lPago">
+        <p class="muted">Transferí <b id="lTot" style="color:var(--texto)"></b> a cualquiera de estos alias:</p>
+        <p style="margin-top:10px;font-size:16px;line-height:1.7"><b>Mercado Pago:</b> <span class="cod">radio.380.mil.mp</span><br><b>Banco Credicoop:</b> <span class="cod">radio.380.mil</span></p>
+        <p class="muted" style="margin-top:10px">Cuando confirmemos la transferencia, en esta misma página vas a ver los códigos de cada tarjeta, listos para mandar o imprimir. Si necesitás factura, avisanos por WhatsApp.</p>
+        <a class="btn noprint" id="lWa" target="_blank" rel="noopener">Avisar que transferí</a>
+        <a class="btn sec2 noprint" id="lLink">Guardar el link de este pedido</a>
+      </div>
+      <div id="lListo" class="hidden">
+        <p class="muted noprint">Mandale a cada persona su link por WhatsApp, o imprimí la lista. Cada tarjeta se usa pidiendo el taxi como siempre y pagando con el código.</p>
+        <button class="btn sec2 noprint" onclick="print()">Imprimir la lista</button>
+        <table class="lista"><tbody id="lCods"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <footer>Radio Taxi 380mil · Rosario · Desde 1980 · 341 4-380.000</footer>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l", WA = "5493413138944";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const pesos = n => "$" + Math.round(Number(n || 0)).toLocaleString("es-AR");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let INFO = { montos: [10000, 20000, 30000, 50000, 75000, 100000], bonus_pct: 5, min: 20 };
+function calc(){
+  const n = Math.max(0, Math.round(+$("cant").value || 0)), m = +$("monto").value || 0;
+  $("total").textContent = pesos(n * m);
+  if(INFO.bonus_pct && n >= INFO.min) $("extra").textContent = "Cada tarjeta trae " + INFO.bonus_pct + "% extra: queda con " + pesos(m * (1 + INFO.bonus_pct / 100)) + " de crédito.";
+  else $("extra").textContent = "";
+}
+function montos(){ $("monto").innerHTML = INFO.montos.map(m => `<option value="${m}"${m === 20000 ? " selected" : ""}>${pesos(m)}</option>`).join("");
+  $("extraInfo").textContent = INFO.bonus_pct ? "Desde " + INFO.min + " tarjetas, cada una viene con " + INFO.bonus_pct + "% más de crédito, sin costo extra." : ""; calc(); }
+$("cant").oninput = calc; $("monto").onchange = calc;
+rpc("regalo_empresa_info").then(d => { if(d && Array.isArray(d.montos)) INFO = d; montos(); }).catch(montos);
+
+$("pedir").onclick = async () => {
+  const n = Math.round(+$("cant").value || 0), emp = $("emp").value.trim(), tel = $("tel").value.trim();
+  if(n < 2 || n > 300){ $("err").textContent = "La cantidad tiene que ser entre 2 y 300."; return; }
+  if(!emp || tel.replace(/\D/g, "").length < 8){ $("err").textContent = "Poné el nombre de la empresa y un WhatsApp."; return; }
+  $("pedir").disabled = true; $("err").textContent = "";
+  try{ const r = await rpc("regalo_empresa_pedir", { p_empresa: emp, p_cuit: $("cuit").value, p_contacto: $("con").value, p_tel: tel, p_mail: $("mail").value, p_cantidad: n, p_monto: +$("monto").value });
+    if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Hay muchos pedidos en este momento. Probá en un rato." : "No se pudo guardar. Revisá los datos."; $("pedir").disabled = false; return; }
+    history.replaceState(null, "", "?l=" + r.lote); ver(r.lote);
+  }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo."; $("pedir").disabled = false; }
+};
+
+async function ver(l){
+  const d = await rpc("regalo_lote_ver", { p_lote: l }).catch(() => null);
+  if(!d || !d.ok){ $("err").textContent = "No encontramos ese pedido."; return; }
+  $("vForm").classList.add("hidden"); $("vLote").classList.remove("hidden"); scrollTo(0, 0);
+  $("lEmp").textContent = d.empresa;
+  $("lRes").innerHTML = `<b>${d.cantidad}</b> tarjetas de <b>${pesos(d.monto)}</b>` + (d.bonus_pct ? ` <small class="muted">(cada una con ${pesos(d.monto * (1 + d.bonus_pct / 100))} de crédito)</small>` : "");
+  $("lTot").textContent = pesos(d.total);
+  $("lWa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("Hola, soy de " + d.empresa + ". Transferí " + pesos(d.total) + " por el pedido de " + d.cantidad + " tarjetas de regalo (pedido " + l + "). Te mando el comprobante.");
+  $("lLink").href = location.href;
+  if(d.estado === "activo"){
+    $("lPago").classList.add("hidden"); $("lListo").classList.remove("hidden");
+    const base = location.origin + location.pathname.replace(/empresas\/(index\.html)?$/, "") + "t/?c=";
+    $("lCods").innerHTML = d.tarjetas.map((t, i) => { const link = base + encodeURIComponent(t.codigo);
+      const wa = "https://wa.me/?text=" + encodeURIComponent("¡Te regalamos viajes en Taxi 380mil! Mirá tu tarjeta: " + link);
+      return `<tr><td>${i + 1}</td><td><b class="cod">${esc(t.codigo)}</b></td><td>${pesos(t.saldo)}</td><td class="noprint"><a href="${wa}" target="_blank" rel="noopener">Mandar por WhatsApp</a></td></tr>`; }).join("");
+  } else if(d.estado === "anulado"){ $("lPago").innerHTML = '<p class="muted">Este pedido fue anulado. Si es un error, escribinos por WhatsApp.</p>'; }
+}
+{ const l = new URLSearchParams(location.search).get("l"); if(l) ver(l); }
+</script>
+</body>
+</html>

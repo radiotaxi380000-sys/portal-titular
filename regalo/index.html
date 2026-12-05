@@ -19,6 +19,7 @@
 
   <div id="vForm">
     <div class="card first">
+      <div id="refBox" class="hidden" style="background:#fff5f4;border:1.5px solid #f2c4c0;border-radius:12px;padding:8px 12px;margin:0 0 12px;font-size:15px">🚕 Te lo recomendó el <b>móvil <span id="refMov"></span></b></div>
       <div class="sec">Elegí el monto</div>
       <div class="montos" id="montos"><button type="button" data-m="10000">$10.000</button><button type="button" data-m="20000">$20.000</button><button type="button" data-m="30000">$30.000</button><button type="button" data-m="50000">$50.000</button><button type="button" data-m="75000">$75.000</button><button type="button" data-m="100000">$100.000</button></div>
       <p class="muted" id="frecInfo" style="margin:10px 0 0">🎁 <b>¿Ya compraste una?</b> Desde tu segunda tarjeta viene con <b><span id="frecPct">5</span>% de saldo extra</b>. Solo poné el mismo WhatsApp.</p>
@@ -53,6 +54,7 @@
     </div>
   </div>
 
+  <p style="text-align:center;margin:14px 0 0;font-size:14px"><a href="empresas/" style="color:var(--azul)">🏢 ¿Sos una empresa? Regalale viajes a tu equipo</a></p>
   <footer>Radio Taxi 380mil · Rosario · Desde 1980 · 341 4-380.000</footer>
 </div>
 <script>
@@ -65,7 +67,12 @@ let monto = null, codMp = null, hayMp = false;
 const FN = "https://muemdhlrsjlmxvfraljp.supabase.co/functions/v1/regalo-mp";
 const fn = b => fetch(FN, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(r => r.json());
 fn({ accion: "estado" }).then(d => { hayMp = !!(d && d.mp); }).catch(() => {});
-{ const q = new URLSearchParams(location.search), o = q.get("o") || q.get("utm_source") || "";
+let refMovil = "";
+{ const q = new URLSearchParams(location.search), m = (q.get("m") || "").replace(/\D/g, "");
+  try{ if(m) localStorage.setItem("rg_ref", JSON.stringify({ m, t: Date.now() }));
+    const g = JSON.parse(localStorage.getItem("rg_ref") || "null"); if(g && g.m && Date.now() - g.t < 7*864e5) refMovil = g.m; }catch(e){ refMovil = m; }
+  if(refMovil) rpc("regalo_ref_ok", { p_ref: refMovil }).then(r => { if(r && r.movil){ refMovil = r.movil; $("refMov").textContent = r.movil; $("refBox").classList.remove("hidden"); } else refMovil = ""; }).catch(() => {}); }
+{ const q = new URLSearchParams(location.search), o = q.get("o") || q.get("utm_source") || (q.get("m") ? "movil" : "");
   let vid = ""; try{ vid = localStorage.getItem("rg_vid") || ""; if(!vid){ vid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("rg_vid", vid); } }catch(e){}
   rpc("regalo_visita", { p_origen: o, p_pagina: "compra", p_vid: vid }).catch(() => {}); }
 $("pMp").onclick = async () => {
@@ -85,7 +92,7 @@ $("comprar").onclick = async () => {
   if(!de || tel.replace(/\D/g,"").length < 8){ $("err").textContent = "Poné tu nombre y tu WhatsApp."; return; }
   $("comprar").disabled = true; $("err").textContent = "";
   try{
-    const r = await rpc("regalo_comprar", { p_monto: monto, p_para: $("para").value, p_mensaje: $("msj").value, p_de: de, p_tel: tel });
+    const r = await rpc("regalo_comprar", refMovil ? { p_monto: monto, p_para: $("para").value, p_mensaje: $("msj").value, p_de: de, p_tel: tel, p_ref: refMovil } : { p_monto: monto, p_para: $("para").value, p_mensaje: $("msj").value, p_de: de, p_tel: tel });
     if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Hay muchos pedidos en este momento. Probá en un rato." : "No se pudo guardar. Revisá los datos."; $("comprar").disabled = false; return; }
     const link = location.origin + location.pathname.replace(/index\.html$/,"") + "t/?c=" + encodeURIComponent(r.codigo);
     $("pMonto").textContent = pesos(r.monto); $("pCod").textContent = r.codigo; $("pLink").href = link;
