@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi QR de tarjetas de regalo · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+<style>
+#cv{width:100%;max-width:360px;display:block;margin:0 auto;border-radius:18px}
+.fila{display:flex;gap:10px}.fila input{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="m"><img src="../../icono-192.png" alt="Radio Taxi 380mil"><b>Taxi 380mil</b></div>
+    <h1>Tu QR para vender tarjetas de regalo</h1>
+    <p>Mostráselo al pasajero en el celu. Si compra una tarjeta escaneándolo, ganás el 5% de lo que vale.</p>
+  </div>
+  <div class="card first" id="vPedir">
+    <label>Número de móvil<div class="fila"><input id="mv" inputmode="numeric" maxlength="5" placeholder="125"><button class="btn" id="ver" style="width:auto;margin:0;padding:0 18px">Ver</button></div></label>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="card first hidden" id="vQr">
+    <canvas id="cv" width="1080" height="1350"></canvas>
+    <button class="btn" id="comp">Compartir o guardar la imagen</button>
+    <button class="btn sec2" id="otro">Otro móvil</button>
+    <p class="muted" style="margin-top:10px">Tip: guardala en la galería o ponela de fondo de pantalla del celu, así la tenés siempre a mano. El premio se paga en la ventanilla, cuando venís a la cobranza.</p>
+  </div>
+  <footer>Radio Taxi 380mil · Rosario · Desde 1980</footer>
+</div>
+<script src="../qr.js"></script>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const BASE = location.origin + location.pathname.replace(/mi-qr\/(index\.html)?$/, "");
+let MOV = "";
+function rr(x, X, Y, W, H, R){ x.beginPath(); x.moveTo(X+R, Y); x.arcTo(X+W, Y, X+W, Y+H, R); x.arcTo(X+W, Y+H, X, Y+H, R); x.arcTo(X, Y+H, X, Y, R); x.arcTo(X, Y, X+W, Y, R); x.closePath(); }
+function dibujar(m){
+  const c = $("cv"), x = c.getContext("2d"), W = 1080, H = 1350;
+  x.fillStyle = "#0b3d91"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#123f9e"; x.beginPath(); x.arc(980, 120, 320, 0, 7); x.fill();
+  x.fillStyle = "#fff"; x.font = "800 64px system-ui, Segoe UI, Arial"; x.textAlign = "center";
+  x.fillText("Regalá viajes en taxi", W/2, 170);
+  x.font = "400 38px system-ui, Segoe UI, Arial"; x.fillStyle = "#dce6f8";
+  x.fillText("Escaneá con la cámara del celu", W/2, 240);
+  const q = qrcode(0, "M"); q.addData(BASE + "?m=" + m); q.make();
+  const n = q.getModuleCount(), S = 640, cell = Math.floor(S / (n + 2)), size = cell * (n + 2), ox = (W - size)/2, oy = 300;
+  x.fillStyle = "#fff"; rr(x, ox - 20, oy - 20, size + 40, size + 40, 28); x.fill();
+  x.fillStyle = "#0b1b3a";
+  for(let r = 0; r < n; r++) for(let k = 0; k < n; k++) if(q.isDark(r, k)) x.fillRect(ox + (k+1)*cell, oy + (r+1)*cell, cell, cell);
+  const yb = oy + size + 90;
+  x.fillStyle = "#c8102e"; rr(x, W/2 - 170, yb - 58, 340, 84, 20); x.fill();
+  x.fillStyle = "#fff"; x.font = "800 50px system-ui, Segoe UI, Arial"; x.fillText("Móvil " + m, W/2, yb);
+  x.font = "400 36px system-ui, Segoe UI, Arial"; x.fillStyle = "#dce6f8";
+  x.fillText("Una tarjeta con crédito para viajar", W/2, yb + 100);
+  x.fillText("cuando quiera. Ideal para estas fiestas.", W/2, yb + 148);
+  x.font = "700 34px system-ui, Segoe UI, Arial"; x.fillStyle = "#fff";
+  x.fillText("Taxi 380mil · 341 4-380.000", W/2, H - 50);
+}
+async function ver(m){
+  m = String(m || "").replace(/\D/g, "");
+  if(!m){ $("err").textContent = "Poné tu número de móvil."; return; }
+  $("err").textContent = ""; $("ver").disabled = true;
+  try{ const r = await rpc("regalo_ref_ok", { p_ref: m }); $("ver").disabled = false;
+    if(!r || !r.movil){ $("err").textContent = "No encontramos ese móvil. Revisá el número."; return; }
+    MOV = r.movil; try{ localStorage.setItem("rg_mi_movil", MOV); }catch(e){}
+    history.replaceState(null, "", "?m=" + MOV);
+    dibujar(MOV); $("vPedir").classList.add("hidden"); $("vQr").classList.remove("hidden");
+  }catch(e){ $("ver").disabled = false; $("err").textContent = "Sin conexión. Probá de nuevo."; }
+}
+$("ver").onclick = () => ver($("mv").value);
+$("mv").onkeydown = e => { if(e.key === "Enter") ver($("mv").value); };
+$("otro").onclick = () => { $("vQr").classList.add("hidden"); $("vPedir").classList.remove("hidden"); $("mv").value = ""; $("mv").focus(); };
+$("comp").onclick = () => $("cv").toBlob(async b => {
+  const f = new File([b], "qr-regalo-movil-" + MOV + ".png", { type: "image/png" });
+  try{ if(navigator.canShare && navigator.canShare({ files: [f] })){ await navigator.share({ files: [f], title: "Regalá viajes en taxi" }); return; } }catch(e){ if(e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click();
+}, "image/png");
+{ const q = new URLSearchParams(location.search).get("m"); let g = ""; try{ g = localStorage.getItem("rg_mi_movil") || ""; }catch(e){}
+  if(q || g) ver(q || g); }
+</script>
+</body>
+</html>
