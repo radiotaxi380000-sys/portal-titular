@@ -88,6 +88,7 @@
       <button data-f="cior" id="tabCior">📋 Pegar reclamo del 147</button>
       <button data-f="pas" id="tabPas">★ Pasajeros<span class="n" id="n5"></span></button>
       <button data-f="cargar">+ Cargar objeto</button>
+      <button data-f="vac">🏖 Vacaciones</button>
       <button data-f="ayuda">Links</button>
     </div>
     <div id="vLibro" class="hidden">
@@ -151,6 +152,8 @@
       <button class="b pri" style="margin-top:14px;padding:12px 18px" id="cBtn">Guardar</button>
       <p class="m" id="cMsg" style="margin-top:8px"></p>
     </div>
+
+    <div class="hidden" id="vVac"><iframe id="vacFr" title="Vacaciones" style="width:100%;height:calc(100vh - 170px);min-height:560px;border:1px solid var(--borde);border-radius:14px;background:#fff"></iframe></div>
 
     <div class="card hidden links" id="vAyuda">
       <b>Links para compartir</b><br>
@@ -393,6 +396,7 @@ function pintar(){
   { const nl = notasT.filter(n=>!n.leido_en).length; $("n6").textContent = nl || ""; }
   $("vPas").classList.toggle("hidden", filtro!=="pas"); if(filtro==="pas") pintarPas(); $("n5").textContent = pas ? (pas.calif.filter(c=>!c.visto && c.estrellas<=3).length + pas.empresas.filter(e=>!e.visto).length) || "" : "";
   $("vCargar").classList.toggle("hidden", filtro!=="cargar"); $("vCior").classList.toggle("hidden", filtro!=="cior"); $("vAyuda").classList.toggle("hidden", filtro!=="ayuda");
+  $("vVac").classList.toggle("hidden", filtro!=="vac"); if(filtro==="vac" && !$("vacFr").src) $("vacFr").src = "../vacaciones/";
   const L = filtro==="buscando"?busc:filtro==="guardados"?guard:filtro==="resueltos"?res:null;
   $("lista").classList.toggle("hidden", !L);
   if(L) $("lista").innerHTML = L.length ? L.map(tarjeta).join("") : '<div class="vacio">No hay nada acá por ahora.</div>';
@@ -619,7 +623,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-05b";
+const VERSION = "2026-12-08a";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
