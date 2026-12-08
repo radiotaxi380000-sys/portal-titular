@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vacaciones 380mil</title>
+<link rel="icon" href="../icono-192.png">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f3f6fb;--fg:#14213d;--mut:#5b6780;--line:#d5deea;--card:#fff;--az:#1550a8;--az2:#e4eefc;--rojo:#d7262e;--rojo2:#fde7e8;--ok:#177245;--ok2:#e3f5ea;--am:#a86a00;--am2:#fff3d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1622;--fg:#e8eef8;--mut:#98a5bb;--line:#2a3648;--card:#182233;--az:#5d9bff;--az2:#1c2e4d;--rojo:#ff5a61;--rojo2:#3d1d21;--ok:#4cc985;--ok2:#163326;--am:#f0b440;--am2:#3a2e12}}
+:root[data-theme="dark"]{--bg:#0f1622;--fg:#e8eef8;--mut:#98a5bb;--line:#2a3648;--card:#182233;--az:#5d9bff;--az2:#1c2e4d;--rojo:#ff5a61;--rojo2:#3d1d21;--ok:#4cc985;--ok2:#163326;--am:#f0b440;--am2:#3a2e12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#1550a8;color:#fff;padding:16px;border-bottom:4px solid #d7262e}
+header h1{margin:0;font-size:24px}
+header p{margin:2px 0 0;opacity:.85;font-size:15px}
+main{max-width:980px;margin:0 auto;padding:12px 16px 40px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px}
+nav button{flex:1;min-width:110px}
+button,input,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+button{cursor:pointer;font-weight:600}
+button.p{background:var(--az);border-color:var(--az);color:#fff}
+button.on{background:var(--az2);border-color:var(--az);color:var(--az)}
+button.del{color:var(--rojo);padding:6px 10px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:20px}
+label.f{display:block;font-weight:600;margin:12px 0 5px}
+label.f input,label.f select{width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msg{border-radius:10px;padding:11px 13px;margin:12px 0;font-weight:500}
+.msg.ok{background:var(--ok2);color:var(--ok)}
+.msg.warn{background:var(--am2);color:var(--am)}
+.msg.bad{background:var(--rojo2);color:var(--rojo)}
+.msg.info{background:var(--az2);color:var(--az)}
+.hide{display:none!important}
+.mut{color:var(--mut);font-size:15px}
+.big{width:100%;font-size:19px;padding:14px;margin-top:14px}
+.pin{letter-spacing:6px;font-size:22px;text-align:center}
+/* calendario */
+.yr{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.yr b{font-size:20px}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.mo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.mo h3{margin:0 0 6px;font-size:17px;text-transform:capitalize}
+.dg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:14px}
+.dg .h{color:var(--mut);font-size:12px;font-weight:600}
+.dg .d{padding:6px 0;border-radius:6px;cursor:default}
+.dg .d.c1{background:var(--az2);color:var(--az);font-weight:700;cursor:pointer}
+.dg .d.full{background:var(--rojo);color:#fff;font-weight:700;cursor:pointer}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:4px 0 12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+/* lista */
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:14px;color:var(--mut)}
+.chip{display:inline-block;padding:2px 9px;border-radius:20px;font-size:14px;font-weight:700;background:var(--az2);color:var(--az)}
+.er{display:grid;grid-template-columns:1.2fr 1fr 110px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.er input{width:100%;min-width:0}
+.tbl-wrap{overflow-x:auto}
+@media (max-width:620px){.row2{grid-template-columns:1fr}.er{grid-template-columns:1fr 1fr;padding-bottom:10px;border-bottom:1px solid var(--line)}.er.hd{display:none}}
+.cargando{opacity:.55;pointer-events:none}
+.dl{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}.dl input{min-width:0}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff}.card{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Vacaciones 2027</h1>
+  <p>Radio Taxi 380mil · Anotate con tu nombre y tu contraseña de siempre</p>
+</header>
+<main>
+<nav>
+  <button data-tab="anotar" class="on">Anotarme</button>
+  <button data-tab="cal">Calendario</button>
+  <button data-tab="lista">Quiénes se anotaron</button>
+  <button data-tab="admin">Administración</button>
+</nav>
+<div id="conn" class="msg bad hide">Sin conexión. Revisá internet y recargá la página.</div>
+
+<section id="t-anotar" class="card">
+  <h2>Elegí tus fechas</h2>
+  <label class="f">Tu nombre
+    <select id="a-emp"></select>
+  </label>
+  <div id="a-saldo" class="mut"></div>
+  <div class="row2">
+    <label class="f">Desde
+      <input type="date" id="a-desde">
+    </label>
+    <label class="f">Hasta (inclusive)
+      <input type="date" id="a-hasta">
+    </label>
+  </div>
+  <div id="a-check"></div>
+  <label class="f">Tu contraseña
+    <input type="password" id="a-pin" class="pin" autocomplete="off">
+  </label>
+  <p class="mut" style="margin:6px 0 0">Es la misma que usás en Objetos perdidos y autorizaciones (la del “LO VI”). Si nunca la cambiaste, poné 1234 y te va a pedir una nueva.</p>
+  <div id="a-nueva" class="hide">
+    <div class="msg info">Es la primera vez: elegí tu contraseña nueva (mínimo 4, no puede ser 1234). Te va a servir también para Objetos perdidos.</div>
+    <label class="f">Contraseña nueva
+      <input type="password" id="a-n1" class="pin" autocomplete="off">
+    </label>
+    <label class="f">Repetila
+      <input type="password" id="a-n2" class="pin" autocomplete="off">
+    </label>
+  </div>
+  <button class="p big" id="a-ok">Confirmar mis vacaciones</button>
+  <div id="a-res"></div>
+  <p class="mut">Una vez confirmadas, las fechas quedan fijas. Si necesitás cambiarlas, hablalo con Daniel.</p>
+</section>
+
+<section id="t-cal" class="hide">
+  <div class="yr"><button id="c-prev">◀</button><b id="c-yr"></b><button id="c-next">▶</button></div>
+  <div class="legend">
+    <span><i style="background:var(--az2);border:1px solid var(--az)"></i>Hay gente de vacaciones</span>
+    <span><i style="background:var(--rojo)"></i>Ocupado (cupo lleno)</span>
+  </div>
+  <div id="c-info" class="msg info hide"></div>
+  <div class="months" id="c-months"></div>
+</section>
+
+<section id="t-lista" class="card hide">
+  <h2>Quiénes se anotaron</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Nombre</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Anotado</th><th class="adm-col hide"></th></tr></thead>
+    <tbody id="l-body"></tbody>
+  </table></div>
+  <p class="mut" id="l-vacio"></p>
+  <p class="mut" id="l-falta"></p>
+  <button class="noprint" onclick="window.print()">Imprimir</button>
+</section>
+
+<section id="t-admin" class="hide">
+  <div class="card" id="ad-login">
+    <h2>Administración</h2>
+    <p class="mut">Entrá con la clave de la oficina (la misma del panel de Objetos perdidos).</p>
+    <label class="f">Clave de la oficina
+      <input type="password" id="ad-pass" autocomplete="off">
+    </label>
+    <button class="p big" id="ad-in">Entrar</button>
+    <div id="ad-err"></div>
+  </div>
+  <div id="ad-panel" class="hide">
+    <div class="card">
+      <h2>Cupo por día</h2>
+      <div class="row2">
+        <label class="f">Máximo de personas de vacaciones a la vez
+          <input type="number" id="cf-max" min="1" max="10">
+        </label>
+        <label class="f">Si el día ya está lleno
+          <select id="cf-modo">
+            <option value="bloquear">No dejar anotar (“ya está ocupado”)</option>
+            <option value="avisar">Avisar pero dejar anotar</option>
+          </select>
+        </label>
+      </div>
+      <label class="f">Se puede anotar desde
+        <input type="date" id="cf-min">
+      </label>
+      <div id="cf-msg"></div>
+    </div>
+    <div class="card">
+      <h2>Empleados</h2>
+      <p class="mut">“Usuario LO VI” es el nombre con el que cada uno entra en Objetos perdidos; con esa contraseña confirma acá. Las contraseñas no se ven: si alguien se la olvidó, tocá “Blanquear” y entra con 1234. “Días” es lo que le corresponde (0 si todavía no lo sabés).</p>
+      <div class="er hd mut" style="font-size:14px;font-weight:600"><span>Nombre</span><span>Usuario LO VI</span><span>Días</span><span></span><span></span></div>
+      <div id="ad-emps"></div>
+      <button id="ad-add">+ Agregar empleado</button>
+    </div>
+    <div class="card">
+      <h2>Borrar o cambiar fechas</h2>
+      <p class="mut">Mientras estés en Administración, en “Quiénes se anotaron” aparece un botón para borrar cada pedido. Para cambiar una fecha, borrala y que la persona se anote de nuevo.</p>
+      <button id="ad-out">Salir de Administración</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const SB_URL="https://muemdhlrsjlmxvfraljp.supabase.co",SB_KEY="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+async function rpc(fn,body){const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body||{})});if(!r.ok)throw new Error("http "+r.status);return r.json()}
+var MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var S={emps:[],reqs:[],cfg:{max:1,modo:'bloquear',min:'2027-01-01'}},US={},adminClave='',yr=2027;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function E(id){return S.emps.filter(function(e){return e.id==id})[0]}
+function dt(s){var p=s.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}
+function iso(t){return new Date(t).toISOString().slice(0,10)}
+function ndias(a,b){return Math.round((dt(b)-dt(a))/864e5)+1}
+function fmt(s){var d=new Date(dt(s));return d.getUTCDate()+' '+MES[d.getUTCMonth()].slice(0,3)+' '+d.getUTCFullYear()}
+function fc(s){var d=new Date(dt(s));return d.getUTCDate()+' '+MES[d.getUTCMonth()].slice(0,3)}
+function usados(id){return S.reqs.filter(function(r){return r.emp==id}).reduce(function(a,r){return a+ndias(r.desde,r.hasta)},0)}
+function quien(dia,excepto){var t=dt(dia);return S.reqs.filter(function(r){return r.emp!=excepto&&dt(r.desde)<=t&&t<=dt(r.hasta)})}
+function aplicar(d){
+  S.emps=d.empleados||[];S.reqs=(d.pedidos||[]).map(function(p){return{id:p.id,emp:p.emp,desde:p.desde,hasta:p.hasta,ts:p.creado}});
+  if(d.config)S.cfg={max:d.config.max,modo:d.config.modo,min:d.config.desde};
+  US={};(d.usuarios||[]).forEach(function(u){US[u.id]=u});
+}
+async function cargar(){
+  try{var d=adminClave?await rpc('vac_admin',{p_clave:adminClave,p_accion:'ver',p_d:{}}):await rpc('vac_listar');
+    if(d.error==='clave'){adminClave='';d=await rpc('vac_listar')}
+    aplicar(d);$('conn').classList.add('hide');draw();
+  }catch(e){$('conn').classList.remove('hide')}
+}
+async function adm(accion,datos){
+  try{var d=await rpc('vac_admin',{p_clave:adminClave,p_accion:accion,p_d:datos||{}});
+    if(d.error){alert(d.error==='clave'?'La clave de la oficina cambió. Entrá de nuevo.':'No se pudo guardar.');if(d.error==='clave'){adminClave='';}}
+  }catch(e){alert('Sin conexión. No se guardó.')}
+  await cargar();
+}
+
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){
+  document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x==b)});
+  ['anotar','cal','lista','admin'].forEach(function(t){$('t-'+t).classList.toggle('hide',t!=b.dataset.tab)});
+  draw();
+}});
+
+function drawForm(){
+  var v=$('a-emp').value;
+  $('a-emp').innerHTML='<option value="">— Elegí tu nombre —</option>'+S.emps.map(function(e){return '<option value="'+e.id+'">'+esc(e.name||e.nombre)+'</option>'}).join('');
+  $('a-emp').value=v;
+  $('a-desde').min=$('a-hasta').min=S.cfg.min;
+  chequear();
+}
+function nom(e){return e?(e.nombre||''):'?'}
+function chequear(){
+  var id=$('a-emp').value,d=$('a-desde').value,h=$('a-hasta').value,out=$('a-check'),e=E(id);
+  $('a-saldo').textContent=e?(e.dias?'Te corresponden '+e.dias+' días · ya anotaste '+usados(e.id)+' · te quedan '+(e.dias-usados(e.id)):(usados(e.id)?'Ya anotaste '+usados(e.id)+' días.':'')):'';
+  if(d&&!h){$('a-hasta').value=h=d}
+  if(!d||!h){out.innerHTML='';return null}
+  if(d<S.cfg.min){out.innerHTML='<div class="msg bad">Se puede anotar a partir del '+fmt(S.cfg.min)+'.</div>';return null}
+  if(h<d){out.innerHTML='<div class="msg bad">La fecha “hasta” tiene que ser después de “desde”.</div>';return null}
+  var n=ndias(d,h),llenos=[],conGente=[],nombres={};
+  for(var t=dt(d);t<=dt(h);t+=864e5){
+    var q=quien(iso(t),id);
+    if(q.length){conGente.push(iso(t));q.forEach(function(r){var x=E(r.emp);if(x)nombres[x.nombre]=1})}
+    if(q.length>=S.cfg.max)llenos.push(iso(t));
+  }
+  var propio=id&&S.reqs.some(function(r){return r.emp==id&&dt(r.desde)<=dt(h)&&dt(d)<=dt(r.hasta)});
+  var html='<div class="msg info">Son <b>'+n+' días</b> (del '+fmt(d)+' al '+fmt(h)+').</div>',st='ok';
+  if(propio){html+='<div class="msg bad">Ya tenés vacaciones anotadas en esas fechas.</div>';st='bad'}
+  else if(llenos.length){
+    var tx=llenos.length==n?'Todas esas fechas ya están ocupadas':'Hay '+llenos.length+' día'+(llenos.length>1?'s':'')+' ya ocupado'+(llenos.length>1?'s':'')+' (desde el '+fmt(llenos[0])+')';
+    html+='<div class="msg '+(S.cfg.modo=='bloquear'?'bad':'warn')+'">⚠ '+tx+'. Ya se anotó: '+esc(Object.keys(nombres).join(', '))+'.'+(S.cfg.modo=='bloquear'?' Elegí otras fechas.':' Mucha demanda para esas fechas: lo va a revisar Daniel.')+'</div>';
+    st=S.cfg.modo=='bloquear'?'bad':'warn';
+  } else if(conGente.length){
+    html+='<div class="msg warn">Ojo: en esas fechas ya está de vacaciones '+esc(Object.keys(nombres).join(', '))+'. Todavía hay lugar.</div>';
+  } else html+='<div class="msg ok">✔ Fechas libres.</div>';
+  if(e&&e.dias&&usados(e.id)+n>e.dias)html+='<div class="msg warn">Con esto te pasás de los '+e.dias+' días que te corresponden.</div>';
+  out.innerHTML=html;
+  return {id:id,d:d,h:h,st:st};
+}
+['a-emp','a-desde','a-hasta'].forEach(function(i){$(i).addEventListener('change',function(){$('a-res').innerHTML='';if(i=='a-emp'){$('a-nueva').classList.add('hide');$('a-pin').value=''}chequear()})});
+$('a-ok').onclick=async function(){
+  var r=$('a-res'),c=chequear(),e=E($('a-emp').value),b=this;
+  if(!e){r.innerHTML='<div class="msg bad">Elegí tu nombre.</div>';return}
+  if(!c){r.innerHTML='<div class="msg bad">Elegí las fechas.</div>';return}
+  if(c.st=='bad'){r.innerHTML='<div class="msg bad">No se puede confirmar con esas fechas.</div>';return}
+  if(!$('a-pin').value){r.innerHTML='<div class="msg bad">Poné tu contraseña.</div>';return}
+  var nueva='';
+  if(!$('a-nueva').classList.contains('hide')){
+    var n1=$('a-n1').value,n2=$('a-n2').value;
+    if(n1.length<4||n1==='1234'){r.innerHTML='<div class="msg bad">La nueva tiene que tener al menos 4 caracteres y no puede ser 1234.</div>';return}
+    if(n1!==n2){r.innerHTML='<div class="msg bad">Las dos contraseñas nuevas no coinciden.</div>';return}
+    nueva=n1;
+  }
+  b.disabled=true;b.textContent='Guardando…';
+  try{
+    var d=await rpc('vac_anotar',{p_emp:e.id,p_desde:c.d,p_hasta:c.h,p_pass:$('a-pin').value,p_nueva:nueva});
+    if(d.cambiar){$('a-nueva').classList.remove('hide');r.innerHTML='<div class="msg warn">Antes de confirmar, elegí tu contraseña nueva.</div>';$('a-n1').focus()}
+    else if(d.ok){
+      r.innerHTML='<div class="msg ok">✔ Listo, '+esc(e.nombre)+': quedaron anotadas tus vacaciones del '+fmt(c.d)+' al '+fmt(c.h)+'.</div>';
+      $('a-pin').value=$('a-n1').value=$('a-n2').value='';$('a-nueva').classList.add('hide');$('a-desde').value='';$('a-hasta').value='';$('a-check').innerHTML='';
+      await cargar();
+    } else {
+      r.innerHTML='<div class="msg bad">'+({pass:'Contraseña incorrecta. Es la misma de Objetos perdidos. Si te la olvidaste, pedile a Daniel que te la blanquee.',nuevo:'Contraseña incorrecta. Si es tu primera vez, poné 1234.',nueva:'La nueva tiene que tener al menos 4 caracteres y no puede ser 1234.',limite:'Demasiados intentos. Esperá unos minutos.',lleno:'Alguien se anotó recién: el '+(d.dia?fmt(d.dia):'día')+' ya está ocupado. Elegí otras fechas.',propio:'Ya tenés vacaciones anotadas en esas fechas.',antes:'Todavía no se puede anotar para esas fechas.',fechas:'Revisá las fechas.'}[d.error]||'No se pudo guardar. Probá de nuevo.')+'</div>';
+      if(d.error==='lleno')await cargar();
+    }
+  }catch(err){r.innerHTML='<div class="msg bad">Sin conexión. No se guardó, probá de nuevo.</div>'}
+  b.disabled=false;b.textContent='Confirmar mis vacaciones';
+};
+
+function drawCal(){
+  $('c-yr').textContent=yr;var h='';
+  for(var m=0;m<12;m++){
+    var off=(new Date(Date.UTC(yr,m,1)).getUTCDay()+6)%7,n=new Date(Date.UTC(yr,m+1,0)).getUTCDate();
+    h+='<div class="mo"><h3>'+MES[m]+'</h3><div class="dg">'+['L','M','M','J','V','S','D'].map(function(x){return '<div class="h">'+x+'</div>'}).join('');
+    for(var i=0;i<off;i++)h+='<div></div>';
+    for(var d=1;d<=n;d++){var s=iso(Date.UTC(yr,m,d)),q=quien(s).length;h+='<div class="d'+(q?(q>=S.cfg.max?' full':' c1'):'')+'" data-d="'+s+'">'+d+'</div>'}
+    h+='</div></div>';
+  }
+  $('c-months').innerHTML=h;
+}
+$('c-months').addEventListener('click',function(ev){
+  var d=ev.target.dataset.d;if(!d)return;var q=quien(d),box=$('c-info');
+  if(!q.length){box.classList.add('hide');return}
+  box.classList.remove('hide');
+  box.innerHTML='<b>'+fmt(d)+':</b> de vacaciones '+q.map(function(r){return esc(nom(E(r.emp)))}).join(', ')+(q.length>=S.cfg.max?' — <b>cupo lleno</b>':'');
+});
+$('c-prev').onclick=function(){yr--;drawCal()};$('c-next').onclick=function(){yr++;drawCal()};
+
+function drawLista(){
+  var admin=!!adminClave,rs=S.reqs.slice().sort(function(a,b){return a.desde<b.desde?-1:1});
+  $('l-body').innerHTML=rs.map(function(r){var ts=new Date(r.ts);
+    return '<tr><td><b>'+esc(nom(E(r.emp)))+'</b></td><td>'+fc(r.desde)+'</td><td>'+fc(r.hasta)+'</td><td><span class="chip">'+ndias(r.desde,r.hasta)+'</span></td><td class="mut">'+ts.toLocaleDateString('es-AR',{day:'numeric',month:'numeric'})+' '+ts.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})+'</td><td class="adm-col'+(admin?'':' hide')+'"><button class="del" data-id="'+r.id+'">Borrar</button></td></tr>'}).join('');
+  document.querySelectorAll('th.adm-col').forEach(function(x){x.classList.toggle('hide',!admin)});
+  $('l-vacio').textContent=rs.length?'':'Todavía no se anotó nadie.';
+  var falta=S.emps.filter(function(e){return !S.reqs.some(function(r){return r.emp==e.id})}).map(nom);
+  $('l-falta').textContent=falta.length?'Falta anotarse: '+falta.join(', ')+'.':'Ya se anotaron todos.';
+}
+$('l-body').addEventListener('click',function(ev){
+  var id=ev.target.dataset.id;if(!id||!adminClave)return;
+  if(ev.target.dataset.sure){adm('pedido_borrar',{id:+id});return}
+  ev.target.dataset.sure=1;ev.target.textContent='¿Seguro? Tocá de nuevo';
+});
+
+$('ad-in').onclick=async function(){
+  var c=$('ad-pass').value;if(!c)return;
+  try{var d=await rpc('vac_admin',{p_clave:c,p_accion:'ver',p_d:{}});
+    if(d.error){$('ad-err').innerHTML='<div class="msg bad">'+(d.error==='limite'?'Demasiados intentos. Esperá unos minutos.':'Clave incorrecta.')+'</div>';return}
+    adminClave=c;$('ad-pass').value='';$('ad-err').innerHTML='';aplicar(d);draw();
+  }catch(e){$('ad-err').innerHTML='<div class="msg bad">Sin conexión.</div>'}
+};
+$('ad-out').onclick=function(){adminClave='';US={};cargar()};
+function drawAdmin(){
+  var admin=!!adminClave;
+  $('ad-login').classList.toggle('hide',admin);$('ad-panel').classList.toggle('hide',!admin);
+  if(!admin)return;
+  var f=document.activeElement;if(f&&f.closest&&f.closest('#ad-panel')&&/INPUT|SELECT/.test(f.tagName))return;
+  $('cf-max').value=S.cfg.max;$('cf-modo').value=S.cfg.modo;$('cf-min').value=S.cfg.min;
+  $('ad-emps').innerHTML=S.emps.map(function(e){var u=US[e.id]||{};
+    return '<div class="er" data-id="'+e.id+'"><input class="nm" value="'+esc(e.nombre)+'" placeholder="Nombre"><input class="us" value="'+esc(u.usuario||'')+'" placeholder="Usuario LO VI" title="'+(u.existe?'Ya tiene contraseña':'Todavía no entró nunca: usa 1234')+'"><label class="dl">días <input class="ds" type="number" min="0" value="'+(e.dias||0)+'"></label><button class="bl"'+(u.existe&&!u.debe_cambiar?'':' disabled title="Todavía usa 1234"')+'>'+(u.existe&&!u.debe_cambiar?'Blanquear':'Usa 1234')+'</button><button class="del rm">✕</button></div>'}).join('');
+}
+$('cf-max').onchange=function(){adm('config',{max:Math.max(1,+this.value||1)})};
+$('cf-modo').onchange=function(){adm('config',{modo:this.value})};
+$('cf-min').onchange=function(){if(this.value)adm('config',{desde:this.value})};
+$('ad-emps').addEventListener('change',function(ev){
+  var row=ev.target.closest('.er'),t=ev.target,o={id:+row.dataset.id};
+  if(t.classList.contains('nm'))o.nombre=t.value.trim();
+  if(t.classList.contains('us'))o.usuario=t.value.trim();
+  if(t.classList.contains('ds'))o.dias=+t.value||0;
+  t.blur();adm('emp',o);
+});
+$('ad-emps').addEventListener('click',function(ev){
+  var t=ev.target,row=t.closest('.er');if(!row)return;var id=+row.dataset.id;
+  if(t.classList.contains('bl')){if(t.dataset.sure){adm('blanquear',{id:id});return}t.dataset.sure=1;t.textContent='¿Volver a 1234?';return}
+  if(t.classList.contains('rm')){if(t.dataset.sure){adm('emp_borrar',{id:id});return}t.dataset.sure=1;t.textContent=S.reqs.some(function(r){return r.emp==id})?'Tiene fechas. ¿Borrar?':'¿Borrar?';}
+});
+$('ad-add').onclick=function(){var n=prompt('Nombre del empleado:');if(n&&n.trim())adm('emp',{nombre:n.trim(),usuario:n.trim()})};
+
+function draw(){drawForm();drawCal();drawLista();drawAdmin()}
+draw();cargar();
+setInterval(function(){var f=document.activeElement;if(f&&/INPUT|SELECT/.test(f.tagName))return;cargar()},30000);
+</script>
+</body>
+</html>
