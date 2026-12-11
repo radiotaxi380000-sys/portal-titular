@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voucher Supernova · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+<style>
+.vimg{width:100%;display:block;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff;margin-top:14px}
+.paso{font-size:13px;font-weight:800;color:var(--azul);text-transform:uppercase;letter-spacing:.04em;margin:4px 0 6px}
+.auto{font-size:14px;color:#17834b;margin-top:4px;min-height:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+@media print{.noprint{display:none!important}body{background:#fff}.wrap{max-width:none;padding:0}.vimg{box-shadow:none;border-radius:0;margin:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="vCarga" class="card" style="margin-top:30px;text-align:center"><p class="muted">Cargando…</p></div>
+  <div id="vNo" class="card hidden" style="margin-top:30px"><p class="muted">No encontramos este voucher. Revisá el link o escribinos al WhatsApp 341 313-8944.</p></div>
+
+  <div id="vOk" class="hidden">
+    <img class="vimg" id="vimg" alt="Voucher Supernova">
+    <p class="muted noprint" id="vEst" style="text-align:center;margin:8px 0 0"></p>
+
+    <div class="card noprint" id="fBox">
+      <div class="paso">1 · Chofer</div>
+      <div class="grid2">
+        <label>Número de móvil<input id="movil" inputmode="numeric" maxlength="5" style="font-size:20px;text-align:center"></label>
+        <label>Nombre del chofer<input id="chofer" maxlength="60" autocomplete="name"></label>
+      </div>
+      <div class="auto" id="auto"></div>
+      <div class="paso" style="margin-top:14px">2 · Paciente (al llegar)</div>
+      <p class="muted" style="margin:0 0 6px">Que el paciente firme con el dedo y complete su aclaración y DNI.</p>
+      <canvas class="firma" id="cv"></canvas>
+      <button class="btn sec2" id="borrar" type="button" style="min-height:42px;margin-top:8px">Borrar firma</button>
+      <div class="grid2">
+        <label>Aclaración<input id="acl" maxlength="80"></label>
+        <label>DNI<input id="dni" inputmode="numeric" maxlength="12"></label>
+      </div>
+      <button class="btn" id="firmar" type="button">Firmar voucher</button>
+      <div class="err" id="err"></div>
+    </div>
+
+    <div class="card noprint hidden" id="okBox">
+      <div class="paso">Voucher firmado ✔</div>
+      <p class="muted" style="margin:0 0 8px">Ya quedó guardado en la empresa. Si el sanatorio pide sellarlo, podés mostrarle esta pantalla.</p>
+      <button class="btn sec2" id="bajar" type="button">Descargar imagen</button>
+      <button class="btn sec2" type="button" onclick="print()" style="margin-top:8px">Imprimir</button>
+    </div>
+    <div class="card noprint hidden" id="anBox"><p class="muted">Este traslado fue anulado. Ante cualquier duda escribinos al WhatsApp 341 313-8944.</p></div>
+  </div>
+  <footer class="noprint">Taxi 380mil · Pueyrredón 382, Rosario · desde 1980</footer>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const COD = (new URLSearchParams(location.search).get("c") || "").trim();
+let d = null, auto = null;
+
+/* ---- dibujo del voucher sobre la plantilla de Supernova (1984 x 1324) ---- */
+const BG = new Image(); BG.src = "voucher.jpg";
+const bgListo = new Promise(ok => { BG.onload = ok; BG.onerror = ok; });
+let firmaImg = null;
+function cargarImg(src){ return new Promise(ok => { if(!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+function txt(c, s, x, y, maxW, size, align){
+  if(!s) return; s = String(s); let f = size || 34;
+  c.font = "600 " + f + "px 'Segoe UI', Roboto, Arial, sans-serif";
+  while(maxW && c.measureText(s).width > maxW && f > 18){ f -= 2; c.font = "600 " + f + "px 'Segoe UI', Roboto, Arial, sans-serif"; }
+  c.textAlign = align || "left"; c.fillText(s, x, y);
+}
+async function dibujar(prev){
+  await bgListo;
+  const cv = document.createElement("canvas"); cv.width = 1984; cv.height = 1324; const c = cv.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height);
+  if(BG.naturalWidth) c.drawImage(BG, 0, 0, cv.width, cv.height);
+  c.fillStyle = "#0b2a66";
+  const [y, m, dd] = (d.fecha || "").split("-");
+  txt(c, dd, 144, 506, 90, 40, "center"); txt(c, m, 248, 506, 90, 40, "center"); txt(c, (y || "").slice(2), 354, 506, 90, 40, "center");
+  txt(c, d.hora, 584, 506, 260, 40, "center"); txt(c, d.aut, 904, 506, 270, 38, "center");
+  const ch = prev ? prev.chofer : d.chofer, ve = prev ? prev.vehiculo : d.vehiculo, pa = prev ? prev.patente : d.patente, mo = prev ? prev.movil : d.movil;
+  txt(c, ch ? ch + (mo ? " (móvil " + mo + ")" : "") : "", 1310, 448, 580, 32);
+  txt(c, ve, 1330, 512, 560, 32); txt(c, pa, 1310, 578, 580, 34);
+  txt(c, d.paciente, 286, 686, 1600, 36);
+  txt(c, d.origen, 430, 766, 520, 30); txt(c, d.lorig, 1330, 766, 560, 32);
+  txt(c, d.destino, 440, 846, 510, 30); txt(c, d.ldest, 1344, 846, 546, 32);
+  const fi = prev ? prev.firma : firmaImg;
+  if(fi){ let h = 115, w = fi.width * h / fi.height; if(w > 580){ w = 580; h = fi.height * w / fi.width; } c.drawImage(fi, 220, 995 - h, w, h); }
+  txt(c, prev ? prev.nombre : d.firma_nombre, 330, 1056, 470, 34); txt(c, prev ? prev.dni : d.firma_dni, 180, 1136, 620, 34);
+  if(!prev && d.estado === "firmado"){
+    c.fillStyle = "#6b7587"; c.font = "500 22px 'Segoe UI', Roboto, Arial, sans-serif"; c.textAlign = "left";
+    c.fillText("Firmado digitalmente el " + new Date(d.firmado_at).toLocaleString("es-AR", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" }) + " · Radio Taxi 380mil · " + d.codigo, 94, 1270);
+  }
+  return cv;
+}
+async function pintarVoucher(prev){ const cv = await dibujar(prev); $("vimg").src = cv.toDataURL("image/jpeg", .9); return cv; }
+
+async function pintar(){
+  $("vCarga").classList.add("hidden"); $("vOk").classList.remove("hidden");
+  firmaImg = await cargarImg(d.firma);
+  await pintarVoucher();
+  $("vEst").textContent = { pendiente: "Voucher " + d.codigo + " · pendiente de firma", firmado: "Voucher " + d.codigo + " · firmado", anulado: "Voucher " + d.codigo + " · anulado" }[d.estado] || "";
+  $("fBox").classList.toggle("hidden", d.estado !== "pendiente");
+  $("anBox").classList.toggle("hidden", d.estado !== "anulado");
+  $("okBox").classList.toggle("hidden", d.estado !== "firmado");
+  if(d.estado === "pendiente"){ try{ const g = JSON.parse(localStorage.getItem("sn_chofer") || "{}"); if(g.movil && !$("movil").value){ $("movil").value = g.movil; $("chofer").value = g.chofer || ""; buscarMovil(); } }catch(e){} setTimeout(ajustar, 50); }
+}
+function cargar(){
+  if(!COD){ $("vCarga").classList.add("hidden"); $("vNo").classList.remove("hidden"); return; }
+  rpc("sn_voucher_ver", { p_codigo: COD }).then(r => {
+    if(!r || r.error){ $("vCarga").classList.add("hidden"); $("vNo").classList.remove("hidden"); return; }
+    d = r; pintar();
+  }).catch(() => { $("vCarga").innerHTML = '<p class="muted">Sin conexión. Probá de nuevo.</p>'; });
+}
+/* vista previa mientras completan */
+let tPrev = 0;
+function previa(){ clearTimeout(tPrev); tPrev = setTimeout(() => {
+  if(!d || d.estado !== "pendiente") return;
+  const fi = new Image(); fi.onload = () => pintarVoucher({ chofer: $("chofer").value.trim(), movil: auto ? $("movil").value.replace(/\D/g, "") : "", vehiculo: auto && auto.vehiculo, patente: auto && auto.patente, firma: traz > 40 ? fi : null, nombre: $("acl").value.trim(), dni: $("dni").value.trim() });
+  fi.src = traz > 40 ? firmaRecortada() : cv.toDataURL("image/png");
+}, 250); }
+let tMov = 0;
+function buscarMovil(){ clearTimeout(tMov); auto = null; $("auto").textContent = ""; const m = $("movil").value.replace(/\D/g, ""); if(!m){ previa(); return; }
+  tMov = setTimeout(async () => { try{ const r = await rpc("sn_voucher_movil", { p_codigo: d.codigo, p_movil: m });
+    if(r && r.ok){ auto = r; $("auto").style.color = "#17834b"; $("auto").textContent = "✔ " + [r.vehiculo, r.patente].filter(Boolean).join(" · "); }
+    else { $("auto").style.color = "#b3261e"; $("auto").textContent = "Ese número de móvil no es de Taxi 380mil."; }
+  }catch(e){} previa(); }, 400); }
+$("movil").addEventListener("input", buscarMovil);
+["chofer", "acl", "dni"].forEach(id => $(id).addEventListener("input", previa));
+
+/* firma */
+const cv = $("cv"), cx = cv.getContext("2d"); let traz = 0, ab = false, ult = null;
+function ajustar(){ const r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1; cv.width = r.width * k; cv.height = r.height * k; cx.setTransform(k, 0, 0, k, 0, 0); cx.lineWidth = 2.6; cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = "#0b2a66"; traz = 0; }
+const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+cv.addEventListener("pointerdown", e => { ab = true; ult = pt(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if(!ab) return; const p = pt(e); cx.beginPath(); cx.moveTo(ult.x, ult.y); cx.lineTo(p.x, p.y); cx.stroke(); traz += Math.hypot(p.x - ult.x, p.y - ult.y); ult = p; });
+["pointerup", "pointercancel"].forEach(t => cv.addEventListener(t, () => { if(ab) previa(); ab = false; }));
+$("borrar").onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); traz = 0; previa(); };
+window.addEventListener("resize", () => { if(d && d.estado === "pendiente" && !traz) ajustar(); });
+/* recorta la firma a lo dibujado, para que entre bien en el renglón */
+function firmaRecortada(){
+  const w = cv.width, h = cv.height, px = cx.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for(let y = 0; y < h; y += 2) for(let x = 0; x < w; x += 2) if(px[(y * w + x) * 4 + 3] > 20){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+  if(x1 <= x0) return cv.toDataURL("image/png");
+  const p = 8; x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(w, x1 + p); y1 = Math.min(h, y1 + p);
+  const o = document.createElement("canvas"); const k = Math.min(1, 900 / (x1 - x0)); o.width = (x1 - x0) * k; o.height = (y1 - y0) * k;
+  o.getContext("2d").drawImage(cv, x0, y0, x1 - x0, y1 - y0, 0, 0, o.width, o.height); return o.toDataURL("image/png");
+}
+$("firmar").onclick = async () => {
+  const m = $("movil").value.replace(/\D/g, ""), ch = $("chofer").value.trim(), ac = $("acl").value.trim(), dn = $("dni").value.replace(/\D/g, "");
+  const E = t => { $("err").textContent = t; };
+  if(!m) return E("Poné el número de móvil.");
+  if(!ch) return E("Poné el nombre del chofer.");
+  if(traz < 40) return E("Falta la firma del paciente.");
+  if(!ac) return E("Falta la aclaración del paciente.");
+  if(dn.length < 6) return E("Falta el DNI del paciente.");
+  $("firmar").disabled = true; E("");
+  try{ localStorage.setItem("sn_chofer", JSON.stringify({ movil: m, chofer: ch })); }catch(e){}
+  try{
+    const r = await rpc("sn_voucher_firmar", { p_codigo: d.codigo, p_movil: m, p_chofer: ch, p_firma: firmaRecortada(), p_nombre: ac, p_dni: dn });
+    if(!r || !r.ok){
+      E(r && r.error === "movil" ? "Ese número de móvil no es de Taxi 380mil. Revisalo." : r && r.error === "firmado" ? "Este voucher ya estaba firmado." : "No se pudo guardar. Probá de nuevo.");
+      $("firmar").disabled = false; if(r && r.error === "firmado") cargar(); return;
+    }
+    cargar(); scrollTo(0, 0);
+  }catch(e){ E("Sin conexión. Probá de nuevo."); $("firmar").disabled = false; }
+};
+$("bajar").onclick = async () => {
+  const cvs = await dibujar(); const a = document.createElement("a");
+  a.href = cvs.toDataURL("image/jpeg", .92); a.download = "Voucher Supernova " + (d.paciente || "") + " " + (d.fecha || "") + " " + (d.tramo || "") + ".jpg"; a.click();
+};
+cargar();
+</script>
+</body>
+</html>
