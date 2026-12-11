@@ -23,9 +23,9 @@
 <body>
 <div class="wrap">
   <div id="vCarga" class="card" style="margin-top:30px;text-align:center"><p class="muted">Cargando…</p></div>
-  <div id="vNo" class="card hidden" style="margin-top:30px"><div class="paso">Abrir un cupón</div><p class="muted" id="noTxt" style="margin:0 0 8px">Poné el número de cupón que te pasaron por radio.</p>
-    <label>Número de cupón<input id="codIn" maxlength="10" autocapitalize="characters" placeholder="V-AB12CD" style="text-transform:uppercase"></label>
-    <button class="btn" id="codBtn" type="button">Abrir cupón</button></div>
+  <div id="vNo" class="card hidden" style="margin-top:30px"><div class="paso">Abrir un cupón</div><p class="muted" id="noTxt" style="margin:0 0 8px">Poné tu número de móvil (o el número de cupón que te pasaron por radio).</p>
+    <label>Número de móvil o de cupón<input id="codIn" maxlength="10" autocapitalize="characters" placeholder="Ej.: 1234 o V-AB12CD" style="text-transform:uppercase"></label>
+    <button class="btn" id="codBtn" type="button">Buscar</button><div id="codLista"></div></div>
 
   <div id="vOk" class="hidden">
     <img class="vimg" id="vimg" alt="Cupón Salud Pública">
@@ -189,7 +189,15 @@ async function pintar(){
   if(d.estado === "firmado" && d.foto_ticket){ $("tkFoto").src = d.foto_ticket; $("tkFoto").classList.remove("hidden"); }
   if(d.estado === "pendiente"){ try{ const g = JSON.parse(localStorage.getItem("cc_chofer") || localStorage.getItem("sn_chofer") || "{}"); if(g.movil && !$("movil").value){ $("movil").value = g.movil; $("chofer").value = g.chofer || ""; buscarMovil(); } }catch(e){} setTimeout(ajustar, 50); }
 }
-$("codBtn").onclick = () => { let v = $("codIn").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if(!v) return; if(v[0] !== "V") v = "V" + v; location.search = "?c=V-" + v.slice(1); };
+$("codBtn").onclick = async () => { let v = $("codIn").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if(!v) return;
+  if(/^\d+$/.test(v)){ $("codLista").innerHTML = '<p class="muted">Buscando…</p>';
+    try{ const r = await rpc("cupon_por_movil", { p_movil: v });
+      if(!r || !r.ok){ $("codLista").innerHTML = '<p class="err">' + (r && r.error === "movil" ? "Ese número de móvil no es de Taxi 380mil." : "Esperá unos minutos y probá de nuevo.") + '</p>'; return; }
+      try{ const g = JSON.parse(localStorage.getItem("cc_chofer") || "{}"); g.movil = v; localStorage.setItem("cc_chofer", JSON.stringify(g)); }catch(e){}
+      $("codLista").innerHTML = r.cupones.length ? r.cupones.map(c => `<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="?c=${c.codigo}">${c.codigo} · ${String(c.empresa || "").replace(/[<>&"]/g, "")} · ${String(c.tramo || "")}</a>`).join("")
+        : '<p class="muted" style="margin-top:10px">No tenés cupones pendientes. La central tiene que marcar el viaje con tu número de móvil; si te pasaron el número de cupón por radio, ponelo acá.</p>';
+    }catch(e){ $("codLista").innerHTML = '<p class="err">Sin conexión.</p>'; } return; }
+  if(v[0] !== "V") v = "V" + v; location.search = "?c=V-" + v.slice(1); };
 $("codIn").addEventListener("keydown", e => { if(e.key === "Enter") $("codBtn").click(); });
 if(COD) $("noTxt").textContent = "No encontramos el cupón " + COD + ". Revisá el número.";
 function cargar(){
