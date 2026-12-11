@@ -47,10 +47,14 @@
       </div>
       <div class="card">
         <div class="sec">Datos del traslado</div>
-        <label>Agencia / empresa<input id="n_agencia" list="dlAg" maxlength="60" placeholder="Supernova, LVC…"></label><datalist id="dlAg"></datalist>
+        <label>Tipo<select id="n_tipo"><option value="ag">Voucher de agencia (ART, Supernova…)</option><option value="sp">Cupón Salud Pública (centros de salud)</option></select></label>
+        <div id="spBox" class="hidden"><div class="row2"><label>Centro de Salud<input id="n_centro" maxlength="80"></label><label>Autorizado por<input id="n_autoriza" maxlength="80" placeholder="Dr./Dra. …"></label></div>
+        <label>Tramo<select id="n_tramo"><option>IDA</option><option>VUELTA</option><option>INC</option><option>GUARDIA</option></select></label></div>
+        <div id="agBox"><label>Agencia / empresa<input id="n_agencia" list="dlAg" maxlength="60" placeholder="Supernova, LVC…"></label><datalist id="dlAg"></datalist>
+        </div>
         <label>Paciente<input id="n_paciente" maxlength="80"></label>
-        <div class="row2"><label>DNI<input id="n_dni" maxlength="20"></label><label>Teléfono<input id="n_tel" maxlength="30"></label></div>
-        <div class="row2"><label>ART<input id="n_art" maxlength="60"></label><label>Siniestro<input id="n_siniestro" maxlength="40"></label></div>
+        <div id="agBox2"><div class="row2"><label>DNI<input id="n_dni" maxlength="20"></label><label>Teléfono<input id="n_tel" maxlength="30"></label></div>
+        <div class="row2"><label>ART<input id="n_art" maxlength="60"></label><label>Siniestro<input id="n_siniestro" maxlength="40"></label></div></div>
         <label>Origen<input id="n_origen" maxlength="150"></label>
         <label>Destino<input id="n_destino" maxlength="150"></label>
         <div class="row2"><label>Fecha<input id="n_fecha" type="date"></label><label>Hora del turno<input id="n_hora" type="time"></label></div>
@@ -86,11 +90,13 @@ const ff = d => d ? d.split("-").reverse().join("/") : "";
 const fh = s => s ? new Date(s).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 const hoyS = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const base = location.origin + location.pathname.replace(/panel\/(index\.html)?$/, "");
-const vLink = c => base + "v/?c=" + encodeURIComponent(c), aLink = t => base + "pedir/?a=" + encodeURIComponent(t);
+const esSP = c => { const v = D && D.viajes.find(x => x.codigo === c); return !!(v && v.tipo === "sp"); };
+const vLink = c => base + (esSP(c) ? "sp/" : "v/") + "?c=" + encodeURIComponent(c), aLink = t => base + "pedir/?a=" + encodeURIComponent(t);
 const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const EST = { pendiente: "Pendiente", firmado: "Firmado", anulado: "Anulado" };
 let token = st.get("nov_token"), D = null, filtro = "hoy";
 const copiar = (t, b, lbl) => { navigator.clipboard && navigator.clipboard.writeText(t); b.textContent = "¡Copiado!"; setTimeout(() => b.textContent = lbl, 1400); };
+const waCh = v => "https://wa.me/?text=" + encodeURIComponent("Cupón Salud Pública · " + ff(v.fecha) + (v.hora ? " " + v.hora : "") + " · " + (v.tramo || "") + "\nPaciente: " + (v.paciente || "") + "\n" + (v.origen || "") + " → " + (v.destino || "") + "\n\nAbrilo, poné tu móvil, el importe y la foto del ticket del reloj, y que el paciente firme:\n" + vLink(v.codigo));
 const waPac = v => { const t = String(v.tel || "").replace(/\D/g, ""); return "https://wa.me/" + (t ? (t.length === 10 ? "549" + t : t) : "") + "?text=" + encodeURIComponent("Hola " + String(v.paciente || "").split(" ")[0] + ", te escribimos de Taxi 380mil por tu traslado del " + ff(v.fecha) + (v.hora ? " a las " + v.hora : "") + ". Este es tu voucher: al terminar el viaje, abrilo, poné el número de móvil que te dice el chofer y firmá. " + vLink(v.codigo)); };
 
 $("lNom").value = st.get("nov_usr") || "";
@@ -125,7 +131,7 @@ $("fil").onclick = e => { const b = e.target.closest("button"); if(!b) return; f
 $("busca").oninput = () => pintar();
 
 function item(v){
-  const acts = [`<button data-c="${v.codigo}" data-a="copiar">Copiar link</button>`, `<a href="${waPac(v)}" target="_blank" rel="noopener">WhatsApp paciente</a>`, `<a href="${vLink(v.codigo)}" target="_blank" rel="noopener">Ver</a>`];
+  const acts = [`<button data-c="${v.codigo}" data-a="copiar">Copiar link</button>`, (v.tipo === "sp" ? `<a href="${waCh(v)}" target="_blank" rel="noopener">WhatsApp chofer</a>` : `<a href="${waPac(v)}" target="_blank" rel="noopener">WhatsApp paciente</a>`), `<a href="${vLink(v.codigo)}" target="_blank" rel="noopener">Ver</a>`];
   if(v.estado === "pendiente") acts.push(`<button data-c="${v.codigo}" data-a="anular">Anular</button>`);
   if(v.estado !== "pendiente" && !v.pagado) acts.push(`<button data-c="${v.codigo}" data-a="reabrir">Volver a pendiente</button>`);
   return `<div class="it"><div class="t1"><b>${esc(v.paciente)}</b><span class="est e-${v.estado}">${EST[v.estado]}${v.movil ? " · móvil " + esc(v.movil) : ""}${v.pagado ? " · pagado" : ""}</span></div>
@@ -148,7 +154,7 @@ function pintar(){
   $("lPag").innerHTML = '<div class="card"><div class="sec">Firmados para pagar al chofer</div><p class="muted">Cuando el chofer trae el ticket, poné el importe y tocá Pagar.</p></div>' +
     (P.length ? P.sort((a, b) => String(a.movil).localeCompare(String(b.movil), undefined, { numeric: true })).map(v => `<div class="it"><div class="t1"><b>Móvil ${esc(v.movil)}</b><span class="cod">${v.codigo}</span></div>
       <div class="t2">${esc(v.paciente)} · ${ff(v.fecha)} ${esc(v.hora || "")}${v.agencia ? " · " + esc(v.agencia) : ""}<br>${esc(v.origen)} → ${esc(v.destino)}</div>
-      <div class="pay"><input inputmode="numeric" placeholder="Importe del ticket" id="imp_${v.codigo}"><button data-c="${v.codigo}" data-a="pagar">Pagar</button></div></div>`).join("") : '<div class="card"><p class="muted">No hay vouchers firmados pendientes de pago.</p></div>') +
+      <div class="pay"><input inputmode="numeric" placeholder="Importe del ticket" id="imp_${v.codigo}" value="${v.tipo === "sp" && v.importe ? v.importe : ""}">${v.con_foto ? `<a href="${vLink(v.codigo)}" target="_blank" rel="noopener" style="align-self:center;font-weight:700;font-size:13px">Ver ticket</a>` : ""}<button data-c="${v.codigo}" data-a="pagar">Pagar</button></div></div>`).join("") : '<div class="card"><p class="muted">No hay vouchers firmados pendientes de pago.</p></div>') +
     (Pg.length ? '<div class="card"><div class="sec">Últimos pagados</div>' + Pg.map(v => `<div class="dato"><span>Móvil ${esc(v.movil)} · ${esc(v.paciente)} · ${fh(v.pagado_en)} · ${esc(v.pagado_por || "")}</span><b>${pesos(v.importe)}</b></div>`).join("") + "</div>" : "");
   $("lAge").innerHTML = (D.agencias || []).map(a => `<div class="it"><div class="t1"><b>${esc(a.nombre)}</b><span class="est ${a.activa ? "e-firmado" : "e-anulado"}">${a.activa ? "Activa" : "De baja"}</span></div>
     <div class="t2" style="word-break:break-all">${esc(aLink(a.token))}</div>
@@ -192,16 +198,22 @@ $("leer").onclick = () => { const o = leerOrden($("pega").value); let n = 0;
   ["paciente", "dni", "tel", "art", "siniestro", "origen", "destino", "fecha", "hora"].forEach(k => { if(o[k]){ $("n_" + k).value = o[k]; n++; } });
   if(o.iv) $("n_iv").checked = true; $("nErr").textContent = n ? "Se completaron " + n + " campos. Revisalos." : "No encontré datos en el texto: completalo a mano."; };
 $("n_fecha").value = hoyS();
+const tipoNue = () => { const sp = $("n_tipo").value === "sp"; $("spBox").classList.toggle("hidden", !sp); $("agBox").classList.toggle("hidden", sp); $("agBox2").classList.toggle("hidden", sp); $("guardar").textContent = sp ? "Generar cupón" : "Generar voucher"; };
+$("n_tipo").onchange = tipoNue;
 $("guardar").onclick = async () => {
   const p = {}; ["agencia", "paciente", "dni", "tel", "art", "siniestro", "origen", "destino", "fecha", "hora", "obs"].forEach(k => p[k] = $("n_" + k).value); p.ida_vuelta = $("n_iv").checked;
   if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim() || !p.fecha){ $("nErr").textContent = "Completá paciente, origen, destino y fecha."; return; }
   $("guardar").disabled = true;
-  const r = await accion("crear", null, p); $("guardar").disabled = false;
+  let r;
+  if($("n_tipo").value === "sp"){ p.centro = $("n_centro").value; p.autoriza = $("n_autoriza").value; p.tramo = $("n_tramo").value; r = await accion("sp_crear", null, p); }
+  else r = await accion("crear", null, p);
+  $("guardar").disabled = false;
   if(!r || !r.ok){ $("nErr").textContent = "No se pudo guardar."; return; }
   ["paciente", "dni", "tel", "art", "siniestro", "origen", "destino", "hora", "obs"].forEach(k => $("n_" + k).value = ""); $("n_iv").checked = false; $("pega").value = "";
   $("nErr").textContent = "";
   const v = D.viajes.find(x => x.codigo === r.codigo) || Object.assign({ codigo: r.codigo }, p);
-  if(confirm("Voucher " + r.codigo + " creado. ¿Mandarlo ahora al paciente por WhatsApp?")) window.open(waPac(v), "_blank");
+  if(v.tipo === "sp" || $("n_tipo").value === "sp"){ v.tipo = "sp"; if(confirm("Cupón " + r.codigo + " creado. ¿Mandarlo ahora al chofer por WhatsApp?")) window.open(waCh(v), "_blank"); }
+  else if(confirm("Voucher " + r.codigo + " creado. ¿Mandarlo ahora al paciente por WhatsApp?")) window.open(waPac(v), "_blank");
   document.querySelector('.tabs button[data-t="via"]').click();
 };
 setInterval(() => { if(token && document.visibilityState === "visible") cargar(); }, 60000);

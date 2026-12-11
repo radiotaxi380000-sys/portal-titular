@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cupón Salud Pública · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+<style>
+.vimg{width:100%;display:block;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff;margin-top:14px}
+.paso{font-size:13px;font-weight:800;color:var(--azul);text-transform:uppercase;letter-spacing:.04em;margin:4px 0 6px}
+.auto{font-size:14px;color:#17834b;margin-top:4px;min-height:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.foto{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--azul);border-radius:12px;min-height:56px;font-weight:800;color:var(--azul);cursor:pointer;margin-top:6px;background:#f5f8ff}
+.foto input{display:none}
+#prevFoto{max-width:100%;max-height:260px;display:block;margin:8px auto 0;border-radius:8px}
+.tk{width:100%;display:block;border-radius:10px;margin-top:10px}
+@media print{.noprint{display:none!important}body{background:#fff}.wrap{max-width:none;padding:0}.vimg{box-shadow:none;border-radius:0;margin:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="vCarga" class="card" style="margin-top:30px;text-align:center"><p class="muted">Cargando…</p></div>
+  <div id="vNo" class="card hidden" style="margin-top:30px"><p class="muted">No encontramos este cupón. Revisá el link o escribinos al WhatsApp 341 313-8944.</p></div>
+
+  <div id="vOk" class="hidden">
+    <img class="vimg" id="vimg" alt="Cupón Salud Pública">
+    <p class="muted noprint" id="vEst" style="text-align:center;margin:8px 0 0"></p>
+
+    <div class="card noprint" id="fBox">
+      <div class="paso">1 · Chofer</div>
+      <div class="grid2">
+        <label>Número de móvil<input id="movil" inputmode="numeric" maxlength="5" style="font-size:20px;text-align:center"></label>
+        <label>Nombre del chofer<input id="chofer" maxlength="60" autocomplete="name"></label>
+      </div>
+      <div class="auto" id="auto"></div>
+      <div class="paso" style="margin-top:14px">2 · Ticket del reloj</div>
+      <div class="grid2">
+        <label>Importe (A PAGAR)<input id="imp" inputmode="numeric" maxlength="9" placeholder="$"></label>
+        <label>Recibo Nº<input id="rec" inputmode="numeric" maxlength="12"></label>
+      </div>
+      <label class="foto" id="fotoBtn">📷 Sacarle foto al ticket<input type="file" accept="image/*" capture="environment" id="foto"></label>
+      <img id="prevFoto" class="hidden" alt="">
+      <div class="paso" style="margin-top:14px">3 · Paciente (al llegar)</div>
+      <p class="muted" style="margin:0 0 6px">Que el paciente firme con el dedo y ponga su aclaración y DNI.</p>
+      <canvas class="firma" id="cv"></canvas>
+      <button class="btn sec2" id="borrar" type="button" style="min-height:42px;margin-top:8px">Borrar firma</button>
+      <div class="grid2">
+        <label>Aclaración<input id="acl" maxlength="80"></label>
+        <label>DNI<input id="dni" inputmode="numeric" maxlength="12"></label>
+      </div>
+      <button class="btn" id="firmar" type="button">Firmar y enviar</button>
+      <div class="err" id="err"></div>
+    </div>
+
+    <div class="card noprint hidden" id="okBox">
+      <div class="paso">Cupón firmado ✔</div>
+      <p class="muted" style="margin:0 0 8px">Ya quedó guardado en la empresa, con la foto del ticket. No hace falta llevar el papel.</p>
+      <img class="tk hidden" id="tkFoto" alt="Ticket del reloj">
+      <button class="btn sec2" id="bajar" type="button" style="margin-top:10px">Descargar imagen</button>
+    </div>
+    <div class="card noprint hidden" id="anBox"><p class="muted">Este cupón fue anulado. Ante cualquier duda escribinos al WhatsApp 341 313-8944.</p></div>
+  </div>
+  <footer class="noprint">Taxi 380mil · Pueyrredón 382, Rosario · desde 1980</footer>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const COD = (new URLSearchParams(location.search).get("c") || "").trim();
+const pesos = n => "$ " + Number(n || 0).toLocaleString("es-AR");
+let d = null, auto = null, fotoData = null, firmaImg = null;
+
+/* ---- dibujo del cupón verde de Salud Pública (1600 x 760) ---- */
+const V = "#1f7a4a", A = "#0b2a66", F = "'Segoe UI', Roboto, Arial, sans-serif";
+function cargarImg(src){ return new Promise(ok => { if(!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+function t(c, s, x, y, size, opt){ if(s == null || s === "") return; s = String(s); opt = opt || {}; let f = size;
+  const set = () => c.font = (opt.w || "600") + " " + (opt.it ? "italic " : "") + f + "px " + (opt.ff || F); set();
+  while(opt.max && c.measureText(s).width > opt.max && f > 14){ f -= 2; set(); }
+  c.fillStyle = opt.col || A; c.textAlign = opt.al || "left"; c.fillText(s, x, y); }
+function linea(c, x1, y, x2){ c.save(); c.strokeStyle = V; c.lineWidth = 2; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.stroke(); c.restore(); }
+function caja(c, x, y, w, h, r){ c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r || 0) : c.rect(x, y, w, h); c.stroke(); }
+function dibujar(p){
+  p = p || {};
+  const cv = document.createElement("canvas"); cv.width = 1600; cv.height = 760; const c = cv.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, 1600, 760);
+  c.strokeStyle = V; c.lineWidth = 4; caja(c, 20, 20, 1560, 720, 26);
+  // encabezado
+  t(c, "Radio Taxi 380.mil s.r.l.", 60, 82, 40, { col: V, it: true, w: "700", ff: "Georgia, 'Times New Roman', serif" });
+  t(c, "4380000", 60, 168, 92, { col: V, w: "900" });
+  t(c, "ADM. PUEYRREDON 382 - TEL/FAX: 438-2798", 60, 206, 24, { col: V, w: "700" });
+  c.lineWidth = 3; caja(c, 560, 44, 90, 80); t(c, "X", 605, 110, 64, { col: V, w: "800", al: "center" });
+  t(c, "DOC. NO VÁLIDO", 562, 146, 15, { col: V, w: "700" }); t(c, "COMO FACTURA", 562, 164, 15, { col: V, w: "700" });
+  t(c, "A COBRAR POR CUENTA Y CARGO DEL MÓVIL", 690, 66, 22, { col: V, w: "700" });
+  caja(c, 1160, 90, 400, 66); caja(c, 1160, 166, 230, 56);
+  const [y, m, dd] = (d.fecha || "").split("-");
+  t(c, dd && (dd + " / " + m + " / " + y), 1360, 138, 40, { al: "center" });
+  t(c, "DCS-MR", 1275, 207, 34, { col: V, w: "800", al: "center" });
+  // renglones
+  const filas = [["Paciente", d.paciente, 290], ["Origen", d.origen, 370], ["Destino", d.destino, 450], ["Centro de Salud", d.centro, 530]];
+  filas.forEach(([lab, val, yy]) => { t(c, lab, 60, yy, 30, { col: V, w: "700" }); const x0 = 60 + c.measureText(lab).width + 12; linea(c, x0, yy + 6, 1060); t(c, val, x0 + 8, yy - 4, 34, { max: 1060 - x0 - 16 }); });
+  // ida / vuelta / guardia
+  const TR = ["IDA", "VUELTA", "INC", "GUARDIA"];
+  TR.forEach((k, i) => { const x = 1090 + i * 118; t(c, k, x, 372, 22, { col: V, w: "800" }); if(String(d.tramo || "").toUpperCase() === k){ c.save(); c.strokeStyle = A; c.lineWidth = 4; c.beginPath(); c.ellipse(x + c.measureText(k).width / 2, 364, c.measureText(k).width / 2 + 14, 26, 0, 0, 7); c.stroke(); c.restore(); } });
+  // debe / son pesos
+  c.lineWidth = 3; c.strokeStyle = V; caja(c, 1090, 410, 470, 210);
+  ["D", "E", "B", "E"].forEach((l, i) => t(c, l, 1110, 454 + i * 46, 30, { col: V, w: "800" }));
+  t(c, "$", 1160, 590, 30, { col: V, w: "800" });
+  const imp = p.importe != null ? p.importe : d.importe;
+  if(imp) t(c, Number(imp).toLocaleString("es-AR"), 1190, 590, 44, { max: 350 });
+  const rec = p.recibo != null ? p.recibo : d.recibo; if(rec) t(c, "Recibo reloj Nº " + rec, 1170, 470, 24, { max: 370 });
+  const mo = p.movil != null ? p.movil : d.movil; if(mo) t(c, "Móvil " + mo, 1170, 510, 26, { max: 370 });
+  t(c, "VÁLIDO ÚNICAMENTE ACOMPAÑADO CON EL TICKET DE RELOJ", 60, 584, 22, { col: V, w: "700" });
+  // pie: autorizado por / firma paciente
+  c.lineWidth = 3; caja(c, 60, 604, 470, 110); caja(c, 530, 604, 540, 110);
+  t(c, "Centro de Salud", 295, 640, 22, { col: V, w: "600", al: "center" }); t(c, d.autoriza, 295, 680, 28, { al: "center", max: 440 });
+  t(c, "AUTORIZADO POR", 295, 706, 18, { col: V, w: "700", al: "center" });
+  t(c, "FIRMA PACIENTE", 800, 706, 18, { col: V, w: "700", al: "center" });
+  const fi = p.firma !== undefined ? p.firma : firmaImg;
+  if(fi){ let h = 80, w = fi.width * h / fi.height; if(w > 480){ w = 480; h = fi.height * w / fi.width; } c.drawImage(fi, 800 - w / 2, 688 - h, w, h); }
+  const ac = p.nombre != null ? p.nombre : d.firma_nombre, dn = p.dni != null ? p.dni : d.firma_dni;
+  if(ac || dn) t(c, [ac, dn && "DNI " + dn].filter(Boolean).join(" · "), 1090, 650, 22, { max: 470 });
+  const ch = p.chofer != null ? p.chofer : d.chofer, pa = p.patente != null ? p.patente : d.patente;
+  if(ch || pa) t(c, [ch && "Chofer " + ch, pa].filter(Boolean).join(" · "), 1090, 680, 22, { max: 470 });
+  t(c, "DCS   SSP   MR", 1325, 712, 22, { col: V, w: "800", al: "center" });
+  if(!p.prev && d.estado === "firmado") t(c, "Firmado digitalmente el " + new Date(d.firmado_at).toLocaleString("es-AR", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" }) + " · " + d.codigo, 1560, 750, 16, { col: "#6b7587", w: "500", al: "right" });
+  return cv;
+}
+function pintarCupon(p){ $("vimg").src = dibujar(p).toDataURL("image/jpeg", .9); }
+
+async function pintar(){
+  $("vCarga").classList.add("hidden"); $("vOk").classList.remove("hidden");
+  firmaImg = await cargarImg(d.firma); pintarCupon();
+  $("vEst").textContent = "Cupón " + d.codigo + " · " + ({ pendiente: "pendiente de firma", firmado: "firmado", anulado: "anulado" }[d.estado] || "");
+  $("fBox").classList.toggle("hidden", d.estado !== "pendiente");
+  $("anBox").classList.toggle("hidden", d.estado !== "anulado");
+  $("okBox").classList.toggle("hidden", d.estado !== "firmado");
+  if(d.estado === "firmado" && d.foto_ticket){ $("tkFoto").src = d.foto_ticket; $("tkFoto").classList.remove("hidden"); }
+  if(d.estado === "pendiente"){ try{ const g = JSON.parse(localStorage.getItem("cc_chofer") || localStorage.getItem("sn_chofer") || "{}"); if(g.movil && !$("movil").value){ $("movil").value = g.movil; $("chofer").value = g.chofer || ""; buscarMovil(); } }catch(e){} setTimeout(ajustar, 50); }
+}
+function cargar(){
+  if(!COD){ $("vCarga").classList.add("hidden"); $("vNo").classList.remove("hidden"); return; }
+  rpc("sp_cupon_ver", { p_codigo: COD }).then(r => {
+    if(!r || r.error){ $("vCarga").classList.add("hidden"); $("vNo").classList.remove("hidden"); return; }
+    d = r; pintar();
+  }).catch(() => { $("vCarga").innerHTML = '<p class="muted">Sin conexión. Probá de nuevo.</p>'; });
+}
+let tPrev = 0;
+function previa(){ clearTimeout(tPrev); tPrev = setTimeout(async () => {
+  if(!d || d.estado !== "pendiente") return;
+  const fi = traz > 40 ? await cargarImg(firmaRecortada()) : null;
+  pintarCupon({ prev: 1, chofer: $("chofer").value.trim(), movil: auto ? $("movil").value.replace(/\D/g, "") : "", patente: auto ? auto.patente : "", importe: +$("imp").value.replace(/\D/g, "") || "", recibo: $("rec").value.trim(), firma: fi, nombre: $("acl").value.trim(), dni: $("dni").value.trim() });
+}, 250); }
+let tMov = 0;
+function buscarMovil(){ clearTimeout(tMov); auto = null; $("auto").textContent = ""; const m = $("movil").value.replace(/\D/g, ""); if(!m){ previa(); return; }
+  tMov = setTimeout(async () => { try{ const r = await rpc("sp_cupon_movil", { p_codigo: d.codigo, p_movil: m });
+    if(r && r.ok){ auto = r; $("auto").style.color = "#17834b"; $("auto").textContent = "✔ " + [r.vehiculo, r.patente].filter(Boolean).join(" · "); }
+    else { $("auto").style.color = "#b3261e"; $("auto").textContent = "Ese número de móvil no es de Taxi 380mil."; }
+  }catch(e){} previa(); }, 400); }
+$("movil").addEventListener("input", buscarMovil);
+["chofer", "imp", "rec", "acl", "dni"].forEach(id => $(id).addEventListener("input", previa));
+/* foto del ticket: se achica para que suba rápido */
+$("foto").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const url = URL.createObjectURL(f); const im = await cargarImg(url); if(!im){ $("err").textContent = "No se pudo leer la foto. Probá de nuevo."; return; }
+  let w = im.width, h = im.height; const k = Math.min(1, 1100 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+  const o = document.createElement("canvas"); o.width = w; o.height = h; o.getContext("2d").drawImage(im, 0, 0, w, h);
+  let q = .75; fotoData = o.toDataURL("image/jpeg", q); while(fotoData.length > 850000 && q > .3){ q -= .1; fotoData = o.toDataURL("image/jpeg", q); }
+  URL.revokeObjectURL(url); $("prevFoto").src = fotoData; $("prevFoto").classList.remove("hidden"); $("fotoBtn").firstChild.textContent = "📷 Cambiar la foto del ticket";
+};
+/* firma */
+const cv = $("cv"), cx = cv.getContext("2d"); let traz = 0, ab = false, ult = null;
+function ajustar(){ const r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1; cv.width = r.width * k; cv.height = r.height * k; cx.setTransform(k, 0, 0, k, 0, 0); cx.lineWidth = 2.6; cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = "#0b2a66"; traz = 0; }
+const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+cv.addEventListener("pointerdown", e => { ab = true; ult = pt(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if(!ab) return; const p = pt(e); cx.beginPath(); cx.moveTo(ult.x, ult.y); cx.lineTo(p.x, p.y); cx.stroke(); traz += Math.hypot(p.x - ult.x, p.y - ult.y); ult = p; });
+["pointerup", "pointercancel"].forEach(ev => cv.addEventListener(ev, () => { if(ab) previa(); ab = false; }));
+$("borrar").onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); traz = 0; previa(); };
+window.addEventListener("resize", () => { if(d && d.estado === "pendiente" && !traz) ajustar(); });
+function firmaRecortada(){
+  const w = cv.width, h = cv.height, px = cx.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for(let y = 0; y < h; y += 2) for(let x = 0; x < w; x += 2) if(px[(y * w + x) * 4 + 3] > 20){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+  if(x1 <= x0) return cv.toDataURL("image/png");
+  const pd = 8; x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(w, x1 + pd); y1 = Math.min(h, y1 + pd);
+  const o = document.createElement("canvas"); const k = Math.min(1, 900 / (x1 - x0)); o.width = (x1 - x0) * k; o.height = (y1 - y0) * k;
+  o.getContext("2d").drawImage(cv, x0, y0, x1 - x0, y1 - y0, 0, 0, o.width, o.height); return o.toDataURL("image/png");
+}
+$("firmar").onclick = async () => {
+  const m = $("movil").value.replace(/\D/g, ""), ch = $("chofer").value.trim(), imp = parseInt($("imp").value.replace(/\D/g, ""), 10), rc = $("rec").value.trim(), ac = $("acl").value.trim(), dn = $("dni").value.replace(/\D/g, "");
+  const E = x => { $("err").textContent = x; };
+  if(!m) return E("Poné el número de móvil.");
+  if(!ch) return E("Poné el nombre del chofer.");
+  if(!imp) return E("Poné el importe del ticket del reloj.");
+  if(!fotoData) return E("Falta la foto del ticket del reloj.");
+  if(traz < 40) return E("Falta la firma del paciente.");
+  if(!ac) return E("Falta la aclaración del paciente.");
+  $("firmar").disabled = true; E("Enviando…");
+  try{ localStorage.setItem("cc_chofer", JSON.stringify({ movil: m, chofer: ch })); }catch(e){}
+  try{
+    const r = await rpc("sp_cupon_firmar", { p_codigo: d.codigo, p_movil: m, p_chofer: ch, p_importe: imp, p_recibo: rc, p_foto: fotoData, p_firma: firmaRecortada(), p_nombre: ac, p_dni: dn });
+    if(!r || !r.ok){
+      E(r && r.error === "movil" ? "Ese número de móvil no es de Taxi 380mil. Revisalo." : r && r.error === "firmado" ? "Este cupón ya estaba firmado." : r && r.error === "foto" ? "La foto no se pudo subir. Sacala de nuevo." : "No se pudo guardar. Probá de nuevo.");
+      $("firmar").disabled = false; if(r && r.error === "firmado") cargar(); return;
+    }
+    E(""); cargar(); scrollTo(0, 0);
+  }catch(e){ E("Sin conexión. Probá de nuevo."); $("firmar").disabled = false; }
+};
+$("bajar").onclick = async () => {
+  const a = dibujar(), tk = await cargarImg(d.foto_ticket);
+  let out = a;
+  if(tk){ const h = Math.round(tk.height * Math.min(1, 700 / tk.width)), w = Math.round(tk.width * Math.min(1, 700 / tk.width));
+    out = document.createElement("canvas"); out.width = 1600; out.height = 760 + 30 + h + 30; const c = out.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, out.width, out.height);
+    c.drawImage(a, 0, 0); c.drawImage(tk, (1600 - w) / 2, 790, w, h); }
+  const l = document.createElement("a"); l.href = out.toDataURL("image/jpeg", .9); l.download = "Cupón Salud Pública " + (d.paciente || "") + " " + (d.fecha || "") + ".jpg"; l.click();
+};
+cargar();
+</script>
+</body>
+</html>
