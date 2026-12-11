@@ -37,6 +37,10 @@
       <label>Buscar en<input id="origen" maxlength="150" placeholder="Dirección"></label>
       <label>Llevar a<input id="destino" maxlength="150" placeholder="Dirección"></label>
       <label>Autoriza<input id="autoriza" maxlength="80" autocomplete="name" placeholder="Tu nombre"></label>
+      <div class="chips hidden" id="tipoPR">
+        <label id="cPru"><input type="radio" name="pr" id="pru"> 🧪 Es una prueba</label>
+        <label id="cReal"><input type="radio" name="pr" id="real"> ✅ Viaje real</label>
+      </div>
       <div class="chips">
         <label id="cIv"><input type="checkbox" id="iv"> Con vuelta</label>
         <label id="cOtra"><input type="checkbox" id="otra"> Para otro día / hora</label>
@@ -121,7 +125,7 @@ function cargar(){
     if(!r || !r.ok || !(r.tipo === "cc" || r.tipo === "sp")){ $("vErr").classList.remove("hidden"); return; }
     A = r; document.title = "Pedir viaje · " + r.nombre + " · Taxi 380mil";
     $("hT").textContent = r.nombre;
-    if(r.con_clave){ $("lbPas").textContent = "¿Quién viaja? (como figura en la central)"; $("dlPer").innerHTML = (r.personas || []).map(n => `<option value="${esc(n)}">`).join(""); }
+    if(r.con_clave){ $("tipoPR").classList.remove("hidden"); $("lbPas").textContent = "¿Quién viaja? (como figura en la central)"; $("dlPer").innerHTML = (r.personas || []).map(n => `<option value="${esc(n)}">`).join(""); }
     if(!$("autoriza").value) $("autoriza").value = st.get("emp_aut_" + TOK) || "";
     $("vForm").classList.remove("hidden"); lista(r.viajes); pintar();
   }).catch(() => { $("vErr").classList.remove("hidden"); });
@@ -132,6 +136,7 @@ $("fecha").value = hoy();
 const chip = (id, lb) => { $(lb).classList.toggle("on", $(id).checked); };
 $("iv").onchange = () => { chip("iv", "cIv"); pintar(); };
 $("otra").onchange = () => { chip("otra", "cOtra"); $("cuando").classList.toggle("hidden", !$("otra").checked); pintar(); };
+["pru", "real"].forEach(k => $(k).onchange = () => { chip("pru", "cPru"); chip("real", "cReal"); });
 $("verMis").onclick = () => { $("lista").classList.toggle("hidden"); };
 if(!TOK) $("vErr").classList.remove("hidden"); else cargar();
 
@@ -141,19 +146,20 @@ $("enviar").onclick = async () => {
     fecha: otra ? $("fecha").value : hoy(), hora: otra ? $("hora").value : "", ida_vuelta: $("iv").checked, centro: A && A.centro || "" };
   if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim()){ $("err").textContent = "Completá pasajero, dónde buscarlo y a dónde llevarlo."; return; }
   if(!p.autoriza.trim()){ $("err").textContent = "Poné tu nombre en Autoriza."; return; }
+  if(A && A.con_clave){ if(!$("pru").checked && !$("real").checked){ $("err").textContent = "Marcá si es una prueba o un viaje real."; return; } p.prueba = $("pru").checked; }
   $("enviar").disabled = true; $("err").textContent = "";
   try{
     const r = await rpc("empresa_pedir", { p_token: TOK, p });
     if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Demasiados pedidos seguidos. Llamanos al 4380000." : r && r.error === "persona" ? "Ese nombre no figura en la central. Elegilo de la lista (tiene que tener su clave de \"Lo vi\")." : r && r.error === "fecha" ? "Revisá la fecha." : "No se pudo pedir. Llamanos al 4380000."; $("enviar").disabled = false; return; }
     st.set("emp_aut_" + TOK, p.autoriza.trim());
     hecho = r; pintar();
-    $("okMsg").textContent = "✔ Taxi pedido. Ya está en nuestra central" + (p.hora ? " para el " + ff(p.fecha) + " a las " + p.hora : "") + (p.ida_vuelta ? ", con vuelta" : "") + ". Cualquier cambio, llamanos al 4380000.";
+    $("okMsg").textContent = p.prueba ? "✔ Prueba cargada. En Autorizados aparece como PRUEBA: no se manda móvil. Abrí el botón 🎫 Cupón para completarlo." : "✔ Taxi pedido. Ya está en nuestra central" + (p.hora ? " para el " + ff(p.fecha) + " a las " + p.hora : "") + (p.ida_vuelta ? ", con vuelta" : "") + ". Cualquier cambio, llamanos al 4380000.";
     $("okMsg").classList.remove("hidden"); $("fCard").classList.add("hidden"); $("oOtro").style.display = "block"; scrollTo(0, 0);
     rpc("traslado_agencia", { p_token: TOK }).then(x => x && x.ok && lista(x.viajes)).catch(() => {});
   }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo o llamanos al 4380000."; $("enviar").disabled = false; }
 };
 $("oOtro").onclick = () => {
-  hecho = null; ["paciente", "origen", "destino", "hora"].forEach(k => $(k).value = ""); $("iv").checked = false; $("otra").checked = false;
+  hecho = null; ["paciente", "origen", "destino", "hora"].forEach(k => $(k).value = ""); $("iv").checked = false; $("otra").checked = false; $("pru").checked = false; $("real").checked = false; chip("pru", "cPru"); chip("real", "cReal");
   chip("iv", "cIv"); chip("otra", "cOtra"); $("cuando").classList.add("hidden"); $("fecha").value = hoy();
   $("okMsg").classList.add("hidden"); $("fCard").classList.remove("hidden"); $("oOtro").style.display = "none"; $("enviar").disabled = false; pintar(); scrollTo(0, 0);
 };

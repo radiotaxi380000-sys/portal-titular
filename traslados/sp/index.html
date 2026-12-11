@@ -23,7 +23,9 @@
 <body>
 <div class="wrap">
   <div id="vCarga" class="card" style="margin-top:30px;text-align:center"><p class="muted">Cargando…</p></div>
-  <div id="vNo" class="card hidden" style="margin-top:30px"><p class="muted">No encontramos este cupón. Revisá el link o escribinos al WhatsApp 341 313-8944.</p></div>
+  <div id="vNo" class="card hidden" style="margin-top:30px"><div class="paso">Abrir un cupón</div><p class="muted" id="noTxt" style="margin:0 0 8px">Poné el número de cupón que te pasaron por radio.</p>
+    <label>Número de cupón<input id="codIn" maxlength="10" autocapitalize="characters" placeholder="V-AB12CD" style="text-transform:uppercase"></label>
+    <button class="btn" id="codBtn" type="button">Abrir cupón</button></div>
 
   <div id="vOk" class="hidden">
     <img class="vimg" id="vimg" alt="Cupón Salud Pública">
@@ -187,6 +189,9 @@ async function pintar(){
   if(d.estado === "firmado" && d.foto_ticket){ $("tkFoto").src = d.foto_ticket; $("tkFoto").classList.remove("hidden"); }
   if(d.estado === "pendiente"){ try{ const g = JSON.parse(localStorage.getItem("cc_chofer") || localStorage.getItem("sn_chofer") || "{}"); if(g.movil && !$("movil").value){ $("movil").value = g.movil; $("chofer").value = g.chofer || ""; buscarMovil(); } }catch(e){} setTimeout(ajustar, 50); }
 }
+$("codBtn").onclick = () => { let v = $("codIn").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if(!v) return; if(v[0] !== "V") v = "V" + v; location.search = "?c=V-" + v.slice(1); };
+$("codIn").addEventListener("keydown", e => { if(e.key === "Enter") $("codBtn").click(); });
+if(COD) $("noTxt").textContent = "No encontramos el cupón " + COD + ". Revisá el número.";
 function cargar(){
   if(!COD){ $("vCarga").classList.add("hidden"); $("vNo").classList.remove("hidden"); return; }
   rpc("sp_cupon_ver", { p_codigo: COD }).then(r => {
