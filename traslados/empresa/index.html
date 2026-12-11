@@ -33,7 +33,7 @@
     <div class="vou"><img id="vimg" alt="Cupón"></div>
     <div id="okMsg" class="ok hidden"></div>
     <div class="card" id="fCard">
-      <label>Pasajero<input id="paciente" maxlength="80" autocomplete="off"></label>
+      <label><span id="lbPas">Pasajero</span><input id="paciente" maxlength="80" autocomplete="off" list="dlPer"></label><datalist id="dlPer"></datalist>
       <label>Buscar en<input id="origen" maxlength="150" placeholder="Dirección"></label>
       <label>Llevar a<input id="destino" maxlength="150" placeholder="Dirección"></label>
       <label>Autoriza<input id="autoriza" maxlength="80" autocomplete="name" placeholder="Tu nombre"></label>
@@ -121,6 +121,7 @@ function cargar(){
     if(!r || !r.ok || !(r.tipo === "cc" || r.tipo === "sp")){ $("vErr").classList.remove("hidden"); return; }
     A = r; document.title = "Pedir viaje · " + r.nombre + " · Taxi 380mil";
     $("hT").textContent = r.nombre;
+    if(r.con_clave){ $("lbPas").textContent = "¿Quién viaja? (como figura en la central)"; $("dlPer").innerHTML = (r.personas || []).map(n => `<option value="${esc(n)}">`).join(""); }
     if(!$("autoriza").value) $("autoriza").value = st.get("emp_aut_" + TOK) || "";
     $("vForm").classList.remove("hidden"); lista(r.viajes); pintar();
   }).catch(() => { $("vErr").classList.remove("hidden"); });
@@ -143,7 +144,7 @@ $("enviar").onclick = async () => {
   $("enviar").disabled = true; $("err").textContent = "";
   try{
     const r = await rpc("empresa_pedir", { p_token: TOK, p });
-    if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Demasiados pedidos seguidos. Llamanos al 4380000." : r && r.error === "fecha" ? "Revisá la fecha." : "No se pudo pedir. Llamanos al 4380000."; $("enviar").disabled = false; return; }
+    if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Demasiados pedidos seguidos. Llamanos al 4380000." : r && r.error === "persona" ? "Ese nombre no figura en la central. Elegilo de la lista (tiene que tener su clave de \"Lo vi\")." : r && r.error === "fecha" ? "Revisá la fecha." : "No se pudo pedir. Llamanos al 4380000."; $("enviar").disabled = false; return; }
     st.set("emp_aut_" + TOK, p.autoriza.trim());
     hecho = r; pintar();
     $("okMsg").textContent = "✔ Taxi pedido. Ya está en nuestra central" + (p.hora ? " para el " + ff(p.fecha) + " a las " + p.hora : "") + (p.ida_vuelta ? ", con vuelta" : "") + ". Cualquier cambio, llamanos al 4380000.";

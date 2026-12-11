@@ -45,12 +45,13 @@
       <label class="foto" id="fotoBtn">📷 Sacarle foto al ticket<input type="file" accept="image/*" capture="environment" id="foto"></label>
       <img id="prevFoto" class="hidden" alt="">
       <div class="paso" style="margin-top:14px">3 · Pasajero (al llegar)</div>
-      <p class="muted" style="margin:0 0 6px">Que el pasajero firme con el dedo y ponga su aclaración y DNI.</p>
+      <p class="muted" style="margin:0 0 6px" id="pasTxt">Que el pasajero firme con el dedo y ponga su aclaración y DNI.</p>
       <canvas class="firma" id="cv"></canvas>
       <button class="btn sec2" id="borrar" type="button" style="min-height:42px;margin-top:8px">Borrar firma</button>
       <div class="grid2">
         <label>Aclaración<input id="acl" maxlength="80"></label>
-        <label>DNI<input id="dni" inputmode="numeric" maxlength="12"></label>
+        <label id="lbDni">DNI<input id="dni" inputmode="numeric" maxlength="12"></label>
+        <label id="lbCla" class="hidden">Clave de la central<input id="cla" type="password" maxlength="40" autocomplete="off"></label>
       </div>
       <button class="btn" id="firmar" type="button">Firmar y enviar</button>
       <div class="err" id="err"></div>
@@ -181,6 +182,7 @@ async function pintar(){
   $("fBox").classList.toggle("hidden", d.estado !== "pendiente");
   $("anBox").classList.toggle("hidden", d.estado !== "anulado");
   $("okBox").classList.toggle("hidden", d.estado !== "firmado");
+  if(d.con_clave){ $("pasTxt").textContent = "Que " + (d.paciente || "el pasajero") + " firme con el dedo y ponga su clave de la central (la misma de \"Lo vi\")."; $("lbDni").classList.add("hidden"); $("lbCla").classList.remove("hidden"); if(!$("acl").value) $("acl").value = d.paciente || ""; }
   if(d.aut_texto){ $("autTxt").textContent = d.aut_texto; $("autBox").classList.remove("hidden"); }
   if(d.estado === "firmado" && d.foto_ticket){ $("tkFoto").src = d.foto_ticket; $("tkFoto").classList.remove("hidden"); }
   if(d.estado === "pendiente"){ try{ const g = JSON.parse(localStorage.getItem("cc_chofer") || localStorage.getItem("sn_chofer") || "{}"); if(g.movil && !$("movil").value){ $("movil").value = g.movil; $("chofer").value = g.chofer || ""; buscarMovil(); } }catch(e){} setTimeout(ajustar, 50); }
@@ -242,14 +244,15 @@ $("firmar").onclick = async () => {
   if(!fotoData) return E("Falta la foto del ticket del reloj.");
   if(traz < 40) return E("Falta la firma del pasajero.");
   if(!ac) return E("Falta la aclaración del pasajero.");
+  if(d.con_clave && !$("cla").value) return E("Falta la clave de la central del pasajero.");
   $("firmar").disabled = true; E("Enviando…");
   const geo = await new Promise(ok => { if(!navigator.geolocation) return ok({ e: "sin GPS" });
     navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }), er => ok({ e: er && er.code === 1 ? "denegada" : "sin dato" }), { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }); });
   try{ localStorage.setItem("cc_chofer", JSON.stringify({ movil: m, chofer: ch })); }catch(e){}
   try{
-    const r = await rpc("sp_cupon_firmar", { p_codigo: d.codigo, p_movil: m, p_chofer: ch, p_importe: imp, p_recibo: rc, p_foto: fotoData, p_firma: firmaRecortada(), p_nombre: ac, p_dni: dn, p_lat: geo.lat == null ? null : geo.lat, p_lng: geo.lng == null ? null : geo.lng, p_acc: geo.acc == null ? null : geo.acc, p_geo: geo.e || "ok" });
+    const r = await rpc("sp_cupon_firmar", { p_codigo: d.codigo, p_movil: m, p_chofer: ch, p_importe: imp, p_recibo: rc, p_foto: fotoData, p_firma: firmaRecortada(), p_nombre: ac, p_dni: dn, p_lat: geo.lat == null ? null : geo.lat, p_lng: geo.lng == null ? null : geo.lng, p_acc: geo.acc == null ? null : geo.acc, p_geo: geo.e || "ok", p_clave: d.con_clave ? $("cla").value : null });
     if(!r || !r.ok){
-      E(r && r.error === "movil" ? "Ese número de móvil no es de Taxi 380mil. Revisalo." : r && r.error === "firmado" ? "Este cupón ya estaba firmado." : r && r.error === "recibo_usado" ? "Ese número de recibo ya se usó en otro cupón de este móvil. Revisá el ticket." : r && r.error === "recibo" ? "Poné el número de recibo del ticket del reloj." : r && r.error === "foto" ? "La foto no se pudo subir. Sacala de nuevo." : "No se pudo guardar. Probá de nuevo.");
+      E(r && r.error === "clave" ? "La clave no es correcta. Si se la olvidó, que le pida a Daniel que se la blanquee." : r && r.error === "limite" ? "Demasiados intentos. Esperá unos minutos." : r && r.error === "movil" ? "Ese número de móvil no es de Taxi 380mil. Revisalo." : r && r.error === "firmado" ? "Este cupón ya estaba firmado." : r && r.error === "recibo_usado" ? "Ese número de recibo ya se usó en otro cupón de este móvil. Revisá el ticket." : r && r.error === "recibo" ? "Poné el número de recibo del ticket del reloj." : r && r.error === "foto" ? "La foto no se pudo subir. Sacala de nuevo." : "No se pudo guardar. Probá de nuevo.");
       $("firmar").disabled = false; if(r && r.error === "firmado") cargar(); return;
     }
     E(""); cargar(); scrollTo(0, 0);
