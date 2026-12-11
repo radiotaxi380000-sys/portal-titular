@@ -92,7 +92,7 @@ const fh = s => s ? new Date(s).toLocaleString("es-AR", { day: "2-digit", month:
 const hoyS = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const base = location.origin + location.pathname.replace(/panel\/(index\.html)?$/, "");
 const esSP = c => { const v = D && D.viajes.find(x => x.codigo === c); return !!(v && (v.tipo === "sp" || v.tipo === "cc")); };
-const vLink = c => base + (esSP(c) ? "sp/" : "v/") + "?c=" + encodeURIComponent(c), aLink = t => base + "pedir/?a=" + encodeURIComponent(t);
+const vLink = c => base + (esSP(c) ? "sp/" : "v/") + "?c=" + encodeURIComponent(c), aLink = (t, tp) => base + (tp === "cc" || tp === "sp" ? "empresa/" : "pedir/") + "?a=" + encodeURIComponent(t);
 const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const EST = { pendiente: "Pendiente", firmado: "Firmado", anulado: "Anulado" };
 let token = st.get("nov_token"), D = null, filtro = "hoy";
@@ -174,9 +174,9 @@ function pintar(){
       <div class="t2">${esc(v.paciente)} · ${ff(v.fecha)} ${esc(v.hora || "")}${v.agencia ? " · " + esc(v.agencia) : ""}<br>${esc(v.origen)} → ${esc(v.destino)}</div>
       <div class="pay"><input inputmode="numeric" placeholder="Importe del ticket" id="imp_${v.codigo}" value="${(v.tipo === "sp" || v.tipo === "cc") && v.importe ? v.importe : ""}">${v.con_foto ? `<a href="${vLink(v.codigo)}" target="_blank" rel="noopener" style="align-self:center;font-weight:700;font-size:13px">Ver ticket</a>` : ""}<button data-c="${v.codigo}" data-a="pagar">Pagar</button></div></div>`).join("") : '<div class="card"><p class="muted">No hay vouchers firmados pendientes de pago.</p></div>') +
     (Pg.length ? '<div class="card"><div class="sec">Últimos pagados</div>' + Pg.map(v => `<div class="dato"><span>Móvil ${esc(v.movil)} · ${esc(v.paciente)} · ${fh(v.pagado_en)} · ${esc(v.pagado_por || "")}</span><b>${pesos(v.importe)}</b></div>`).join("") + "</div>" : "");
-  $("lAge").innerHTML = (D.agencias || []).map(a => `<div class="it"><div class="t1"><b>${esc(a.nombre)}</b><span class="est ${a.activa ? "e-firmado" : "e-anulado"}">${a.activa ? "Activa" : "De baja"}</span></div>
-    <div class="t2" style="word-break:break-all">${esc(aLink(a.token))}</div>
-    <div class="acts"><button data-l="${esc(aLink(a.token))}" data-a="copiarAg">Copiar link</button><a href="${esc(aLink(a.token))}" target="_blank" rel="noopener">Abrir</a><button data-id="${a.id}" data-a="bajaAg">${a.activa ? "Dar de baja" : "Reactivar"}</button></div></div>`).join("");
+  $("lAge").innerHTML = (D.agencias || []).map(a => `<div class="it"><div class="t1"><b>${esc(a.nombre)}</b> <small class="muted">${a.tipo === "sp" ? "Salud Pública" : a.tipo === "cc" ? "Cuenta corriente" : "Agencia"}</small><span class="est ${a.activa ? "e-firmado" : "e-anulado"}">${a.activa ? "Activa" : "De baja"}</span></div>
+    <div class="t2" style="word-break:break-all">${esc(aLink(a.token, a.tipo))}</div>
+    <div class="acts"><button data-l="${esc(aLink(a.token, a.tipo))}" data-a="copiarAg">Copiar link</button><a href="${esc(aLink(a.token, a.tipo))}" target="_blank" rel="noopener">Abrir</a><button data-id="${a.id}" data-a="bajaAg">${a.activa ? "Dar de baja" : "Reactivar"}</button></div></div>`).join("");
   const sel = $("n_aut"), prev = sel.value;
   sel.innerHTML = '<option value="">— Elegí la autorización —</option>' + (D.auts || []).map(a => `<option value="${esc(a.id)}" ${a.usados >= 2 ? "disabled" : ""}>${fh(a.recibido)} · ${esc(String(a.asunto || a.texto || "").slice(0, 60))}${a.usados ? " (ya usada " + a.usados + ")" : ""}</option>`).join("");
   sel.value = prev;

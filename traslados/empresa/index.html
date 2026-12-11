@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedir viaje · Taxi 380mil</title>
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../icono-192.png">
+<link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="m"><img src="../../icono-192.png" alt=""><b>Taxi 380mil · Rosario</b></div>
+    <h1 id="hT">Pedido de viaje</h1>
+    <p id="hAg">Cargá el viaje y queda directo en nuestra central.</p>
+  </div>
+
+  <div id="vErr" class="card first hidden"><p class="muted">Este link no es válido o fue dado de baja. Comunicate con Taxi 380mil al WhatsApp 341 313-8944.</p></div>
+
+  <div id="vForm" class="hidden">
+    <div class="card first">
+      <div class="sec">Pasajero</div>
+      <label>Nombre y apellido<input id="paciente" maxlength="80" autocomplete="off"></label>
+      <label>Teléfono del pasajero (opcional)<input id="tel" inputmode="tel" maxlength="30" placeholder="341 ..."></label>
+    </div>
+    <div class="card">
+      <div class="sec">Viaje</div>
+      <label id="lbCentro" class="hidden">Centro de salud / hospital<input id="centro" maxlength="80"></label>
+      <label>Buscar en (dirección)<input id="origen" maxlength="150"></label>
+      <label>Llevar a (dirección)<input id="destino" maxlength="150"></label>
+      <div class="row2">
+        <label>Fecha<input id="fecha" type="date"></label>
+        <label>Hora (vacío = lo antes posible)<input id="hora" type="time"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="iv"> Con vuelta</label>
+      <label>Autoriza (tu nombre)<input id="autoriza" maxlength="80" autocomplete="name"></label>
+      <label>Observaciones (opcional)<textarea id="obs" maxlength="300" placeholder="Silla de ruedas, acompañante, piso, etc."></textarea></label>
+      <button class="btn" id="enviar">Pedir el viaje</button>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="card" id="lista"></div>
+  </div>
+
+  <div id="vOk" class="hidden">
+    <div class="card first">
+      <div class="sec">Listo</div>
+      <h2 style="font-size:22px">Pedido recibido</h2>
+      <p class="muted" style="margin-top:6px" id="oTxt"></p>
+      <button class="btn" id="oOtro" type="button">Pedir otro viaje</button>
+    </div>
+  </div>
+  <footer>Taxi 380mil · Pueyrredón 382, Rosario · 4380000 · desde 1980</footer>
+</div>
+<script>
+const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const rpc = (f, b) => fetch(SB + f, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ff = d => d ? d.split("-").reverse().join("/") : "";
+const TOK = new URLSearchParams(location.search).get("a") || "";
+const cLink = c => location.origin + "/traslados/sp/?c=" + encodeURIComponent(c);
+const EST = { pendiente: "Pedido", firmado: "Realizado", anulado: "Anulado" };
+const st = { get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} } };
+let A = null;
+function lista(vs){
+  if(!vs || !vs.length){ $("lista").classList.add("hidden"); return; }
+  $("lista").classList.remove("hidden");
+  $("lista").innerHTML = '<div class="sec">Tus últimos viajes</div>' + vs.slice(0, 40).map(v =>
+    `<div class="it"><div class="t1"><b>${esc(v.paciente)}</b><span class="est e-${v.estado}">${EST[v.estado] || v.estado}${v.movil ? " · móvil " + esc(v.movil) : ""}</span></div>
+     <div class="t2">${ff(v.fecha)} ${esc(v.hora || "")} · ${esc(v.tramo || "")} · ${esc(v.origen)} → ${esc(v.destino)}</div>
+     ${v.estado === "firmado" ? `<div class="acts"><a href="${cLink(v.codigo)}" target="_blank" rel="noopener">Ver cupón ${esc(v.codigo)}</a></div>` : ""}</div>`).join("");
+}
+function cargar(){
+  rpc("traslado_agencia", { p_token: TOK }).then(r => {
+    if(!r || !r.ok || !(r.tipo === "cc" || r.tipo === "sp")){ $("vErr").classList.remove("hidden"); return; }
+    A = r; document.title = "Pedir viaje · " + r.nombre + " · Taxi 380mil";
+    $("hT").textContent = r.nombre; $("hAg").textContent = "Pedí el viaje acá y queda directo en nuestra central. El cupón se arma solo.";
+    if(r.tipo === "sp"){ $("lbCentro").classList.remove("hidden"); $("centro").value = r.centro || ""; }
+    $("autoriza").value = st.get("emp_aut_" + TOK) || "";
+    $("vForm").classList.remove("hidden"); lista(r.viajes);
+  }).catch(() => { $("vErr").classList.remove("hidden"); });
+}
+if(!TOK) $("vErr").classList.remove("hidden"); else cargar();
+const hoy = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+$("fecha").value = hoy();
+$("enviar").onclick = async () => {
+  const p = { paciente: $("paciente").value, tel: $("tel").value, centro: $("centro").value, origen: $("origen").value, destino: $("destino").value,
+    fecha: $("fecha").value, hora: $("hora").value, ida_vuelta: $("iv").checked, autoriza: $("autoriza").value, obs: $("obs").value };
+  if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim() || !p.fecha){ $("err").textContent = "Completá pasajero, dirección de búsqueda, destino y fecha."; return; }
+  if(!p.autoriza.trim()){ $("err").textContent = "Poné tu nombre en Autoriza."; return; }
+  $("enviar").disabled = true; $("err").textContent = "";
+  try{
+    const r = await rpc("empresa_pedir", { p_token: TOK, p });
+    if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Demasiados pedidos seguidos. Probá en un rato o llamanos al 4380000." : r && r.error === "fecha" ? "Revisá la fecha." : "No se pudo enviar. Revisá los datos o llamanos al 4380000."; $("enviar").disabled = false; return; }
+    st.set("emp_aut_" + TOK, p.autoriza.trim());
+    $("oTxt").textContent = "El viaje de " + p.paciente.trim() + " ya está en nuestra central" + (p.hora ? " para el " + ff(p.fecha) + " a las " + p.hora : "") + (p.ida_vuelta ? ", con vuelta" : "") + ". Si necesitás cambiar algo, llamanos al 4380000.";
+    $("vForm").classList.add("hidden"); $("vOk").classList.remove("hidden"); scrollTo(0, 0);
+    ["paciente", "tel", "origen", "destino", "hora", "obs"].forEach(k => $(k).value = ""); $("iv").checked = false; $("enviar").disabled = false;
+  }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo o llamanos al 4380000."; $("enviar").disabled = false; }
+};
+$("oOtro").onclick = () => { $("vOk").classList.add("hidden"); cargar(); };
+</script>
+</body>
+</html>
