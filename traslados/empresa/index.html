@@ -67,6 +67,7 @@ const st = { get: k => { try{ return localStorage.getItem(k); }catch(e){ return 
 let A = null, hecho = null;
 
 /* ---- cupón (mismo diseño que ve el chofer) ---- */
+const LOGO = new Image(); LOGO.src = "../../icono-512.png";
 const AZ = "#0b3d91", RO = "#c8102e", TX = "#0b2a66", F = "'Segoe UI', Roboto, Arial, sans-serif";
 function t(c, s, x, y, size, o){ if(s == null || s === "") return; s = String(s); o = o || {}; let f = size;
   const set = () => c.font = (o.w || "600") + " " + (o.it ? "italic " : "") + f + "px " + (o.ff || F); set();
@@ -80,8 +81,9 @@ function dibujar(){
   c.fillStyle = AZ; c.beginPath(); c.roundRect ? c.roundRect(20, 20, 1560, 150, [26, 26, 0, 0]) : c.rect(20, 20, 1560, 150); c.fill();
   c.fillStyle = RO; c.fillRect(20, 170, 1560, 8);
   c.strokeStyle = AZ; c.lineWidth = 4; caja(c, 20, 20, 1560, 720, 26);
-  t(c, "Radio Taxi 380mil", 60, 90, 52, { col: "#fff", w: "800", it: true, ff: "Georgia, 'Times New Roman', serif" });
-  t(c, "4380000 · Pueyrredón 382 · Rosario · desde 1980", 62, 140, 24, { col: "#dbe6ff", w: "600" });
+  if(LOGO.complete && LOGO.naturalWidth){ c.save(); c.fillStyle = "#fff"; c.beginPath(); c.arc(105, 95, 64, 0, 7); c.fill(); c.beginPath(); c.arc(105, 95, 62, 0, 7); c.clip(); c.drawImage(LOGO, 41, 31, 128, 128); c.restore(); }
+  t(c, "Radio Taxi 380mil", 192, 90, 52, { col: "#fff", w: "800", it: true, ff: "Georgia, 'Times New Roman', serif" });
+  t(c, "4380000 · Pueyrredón 382 · Rosario · desde 1980", 194, 140, 24, { col: "#dbe6ff", w: "600" });
   t(c, "CUPÓN DE CUENTA CORRIENTE", 1550, 76, 30, { col: "#fff", w: "800", al: "right" });
   t(c, hecho ? "Nº " + hecho.codigo : "Nº — se asigna al pedir", 1550, 116, 26, { col: "#fff", w: "700", al: "right" });
   const fe = $("otra").checked ? $("fecha").value : hoy(), ho = $("otra").checked ? $("hora").value : "";
@@ -105,6 +107,7 @@ function dibujar(){
   return cv;
 }
 let tD = 0; const pintar = () => { clearTimeout(tD); tD = setTimeout(() => { $("vimg").src = dibujar().toDataURL("image/jpeg", .88); }, 60); };
+LOGO.onload = pintar;
 
 function lista(vs){
   if(!vs || !vs.length){ $("lista").innerHTML = '<p class="muted">Todavía no hay viajes pedidos.</p>'; return; }

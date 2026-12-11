@@ -130,6 +130,7 @@ function dibujar(p){
   return cv;
 }
 /* ---- cupón común de 380mil para las demás cuentas corrientes ---- */
+const LOGO = new Image(); LOGO.src = "../../icono-512.png";
 const AZ = "#0b3d91", RO = "#c8102e";
 function dibujarCC(p){
   p = p || {};
@@ -138,8 +139,9 @@ function dibujarCC(p){
   c.fillStyle = AZ; c.beginPath(); c.roundRect ? c.roundRect(20, 20, 1560, 150, [26, 26, 0, 0]) : c.rect(20, 20, 1560, 150); c.fill();
   c.fillStyle = RO; c.fillRect(20, 170, 1560, 8);
   c.strokeStyle = AZ; c.lineWidth = 4; caja(c, 20, 20, 1560, 720, 26);
-  t(c, "Radio Taxi 380mil", 60, 90, 52, { col: "#fff", w: "800", it: true, ff: "Georgia, 'Times New Roman', serif" });
-  t(c, "4380000 · Pueyrredón 382 · Rosario · desde 1980", 62, 140, 24, { col: "#dbe6ff", w: "600" });
+  if(LOGO.complete && LOGO.naturalWidth){ c.save(); c.fillStyle = "#fff"; c.beginPath(); c.arc(105, 95, 64, 0, 7); c.fill(); c.beginPath(); c.arc(105, 95, 62, 0, 7); c.clip(); c.drawImage(LOGO, 41, 31, 128, 128); c.restore(); }
+  t(c, "Radio Taxi 380mil", 192, 90, 52, { col: "#fff", w: "800", it: true, ff: "Georgia, 'Times New Roman', serif" });
+  t(c, "4380000 · Pueyrredón 382 · Rosario · desde 1980", 194, 140, 24, { col: "#dbe6ff", w: "600" });
   t(c, "CUPÓN DE CUENTA CORRIENTE", 1550, 76, 30, { col: "#fff", w: "800", al: "right" });
   t(c, "Nº " + d.codigo, 1550, 116, 26, { col: "#fff", w: "700", al: "right" });
   const [y, m, dd] = (d.fecha || "").split("-");
@@ -169,6 +171,7 @@ function dibujarCC(p){
 }
 const dibujarX = p => d && d.tipo === "cc" ? dibujarCC(p) : dibujar(p);
 function pintarCupon(p){ $("vimg").src = dibujarX(p).toDataURL("image/jpeg", .9); }
+LOGO.onload = () => { if(d && d.tipo === "cc" && d.estado !== "pendiente") pintarCupon(); else if(d && d.tipo === "cc") previa(); };
 
 async function pintar(){
   $("vCarga").classList.add("hidden"); $("vOk").classList.remove("hidden");
