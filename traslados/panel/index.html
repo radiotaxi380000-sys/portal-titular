@@ -48,7 +48,7 @@
       <div class="card">
         <div class="sec">Datos del traslado</div>
         <label>Tipo<select id="n_tipo"><option value="ag">Voucher de agencia (ART, Supernova…)</option><option value="sp">Cupón Salud Pública (centros de salud)</option></select></label>
-        <div id="spBox" class="hidden"><div class="row2"><label>Centro de Salud<input id="n_centro" maxlength="80"></label><label>Autorizado por<input id="n_autoriza" maxlength="80" placeholder="Dr./Dra. …"></label></div>
+        <div id="spBox" class="hidden"><label>Autorización recibida por mail (obligatoria)<select id="n_aut"><option value="">— Elegí la autorización —</option></select></label><p class="muted" id="autTx" style="font-size:13px;margin:4px 0 8px"></p><div class="row2"><label>Centro de Salud<input id="n_centro" maxlength="80"></label><label>Autorizado por<input id="n_autoriza" maxlength="80" placeholder="Dr./Dra. …"></label></div>
         <label>Tramo<select id="n_tramo"><option>IDA</option><option>VUELTA</option><option>INC</option><option>GUARDIA</option></select></label></div>
         <div id="agBox"><label>Agencia / empresa<input id="n_agencia" list="dlAg" maxlength="60" placeholder="Supernova, LVC…"></label><datalist id="dlAg"></datalist>
         </div>
@@ -130,12 +130,29 @@ document.querySelector(".tabs").onclick = e => { const b = e.target.closest("but
 $("fil").onclick = e => { const b = e.target.closest("button"); if(!b) return; filtro = b.dataset.f; document.querySelectorAll("#fil button").forEach(x => x.classList.toggle("on", x === b)); pintar(); };
 $("busca").oninput = () => pintar();
 
+/* ubicación del celu al firmar vs. destino (Salud Pública) */
+const GEO = {}, GEOP = new Set();
+function geoTxt(v){
+  if(v.geo_lat == null) return `<br><span style="color:#b3261e;font-weight:700">⚠ Firmado sin ubicación (${esc(v.geo_estado || "sin dato")}): revisar</span>`;
+  const map = `<a href="https://maps.google.com/?q=${v.geo_lat},${v.geo_lng}" target="_blank" rel="noopener">ver en el mapa</a>`;
+  const g = GEO[v.codigo];
+  if(g == null){ chequearGeo(v); return `<br><span id="geo_${v.codigo}">📍 Ubicación al firmar: ${map}</span>`; }
+  if(g.nf) return `<br>📍 Ubicación al firmar: ${map}`;
+  return `<br><span style="font-weight:700;color:${g.ok ? "#17834b" : "#b3261e"}">${g.ok ? "📍 Firmó cerca del destino" : "⚠ Firmó a " + g.km + " km del destino: revisar"}</span> · ${map}`;
+}
+async function chequearGeo(v){
+  if(GEOP.has(v.codigo)) return; GEOP.add(v.codigo);
+  try{ const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&q=" + encodeURIComponent(v.destino + ", Rosario, Santa Fe")).then(x => x.json());
+    if(!r || !r[0]){ GEO[v.codigo] = { nf: 1 }; return; } const la = +r[0].lat, lo = +r[0].lon, R = 6371, dLa = (la - v.geo_lat) * Math.PI / 180, dLo = (lo - v.geo_lng) * Math.PI / 180;
+    const a = Math.sin(dLa / 2) ** 2 + Math.cos(v.geo_lat * Math.PI / 180) * Math.cos(la * Math.PI / 180) * Math.sin(dLo / 2) ** 2, km = 2 * R * Math.asin(Math.sqrt(a));
+    GEO[v.codigo] = { ok: km <= 1.5, km: km.toFixed(1) }; pintar(); }catch(e){}
+}
 function item(v){
   const acts = [`<button data-c="${v.codigo}" data-a="copiar">Copiar link</button>`, (v.tipo === "sp" ? `<a href="${waCh(v)}" target="_blank" rel="noopener">WhatsApp chofer</a>` : `<a href="${waPac(v)}" target="_blank" rel="noopener">WhatsApp paciente</a>`), `<a href="${vLink(v.codigo)}" target="_blank" rel="noopener">Ver</a>`];
   if(v.estado === "pendiente") acts.push(`<button data-c="${v.codigo}" data-a="anular">Anular</button>`);
   if(v.estado !== "pendiente" && !v.pagado) acts.push(`<button data-c="${v.codigo}" data-a="reabrir">Volver a pendiente</button>`);
   return `<div class="it"><div class="t1"><b>${esc(v.paciente)}</b><span class="est e-${v.estado}">${EST[v.estado]}${v.movil ? " · móvil " + esc(v.movil) : ""}${v.pagado ? " · pagado" : ""}</span></div>
-    <div class="t2">${ff(v.fecha)} ${esc(v.hora || "")}${v.ida_vuelta ? " · con vuelta" : ""} · <span class="cod">${v.codigo}</span>${v.agencia ? " · " + esc(v.agencia) : ""}${v.art ? " · " + esc(v.art) : ""}<br>${esc(v.origen)} → ${esc(v.destino)}${v.firmado_at ? "<br>Firmó " + esc(v.firma_nombre || "") + " · " + fh(v.firmado_at) : ""}</div>
+    <div class="t2">${ff(v.fecha)} ${esc(v.hora || "")}${v.ida_vuelta ? " · con vuelta" : ""} · <span class="cod">${v.codigo}</span>${v.agencia ? " · " + esc(v.agencia) : ""}${v.art ? " · " + esc(v.art) : ""}<br>${esc(v.origen)} → ${esc(v.destino)}${v.firmado_at ? "<br>Firmó " + esc(v.firma_nombre || "") + " · " + fh(v.firmado_at) : ""}${v.tipo === "sp" && v.estado === "firmado" ? geoTxt(v) : ""}</div>
     <div class="acts">${acts.join("")}</div></div>`;
 }
 function pintar(){
@@ -159,6 +176,9 @@ function pintar(){
   $("lAge").innerHTML = (D.agencias || []).map(a => `<div class="it"><div class="t1"><b>${esc(a.nombre)}</b><span class="est ${a.activa ? "e-firmado" : "e-anulado"}">${a.activa ? "Activa" : "De baja"}</span></div>
     <div class="t2" style="word-break:break-all">${esc(aLink(a.token))}</div>
     <div class="acts"><button data-l="${esc(aLink(a.token))}" data-a="copiarAg">Copiar link</button><a href="${esc(aLink(a.token))}" target="_blank" rel="noopener">Abrir</a><button data-id="${a.id}" data-a="bajaAg">${a.activa ? "Dar de baja" : "Reactivar"}</button></div></div>`).join("");
+  const sel = $("n_aut"), prev = sel.value;
+  sel.innerHTML = '<option value="">— Elegí la autorización —</option>' + (D.auts || []).map(a => `<option value="${esc(a.id)}" ${a.usados >= 2 ? "disabled" : ""}>${fh(a.recibido)} · ${esc(String(a.asunto || a.texto || "").slice(0, 60))}${a.usados ? " (ya usada " + a.usados + ")" : ""}</option>`).join("");
+  sel.value = prev;
   $("dlAg").innerHTML = (D.agencias || []).map(a => `<option value="${esc(a.nombre)}">`).join("");
 }
 document.addEventListener("click", async e => {
@@ -200,15 +220,22 @@ $("leer").onclick = () => { const o = leerOrden($("pega").value); let n = 0;
 $("n_fecha").value = hoyS();
 const tipoNue = () => { const sp = $("n_tipo").value === "sp"; $("spBox").classList.toggle("hidden", !sp); $("agBox").classList.toggle("hidden", sp); $("agBox2").classList.toggle("hidden", sp); $("guardar").textContent = sp ? "Generar cupón" : "Generar voucher"; };
 $("n_tipo").onchange = tipoNue;
+$("n_aut").onchange = () => { const a = (D.auts || []).find(x => x.id === $("n_aut").value); $("autTx").textContent = a ? a.texto : ""; if(!a) return;
+  const m = String(a.texto || "").match(/para\s+(.+?)\s+desde\s+(.+?)\s+(?:a|hasta|hacia)\s+(.+?)(?:[.!]|$)/i);
+  if(m){ if(!$("n_paciente").value) $("n_paciente").value = m[1].trim(); if(!$("n_origen").value) $("n_origen").value = m[2].trim(); if(!$("n_destino").value) $("n_destino").value = m[3].trim(); }
+  else if(!$("n_paciente").value){ const s2 = String(a.asunto || "").replace(/^autorizaci[oó]n\s*/i, "").trim(); if(s2) $("n_paciente").value = s2; }
+  if(/retorno|vuelta|regreso/i.test(a.texto || "")) $("n_tramo").value = "VUELTA"; else if(/guardia/i.test(a.texto || "")) $("n_tramo").value = "GUARDIA"; };
 $("guardar").onclick = async () => {
   const p = {}; ["agencia", "paciente", "dni", "tel", "art", "siniestro", "origen", "destino", "fecha", "hora", "obs"].forEach(k => p[k] = $("n_" + k).value); p.ida_vuelta = $("n_iv").checked;
   if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim() || !p.fecha){ $("nErr").textContent = "Completá paciente, origen, destino y fecha."; return; }
   $("guardar").disabled = true;
   let r;
-  if($("n_tipo").value === "sp"){ p.centro = $("n_centro").value; p.autoriza = $("n_autoriza").value; p.tramo = $("n_tramo").value; r = await accion("sp_crear", null, p); }
+  if($("n_tipo").value === "sp" && !$("n_aut").value){ $("nErr").textContent = "Elegí la autorización que llegó por mail."; $("guardar").disabled = false; return; }
+  if($("n_tipo").value === "sp"){ p.aut_mail = $("n_aut").value; p.centro = $("n_centro").value; p.autoriza = $("n_autoriza").value; p.tramo = $("n_tramo").value; r = await accion("sp_crear", null, p); }
   else r = await accion("crear", null, p);
   $("guardar").disabled = false;
-  if(!r || !r.ok){ $("nErr").textContent = "No se pudo guardar."; return; }
+  if(!r || !r.ok){ $("nErr").textContent = r && r.error === "aut_usada" ? "Esa autorización ya se usó para dos cupones." : r && r.error === "autorizacion" ? "Elegí una autorización válida." : "No se pudo guardar."; return; }
+  $("n_aut").value = ""; $("autTx").textContent = "";
   ["paciente", "dni", "tel", "art", "siniestro", "origen", "destino", "hora", "obs"].forEach(k => $("n_" + k).value = ""); $("n_iv").checked = false; $("pega").value = "";
   $("nErr").textContent = "";
   const v = D.viajes.find(x => x.codigo === r.codigo) || Object.assign({ codigo: r.codigo }, p);
