@@ -514,8 +514,8 @@ $("kBtn").addEventListener("click", async () => { const n = $("kNueva").value; t
 /* ---------- Autorizados (Centros de Salud) ---------- */
 const sinTilde = t => String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const horaCorta = t => { const d = new Date(t); return pad2(d.getHours())+":"+pad2(d.getMinutes()); };
-function cuponesDe(t){ const ls = [...String(t||"").matchAll(/traslados\/sp\/\?c=(V-[A-Z0-9]+)/g)].map(m => m[1]); if(!ls.length) return "";
-  return `<div class="acc" style="margin-top:6px">${ls.map((c, i) => `<a class="b" style="border:2px solid #0b3d91;color:#0b3d91;font-weight:700" target="_blank" rel="noopener" href="../traslados/sp/?c=${c}">🎫 Cupón ${ls.length > 1 ? (i ? "VUELTA " : "IDA ") : ""}${c}</a>`).join("")}${ls.map((c, i) => `<a class="b wa" target="_blank" rel="noopener" href="https://web.whatsapp.com/send?text=${encodeURIComponent("Cupón digital del viaje" + (ls.length > 1 ? (i ? " (VUELTA)" : " (IDA)") : "") + ": https://titular.radiotaxi380mil.com/cupon/?c=" + c + "\nAl terminar el viaje completalo y que el pasajero firme ahí.")}">📲 WhatsApp al chofer${ls.length > 1 ? (i ? " (VUELTA)" : " (IDA)") : ""}</a>`).join("")}</div>
+function cuponesDe(t, mv){ const ls = [...String(t||"").matchAll(/traslados\/sp\/\?c=(V-[A-Z0-9]+)/g)].map(m => m[1]); if(!ls.length) return "";
+  return `<div class="acc" style="margin-top:6px">${ls.map((c, i) => `<a class="b" style="border:2px solid #0b3d91;color:#0b3d91;font-weight:700" target="_blank" rel="noopener" href="../traslados/sp/?c=${c}">🎫 Cupón ${ls.length > 1 ? (i ? "VUELTA " : "IDA ") : ""}${c}</a>`).join("")}${ls.map((c, i) => `<button class="b wa" data-wach="${c}|${esc(mv || "")}|${ls.length > 1 ? (i ? "VUELTA" : "IDA") : ""}">📲 WhatsApp al chofer${ls.length > 1 ? (i ? " (VUELTA)" : " (IDA)") : ""}</button>`).join("")}</div>
   <div class="m">📻 Al chofer, por radio: que entre en su celu a <b>titular.radiotaxi380mil.com/cupon</b> y ponga su número de móvil (aparece si marcaron "Viaje hecho" con su móvil) o el número ${ls.map(c => `<b>${c}</b>`).join(" / ")}</div>`; }
 function tarjetaAut(a){
   const pend = a.estado==="pendiente", hecho = a.estado==="hecho";
@@ -526,7 +526,7 @@ function tarjetaAut(a){
     <div class="obj">${esc(a.asunto||"(sin asunto)")}</div>
     ${a.desde?`<div style="font-weight:600;margin-top:4px">De ${esc(a.desde)} a ${esc(a.hasta||"?")}</div>`:""}
     ${a.texto && a.texto!==a.asunto?`<div class="d">${esc(a.texto)}</div>`:""}
-    ${cuponesDe(a.texto)}
+    ${cuponesDe(a.texto, a.movil)}
     <div class="m">Recibido ${fecha(a.recibido)}${a.hilo?` · <a href="https://mail.google.com/mail/u/0/#all/${encodeURIComponent(a.hilo)}" target="_blank" rel="noopener">ver el mail</a>`:""}</div>`;
   if(a.visto_por) h += `<div class="m">👁 Lo vio ${esc(a.visto_por)} · ${fecha(a.visto_en)}</div>`;
   if(art){
@@ -649,6 +649,24 @@ function arrancar(intento){ if(!(clave && yo)) return; $("lNom").value = yo; $("
   .catch(() => setTimeout(() => arrancar((intento||0)+1), 10000)); }
 arrancar(0);
 setInterval(() => { const f = document.activeElement; if(f && f.closest && f.closest("#lista,#vCargar,#vAyuda,#mVi,#aLista,#aForm,#vLibro") && /INPUT|SELECT/.test(f.tagName)) return; if(clave && !$("vPanel").classList.contains("hidden")) cargar(); }, 10000);
+
+/* ---------- WhatsApp al chofer (cupón digital) ---------- */
+const tel549 = t => { let d = String(t || "").replace(/\D/g, ""); if(d.startsWith("549")) return d; if(d.startsWith("54")) d = d.slice(2); if(d.startsWith("0")) d = d.slice(1); d = d.replace(/^(\d{2,4})15(\d{6,8})$/, "$1$2"); return d.length === 10 ? "549" + d : ""; };
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-wach]"); if(!b) return; ev.preventDefault();
+  const [cod, mv0, tramo] = b.dataset.wach.split("|");
+  const mv = (prompt("¿Número de móvil del chofer?", mv0 || "") || "").replace(/\D/g, ""); if(!mv) return;
+  let info = {}; try{ info = await rpc("movil_tel", { p_clave: clave, p_movil: mv }); }catch(e){ alert("Sin conexión. Probá de nuevo."); return; }
+  if(info.error === "movil"){ alert("El móvil " + mv + " no figura en la empresa."); return; }
+  if(info.error){ alert("No se pudo buscar el teléfono."); return; }
+  const sug = info.tel ? String(info.tel).replace(/\D/g, "") : "";
+  const quien = info.tel ? (info.fuente === "chofer" ? "chofer " : "titular ") + (info.nombre || "") : "";
+  const t = prompt(info.tel ? "Teléfono del móvil " + mv + " (" + quien.trim() + ").\nSi el que maneja es otro, cambialo por el del chofer:" : "No tenemos el teléfono del móvil " + mv + ".\nPedíselo al chofer y escribilo acá (ej.: 3411234567):", sug);
+  if(t === null) return; const w = tel549(t); if(!w){ alert("Ese teléfono no parece válido. Escribilo con característica, ej.: 3411234567."); return; }
+  if(String(t).replace(/\D/g, "") !== sug){ try{ await rpc("movil_tel_guardar", { p_clave: clave, p_movil: mv, p_tel: t, p_nombre: "", p_quien: yo || "" }); }catch(e){} }
+  const msg = "Hola! Cupón digital del viaje" + (tramo ? " (" + tramo + ")" : "") + ": https://titular.radiotaxi380mil.com/cupon/?c=" + cod + "\nAl terminar el viaje completalo y que el pasajero firme ahí. Gracias!";
+  window.open("https://web.whatsapp.com/send?phone=" + w + "&text=" + encodeURIComponent(msg), "_blank", "noopener");
+});
 </script>
 </body>
 </html>
