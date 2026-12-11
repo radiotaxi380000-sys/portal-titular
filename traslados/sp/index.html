@@ -44,8 +44,8 @@
       </div>
       <label class="foto" id="fotoBtn">📷 Sacarle foto al ticket<input type="file" accept="image/*" capture="environment" id="foto"></label>
       <img id="prevFoto" class="hidden" alt="">
-      <div class="paso" style="margin-top:14px">3 · Paciente (al llegar)</div>
-      <p class="muted" style="margin:0 0 6px">Que el paciente firme con el dedo y ponga su aclaración y DNI.</p>
+      <div class="paso" style="margin-top:14px">3 · Pasajero (al llegar)</div>
+      <p class="muted" style="margin:0 0 6px">Que el pasajero firme con el dedo y ponga su aclaración y DNI.</p>
       <canvas class="firma" id="cv"></canvas>
       <button class="btn sec2" id="borrar" type="button" style="min-height:42px;margin-top:8px">Borrar firma</button>
       <div class="grid2">
@@ -129,11 +129,51 @@ function dibujar(p){
   if(!p.prev && d.estado === "firmado") t(c, "Firmado digitalmente el " + new Date(d.firmado_at).toLocaleString("es-AR", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" }) + " · " + d.codigo, 1560, 750, 16, { col: "#6b7587", w: "500", al: "right" });
   return cv;
 }
-function pintarCupon(p){ $("vimg").src = dibujar(p).toDataURL("image/jpeg", .9); }
+/* ---- cupón común de 380mil para las demás cuentas corrientes ---- */
+const AZ = "#0b3d91", RO = "#c8102e";
+function dibujarCC(p){
+  p = p || {};
+  const cv = document.createElement("canvas"); cv.width = 1600; cv.height = 760; const c = cv.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, 1600, 760);
+  c.fillStyle = AZ; c.beginPath(); c.roundRect ? c.roundRect(20, 20, 1560, 150, [26, 26, 0, 0]) : c.rect(20, 20, 1560, 150); c.fill();
+  c.fillStyle = RO; c.fillRect(20, 170, 1560, 8);
+  c.strokeStyle = AZ; c.lineWidth = 4; caja(c, 20, 20, 1560, 720, 26);
+  t(c, "Radio Taxi 380mil", 60, 90, 52, { col: "#fff", w: "800", it: true, ff: "Georgia, 'Times New Roman', serif" });
+  t(c, "4380000 · Pueyrredón 382 · Rosario · desde 1980", 62, 140, 24, { col: "#dbe6ff", w: "600" });
+  t(c, "CUPÓN DE CUENTA CORRIENTE", 1550, 76, 30, { col: "#fff", w: "800", al: "right" });
+  t(c, "Nº " + d.codigo, 1550, 116, 26, { col: "#fff", w: "700", al: "right" });
+  const [y, m, dd] = (d.fecha || "").split("-");
+  t(c, (dd ? dd + "/" + m + "/" + y : "") + (d.hora ? "  " + d.hora + " hs" : ""), 1550, 152, 26, { col: "#fff", w: "600", al: "right" });
+  t(c, "EMPRESA", 60, 232, 22, { col: AZ, w: "800" }); t(c, d.empresa, 60, 280, 46, { w: "800", max: 980 });
+  const filas = [["Pasajero", d.paciente, 350], ["Origen", d.origen, 420], ["Destino", d.destino, 490], ["Autorizado por", d.autoriza, 560]];
+  filas.forEach(([lab, val, yy]) => { t(c, lab, 60, yy, 28, { col: AZ, w: "700" }); const x0 = 60 + c.measureText(lab).width + 12;
+    c.save(); c.strokeStyle = AZ; c.lineWidth = 2; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(x0, yy + 6); c.lineTo(1060, yy + 6); c.stroke(); c.restore();
+    t(c, val, x0 + 8, yy - 4, 32, { max: 1060 - x0 - 16 }); });
+  ["IDA", "VUELTA"].forEach((k, i) => { const x = 1100 + i * 170; t(c, k, x, 232, 24, { col: AZ, w: "800" }); if(String(d.tramo || "").toUpperCase() === k){ c.save(); c.strokeStyle = RO; c.lineWidth = 4; c.beginPath(); c.ellipse(x + c.measureText(k).width / 2, 224, c.measureText(k).width / 2 + 16, 26, 0, 0, 7); c.stroke(); c.restore(); } });
+  c.lineWidth = 3; c.strokeStyle = AZ; caja(c, 1090, 270, 470, 300, 14);
+  t(c, "IMPORTE DEL RELOJ", 1110, 310, 20, { col: AZ, w: "800" });
+  const imp = p.importe != null ? p.importe : d.importe; t(c, "$ " + (imp ? Number(imp).toLocaleString("es-AR") : ""), 1110, 380, 52, { max: 430 });
+  const rec = p.recibo != null ? p.recibo : d.recibo; if(rec) t(c, "Recibo reloj Nº " + rec, 1110, 430, 24, { max: 430 });
+  const mo = p.movil != null ? p.movil : d.movil, pa = p.patente != null ? p.patente : d.patente; if(mo) t(c, "Móvil " + mo + (pa ? " · " + pa : ""), 1110, 470, 24, { max: 430 });
+  const ch = p.chofer != null ? p.chofer : d.chofer; if(ch) t(c, "Chofer " + ch, 1110, 510, 24, { max: 430 });
+  t(c, "A COBRAR POR CUENTA Y CARGO DEL MÓVIL", 1110, 552, 16, { col: AZ, w: "700" });
+  t(c, "VÁLIDO ÚNICAMENTE ACOMPAÑADO CON EL TICKET DE RELOJ · DOC. NO VÁLIDO COMO FACTURA", 60, 606, 20, { col: RO, w: "700" });
+  c.lineWidth = 3; c.strokeStyle = AZ; caja(c, 60, 622, 700, 100, 10);
+  t(c, "FIRMA DEL PASAJERO", 410, 712, 18, { col: AZ, w: "700", al: "center" });
+  const fi = p.firma !== undefined ? p.firma : firmaImg;
+  if(fi){ let h = 72, w = fi.width * h / fi.height; if(w > 640){ w = 640; h = fi.height * w / fi.width; } c.drawImage(fi, 410 - w / 2, 694 - h, w, h); }
+  const ac = p.nombre != null ? p.nombre : d.firma_nombre, dn = p.dni != null ? p.dni : d.firma_dni;
+  t(c, "Aclaración: " + (ac || ""), 790, 660, 24, { max: 760 }); t(c, "DNI: " + (dn || ""), 790, 700, 24, { max: 760 });
+  if(!p.prev && d.estado === "firmado") t(c, "Firmado digitalmente el " + new Date(d.firmado_at).toLocaleString("es-AR", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" }) + " · " + d.codigo, 1560, 750, 16, { col: "#6b7587", w: "500", al: "right" });
+  return cv;
+}
+const dibujarX = p => d && d.tipo === "cc" ? dibujarCC(p) : dibujar(p);
+function pintarCupon(p){ $("vimg").src = dibujarX(p).toDataURL("image/jpeg", .9); }
 
 async function pintar(){
   $("vCarga").classList.add("hidden"); $("vOk").classList.remove("hidden");
   firmaImg = await cargarImg(d.firma); pintarCupon();
+  if(d.tipo === "cc"){ document.title = "Cupón " + (d.empresa || "") + " · Taxi 380mil"; $("vimg").alt = "Cupón " + (d.empresa || ""); }
   $("vEst").textContent = "Cupón " + d.codigo + " · " + ({ pendiente: "pendiente de firma", firmado: "firmado", anulado: "anulado" }[d.estado] || "");
   $("fBox").classList.toggle("hidden", d.estado !== "pendiente");
   $("anBox").classList.toggle("hidden", d.estado !== "anulado");
@@ -197,8 +237,8 @@ $("firmar").onclick = async () => {
   if(!imp) return E("Poné el importe del ticket del reloj.");
   if(!rc.replace(/\D/g, "")) return E("Poné el número de recibo del ticket del reloj.");
   if(!fotoData) return E("Falta la foto del ticket del reloj.");
-  if(traz < 40) return E("Falta la firma del paciente.");
-  if(!ac) return E("Falta la aclaración del paciente.");
+  if(traz < 40) return E("Falta la firma del pasajero.");
+  if(!ac) return E("Falta la aclaración del pasajero.");
   $("firmar").disabled = true; E("Enviando…");
   const geo = await new Promise(ok => { if(!navigator.geolocation) return ok({ e: "sin GPS" });
     navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }), er => ok({ e: er && er.code === 1 ? "denegada" : "sin dato" }), { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }); });
@@ -213,12 +253,12 @@ $("firmar").onclick = async () => {
   }catch(e){ E("Sin conexión. Probá de nuevo."); $("firmar").disabled = false; }
 };
 $("bajar").onclick = async () => {
-  const a = dibujar(), tk = await cargarImg(d.foto_ticket);
+  const a = dibujarX(), tk = await cargarImg(d.foto_ticket);
   let out = a;
   if(tk){ const h = Math.round(tk.height * Math.min(1, 700 / tk.width)), w = Math.round(tk.width * Math.min(1, 700 / tk.width));
     out = document.createElement("canvas"); out.width = 1600; out.height = 760 + 30 + h + 30; const c = out.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, out.width, out.height);
     c.drawImage(a, 0, 0); c.drawImage(tk, (1600 - w) / 2, 790, w, h); }
-  const l = document.createElement("a"); l.href = out.toDataURL("image/jpeg", .9); l.download = "Cupón Salud Pública " + (d.paciente || "") + " " + (d.fecha || "") + ".jpg"; l.click();
+  const l = document.createElement("a"); l.href = out.toDataURL("image/jpeg", .9); l.download = (d.tipo === "cc" ? "Cupón " + (d.empresa || "") + " " : "Cupón Salud Pública ") + (d.paciente || "") + " " + (d.fecha || "") + ".jpg"; l.click();
 };
 cargar();
 </script>
