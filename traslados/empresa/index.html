@@ -8,48 +8,49 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../../icono-192.png">
 <link rel="stylesheet" href="../estilo.css">
+<style>
+.vou{margin-top:-34px;position:relative;z-index:2}
+.vou img{display:block;width:100%;border-radius:14px;box-shadow:0 10px 30px rgba(11,61,145,.22);background:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chips label{margin:0;flex:1;min-width:130px;display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--borde);border-radius:12px;padding:11px 10px;font-weight:700;color:var(--texto);background:#fff;cursor:pointer}
+.chips input{width:20px;height:20px;margin:0}
+.chips label.on{border-color:#0b3d91;background:#eef3ff}
+.mas{display:block;margin-top:14px;text-align:center;font-weight:700;color:#0b3d91;background:none;border:0;font-size:15px;cursor:pointer;width:100%}
+.ok{margin-top:12px;background:#e9f8ef;border:1px solid #9fd8b4;color:#14532d;border-radius:12px;padding:12px 14px;font-weight:700;line-height:1.4}
+</style>
 </head>
 <body>
 <div class="wrap">
   <div class="hero">
     <div class="m"><img src="../../icono-192.png" alt=""><b>Taxi 380mil · Rosario</b></div>
     <h1 id="hT">Pedido de viaje</h1>
-    <p id="hAg">Cargá el viaje y queda directo en nuestra central.</p>
+    <p id="hAg">Completá el cupón y pedí el taxi.</p>
   </div>
 
-  <div id="vErr" class="card first hidden"><p class="muted">Este link no es válido o fue dado de baja. Comunicate con Taxi 380mil al WhatsApp 341 313-8944.</p></div>
+  <div id="vErr" class="card first hidden"><p class="muted">Este link no es válido o fue dado de baja. Comunicate con Taxi 380mil al 4380000.</p></div>
 
   <div id="vForm" class="hidden">
-    <div class="card first">
-      <div class="sec">Pasajero</div>
-      <label>Nombre y apellido<input id="paciente" maxlength="80" autocomplete="off"></label>
-      <label>Teléfono del pasajero (opcional)<input id="tel" inputmode="tel" maxlength="30" placeholder="341 ..."></label>
-    </div>
-    <div class="card">
-      <div class="sec">Viaje</div>
-      <label id="lbCentro" class="hidden">Centro de salud / hospital<input id="centro" maxlength="80"></label>
-      <label>Buscar en (dirección)<input id="origen" maxlength="150"></label>
-      <label>Llevar a (dirección)<input id="destino" maxlength="150"></label>
-      <div class="row2">
-        <label>Fecha<input id="fecha" type="date"></label>
-        <label>Hora (vacío = lo antes posible)<input id="hora" type="time"></label>
+    <div class="vou"><img id="vimg" alt="Cupón"></div>
+    <div id="okMsg" class="ok hidden"></div>
+    <div class="card" id="fCard">
+      <label>Pasajero<input id="paciente" maxlength="80" autocomplete="off"></label>
+      <label>Buscar en<input id="origen" maxlength="150" placeholder="Dirección"></label>
+      <label>Llevar a<input id="destino" maxlength="150" placeholder="Dirección"></label>
+      <label>Autoriza<input id="autoriza" maxlength="80" autocomplete="name" placeholder="Tu nombre"></label>
+      <div class="chips">
+        <label id="cIv"><input type="checkbox" id="iv"> Con vuelta</label>
+        <label id="cOtra"><input type="checkbox" id="otra"> Para otro día / hora</label>
       </div>
-      <label class="chk"><input type="checkbox" id="iv"> Con vuelta</label>
-      <label>Autoriza (tu nombre)<input id="autoriza" maxlength="80" autocomplete="name"></label>
-      <label>Observaciones (opcional)<textarea id="obs" maxlength="300" placeholder="Silla de ruedas, acompañante, piso, etc."></textarea></label>
-      <button class="btn" id="enviar">Pedir el viaje</button>
+      <div id="cuando" class="row2 hidden">
+        <label>Fecha<input id="fecha" type="date"></label>
+        <label>Hora<input id="hora" type="time"></label>
+      </div>
+      <button class="btn" id="enviar">Pedir el taxi</button>
       <div class="err" id="err"></div>
     </div>
-    <div class="card" id="lista"></div>
-  </div>
-
-  <div id="vOk" class="hidden">
-    <div class="card first">
-      <div class="sec">Listo</div>
-      <h2 style="font-size:22px">Pedido recibido</h2>
-      <p class="muted" style="margin-top:6px" id="oTxt"></p>
-      <button class="btn" id="oOtro" type="button">Pedir otro viaje</button>
-    </div>
+    <button class="btn" id="oOtro" type="button" style="display:none">Pedir otro viaje</button>
+    <button class="mas" id="verMis" type="button">Ver mis viajes</button>
+    <div class="card hidden" id="lista"></div>
   </div>
   <footer>Taxi 380mil · Pueyrredón 382, Rosario · 4380000 · desde 1980</footer>
 </div>
@@ -63,44 +64,95 @@ const TOK = new URLSearchParams(location.search).get("a") || "";
 const cLink = c => location.origin + "/traslados/sp/?c=" + encodeURIComponent(c);
 const EST = { pendiente: "Pedido", firmado: "Realizado", anulado: "Anulado" };
 const st = { get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} } };
-let A = null;
+let A = null, hecho = null;
+
+/* ---- cupón (mismo diseño que ve el chofer) ---- */
+const AZ = "#0b3d91", RO = "#c8102e", TX = "#0b2a66", F = "'Segoe UI', Roboto, Arial, sans-serif";
+function t(c, s, x, y, size, o){ if(s == null || s === "") return; s = String(s); o = o || {}; let f = size;
+  const set = () => c.font = (o.w || "600") + " " + (o.it ? "italic " : "") + f + "px " + (o.ff || F); set();
+  while(o.max && c.measureText(s).width > o.max && f > 14){ f -= 2; set(); }
+  c.fillStyle = o.col || TX; c.textAlign = o.al || "left"; c.fillText(s, x, y); }
+function caja(c, x, y, w, h, r){ c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r || 0) : c.rect(x, y, w, h); c.stroke(); }
+function dibujar(){
+  const g = id => $(id).value.trim();
+  const cv = document.createElement("canvas"); cv.width = 1600; cv.height = 760; const c = cv.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, 1600, 760);
+  c.fillStyle = AZ; c.beginPath(); c.roundRect ? c.roundRect(20, 20, 1560, 150, [26, 26, 0, 0]) : c.rect(20, 20, 1560, 150); c.fill();
+  c.fillStyle = RO; c.fillRect(20, 170, 1560, 8);
+  c.strokeStyle = AZ; c.lineWidth = 4; caja(c, 20, 20, 1560, 720, 26);
+  t(c, "Radio Taxi 380mil", 60, 90, 52, { col: "#fff", w: "800", it: true, ff: "Georgia, 'Times New Roman', serif" });
+  t(c, "4380000 · Pueyrredón 382 · Rosario · desde 1980", 62, 140, 24, { col: "#dbe6ff", w: "600" });
+  t(c, "CUPÓN DE CUENTA CORRIENTE", 1550, 76, 30, { col: "#fff", w: "800", al: "right" });
+  t(c, hecho ? "Nº " + hecho.codigo : "Nº — se asigna al pedir", 1550, 116, 26, { col: "#fff", w: "700", al: "right" });
+  const fe = $("otra").checked ? $("fecha").value : hoy(), ho = $("otra").checked ? $("hora").value : "";
+  t(c, ff(fe) + (ho ? "  " + ho + " hs" : "  lo antes posible"), 1550, 152, 26, { col: "#fff", w: "600", al: "right" });
+  t(c, "EMPRESA", 60, 232, 22, { col: AZ, w: "800" }); t(c, A ? A.nombre : "", 60, 280, 46, { w: "800", max: 980 });
+  if(A && A.tipo === "sp" && A.centro) t(c, A.centro, 60, 312, 24, { col: "#5b6b86", max: 980 });
+  [["Pasajero", g("paciente"), 370], ["Buscar en", g("origen"), 440], ["Llevar a", g("destino"), 510], ["Autoriza", g("autoriza"), 580]].forEach(([lab, val, yy]) => {
+    t(c, lab, 60, yy, 28, { col: AZ, w: "700" }); const x0 = 60 + c.measureText(lab).width + 12;
+    c.save(); c.strokeStyle = AZ; c.lineWidth = 2; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(x0, yy + 6); c.lineTo(1060, yy + 6); c.stroke(); c.restore();
+    t(c, val, x0 + 8, yy - 4, 32, { max: 1060 - x0 - 16 }); });
+  ["IDA", "VUELTA"].forEach((k, i) => { const x = 1100 + i * 170; t(c, k, x, 232, 24, { col: AZ, w: "800" });
+    if(i === 0 || $("iv").checked){ c.save(); c.strokeStyle = RO; c.lineWidth = 4; c.font = "800 24px " + F; const w = c.measureText(k).width; c.beginPath(); c.ellipse(x + w / 2, 224, w / 2 + 16, 26, 0, 0, 7); c.stroke(); c.restore(); } });
+  c.lineWidth = 3; c.strokeStyle = AZ; caja(c, 1090, 270, 470, 300, 14);
+  t(c, "IMPORTE DEL RELOJ", 1110, 310, 20, { col: AZ, w: "800" }); t(c, "$", 1110, 380, 52);
+  t(c, "Lo completa el chofer", 1110, 440, 24, { col: "#8a94a6" });
+  t(c, "A COBRAR POR CUENTA Y CARGO DEL MÓVIL", 1110, 552, 16, { col: AZ, w: "700" });
+  t(c, "VÁLIDO ÚNICAMENTE ACOMPAÑADO CON EL TICKET DE RELOJ · DOC. NO VÁLIDO COMO FACTURA", 60, 626, 20, { col: RO, w: "700" });
+  c.lineWidth = 3; c.strokeStyle = AZ; caja(c, 60, 642, 700, 80, 10);
+  t(c, "FIRMA DEL PASAJERO (al llegar)", 410, 712, 18, { col: AZ, w: "700", al: "center" });
+  t(c, "Aclaración:", 790, 670, 24); t(c, "DNI:", 790, 710, 24);
+  return cv;
+}
+let tD = 0; const pintar = () => { clearTimeout(tD); tD = setTimeout(() => { $("vimg").src = dibujar().toDataURL("image/jpeg", .88); }, 60); };
+
 function lista(vs){
-  if(!vs || !vs.length){ $("lista").classList.add("hidden"); return; }
-  $("lista").classList.remove("hidden");
+  if(!vs || !vs.length){ $("lista").innerHTML = '<p class="muted">Todavía no hay viajes pedidos.</p>'; return; }
   $("lista").innerHTML = '<div class="sec">Tus últimos viajes</div>' + vs.slice(0, 40).map(v =>
     `<div class="it"><div class="t1"><b>${esc(v.paciente)}</b><span class="est e-${v.estado}">${EST[v.estado] || v.estado}${v.movil ? " · móvil " + esc(v.movil) : ""}</span></div>
      <div class="t2">${ff(v.fecha)} ${esc(v.hora || "")} · ${esc(v.tramo || "")} · ${esc(v.origen)} → ${esc(v.destino)}</div>
-     ${v.estado === "firmado" ? `<div class="acts"><a href="${cLink(v.codigo)}" target="_blank" rel="noopener">Ver cupón ${esc(v.codigo)}</a></div>` : ""}</div>`).join("");
+     <div class="acts"><a href="${cLink(v.codigo)}" target="_blank" rel="noopener">Ver cupón ${esc(v.codigo)}</a></div></div>`).join("");
 }
 function cargar(){
   rpc("traslado_agencia", { p_token: TOK }).then(r => {
     if(!r || !r.ok || !(r.tipo === "cc" || r.tipo === "sp")){ $("vErr").classList.remove("hidden"); return; }
     A = r; document.title = "Pedir viaje · " + r.nombre + " · Taxi 380mil";
-    $("hT").textContent = r.nombre; $("hAg").textContent = "Pedí el viaje acá y queda directo en nuestra central. El cupón se arma solo.";
-    if(r.tipo === "sp"){ $("lbCentro").classList.remove("hidden"); $("centro").value = r.centro || ""; }
-    $("autoriza").value = st.get("emp_aut_" + TOK) || "";
-    $("vForm").classList.remove("hidden"); lista(r.viajes);
+    $("hT").textContent = r.nombre;
+    if(!$("autoriza").value) $("autoriza").value = st.get("emp_aut_" + TOK) || "";
+    $("vForm").classList.remove("hidden"); lista(r.viajes); pintar();
   }).catch(() => { $("vErr").classList.remove("hidden"); });
 }
-if(!TOK) $("vErr").classList.remove("hidden"); else cargar();
 const hoy = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 $("fecha").value = hoy();
+["paciente", "origen", "destino", "autoriza", "fecha", "hora"].forEach(k => $(k).addEventListener("input", pintar));
+const chip = (id, lb) => { $(lb).classList.toggle("on", $(id).checked); };
+$("iv").onchange = () => { chip("iv", "cIv"); pintar(); };
+$("otra").onchange = () => { chip("otra", "cOtra"); $("cuando").classList.toggle("hidden", !$("otra").checked); pintar(); };
+$("verMis").onclick = () => { $("lista").classList.toggle("hidden"); };
+if(!TOK) $("vErr").classList.remove("hidden"); else cargar();
+
 $("enviar").onclick = async () => {
-  const p = { paciente: $("paciente").value, tel: $("tel").value, centro: $("centro").value, origen: $("origen").value, destino: $("destino").value,
-    fecha: $("fecha").value, hora: $("hora").value, ida_vuelta: $("iv").checked, autoriza: $("autoriza").value, obs: $("obs").value };
-  if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim() || !p.fecha){ $("err").textContent = "Completá pasajero, dirección de búsqueda, destino y fecha."; return; }
+  const otra = $("otra").checked;
+  const p = { paciente: $("paciente").value, origen: $("origen").value, destino: $("destino").value, autoriza: $("autoriza").value,
+    fecha: otra ? $("fecha").value : hoy(), hora: otra ? $("hora").value : "", ida_vuelta: $("iv").checked, centro: A && A.centro || "" };
+  if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim()){ $("err").textContent = "Completá pasajero, dónde buscarlo y a dónde llevarlo."; return; }
   if(!p.autoriza.trim()){ $("err").textContent = "Poné tu nombre en Autoriza."; return; }
   $("enviar").disabled = true; $("err").textContent = "";
   try{
     const r = await rpc("empresa_pedir", { p_token: TOK, p });
-    if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Demasiados pedidos seguidos. Probá en un rato o llamanos al 4380000." : r && r.error === "fecha" ? "Revisá la fecha." : "No se pudo enviar. Revisá los datos o llamanos al 4380000."; $("enviar").disabled = false; return; }
+    if(!r || !r.ok){ $("err").textContent = r && r.error === "limite" ? "Demasiados pedidos seguidos. Llamanos al 4380000." : r && r.error === "fecha" ? "Revisá la fecha." : "No se pudo pedir. Llamanos al 4380000."; $("enviar").disabled = false; return; }
     st.set("emp_aut_" + TOK, p.autoriza.trim());
-    $("oTxt").textContent = "El viaje de " + p.paciente.trim() + " ya está en nuestra central" + (p.hora ? " para el " + ff(p.fecha) + " a las " + p.hora : "") + (p.ida_vuelta ? ", con vuelta" : "") + ". Si necesitás cambiar algo, llamanos al 4380000.";
-    $("vForm").classList.add("hidden"); $("vOk").classList.remove("hidden"); scrollTo(0, 0);
-    ["paciente", "tel", "origen", "destino", "hora", "obs"].forEach(k => $(k).value = ""); $("iv").checked = false; $("enviar").disabled = false;
+    hecho = r; pintar();
+    $("okMsg").textContent = "✔ Taxi pedido. Ya está en nuestra central" + (p.hora ? " para el " + ff(p.fecha) + " a las " + p.hora : "") + (p.ida_vuelta ? ", con vuelta" : "") + ". Cualquier cambio, llamanos al 4380000.";
+    $("okMsg").classList.remove("hidden"); $("fCard").classList.add("hidden"); $("oOtro").style.display = "block"; scrollTo(0, 0);
+    rpc("traslado_agencia", { p_token: TOK }).then(x => x && x.ok && lista(x.viajes)).catch(() => {});
   }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo o llamanos al 4380000."; $("enviar").disabled = false; }
 };
-$("oOtro").onclick = () => { $("vOk").classList.add("hidden"); cargar(); };
+$("oOtro").onclick = () => {
+  hecho = null; ["paciente", "origen", "destino", "hora"].forEach(k => $(k).value = ""); $("iv").checked = false; $("otra").checked = false;
+  chip("iv", "cIv"); chip("otra", "cOtra"); $("cuando").classList.add("hidden"); $("fecha").value = hoy();
+  $("okMsg").classList.add("hidden"); $("fCard").classList.remove("hidden"); $("oOtro").style.display = "none"; $("enviar").disabled = false; pintar(); scrollTo(0, 0);
+};
 </script>
 </body>
 </html>
