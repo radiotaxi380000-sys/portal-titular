@@ -86,6 +86,11 @@ function t(c, s, x, y, size, opt){ if(s == null || s === "") return; s = String(
   while(opt.max && c.measureText(s).width > opt.max && f > 14){ f -= 2; set(); }
   c.fillStyle = opt.col || A; c.textAlign = opt.al || "left"; c.fillText(s, x, y); }
 function linea(c, x1, y, x2){ c.save(); c.strokeStyle = V; c.lineWidth = 2; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(x1, y); c.lineTo(x2, y); c.stroke(); c.restore(); }
+function tEmp(c, s){ s = String(s || ""); c.font = "800 46px " + F;
+  if(c.measureText(s).width <= 980){ t(c, s, 60, 280, 46, { w: "800" }); return; }
+  let f = 36, L; const parte = () => { c.font = "800 " + f + "px " + F; const w = s.split(" "); L = [""]; for(const x of w){ const k = (L[L.length - 1] + " " + x).trim(); if(c.measureText(k).width > 980 && L[L.length - 1]){ L.push(x); } else L[L.length - 1] = k; } };
+  parte(); while(L.length > 2 && f > 24){ f -= 2; parte(); }
+  t(c, L[0], 60, 266, f, { w: "800", max: 980 }); if(L[1]) t(c, L.slice(1).join(" "), 60, 266 + f + 6, f, { w: "800", max: 980 }); }
 function caja(c, x, y, w, h, r){ c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r || 0) : c.rect(x, y, w, h); c.stroke(); }
 function dibujar(p){
   p = p || {};
@@ -152,7 +157,7 @@ function dibujarCC(p){
   t(c, "Nº " + d.codigo, 1550, 116, 26, { col: "#fff", w: "700", al: "right" });
   const [y, m, dd] = (d.fecha || "").split("-");
   t(c, (dd ? dd + "/" + m + "/" + y : "") + (d.hora ? "  " + d.hora + " hs" : ""), 1550, 152, 26, { col: "#fff", w: "600", al: "right" });
-  t(c, "EMPRESA", 60, 232, 22, { col: AZ, w: "800" }); t(c, d.empresa_formal || d.empresa, 60, 280, 46, { w: "800", max: 980 });
+  t(c, "EMPRESA", 60, 232, 22, { col: AZ, w: "800" }); tEmp(c, d.empresa_formal || d.empresa);
   const filas = [["Pasajero", d.paciente, 350], ["Origen", d.origen, 420], ["Destino", d.destino, 490], ["Autorizado por", d.autoriza, 560]];
   filas.forEach(([lab, val, yy]) => { t(c, lab, 60, yy, 28, { col: AZ, w: "700" }); const x0 = 60 + c.measureText(lab).width + 12;
     c.save(); c.strokeStyle = AZ; c.lineWidth = 2; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(x0, yy + 6); c.lineTo(1060, yy + 6); c.stroke(); c.restore();
