@@ -54,6 +54,7 @@
         <label>Aclaración<input id="acl" maxlength="80"></label>
         <label id="lbDni">DNI<input id="dni" inputmode="numeric" maxlength="12"></label>
         <label id="lbCla" class="hidden">Clave de la central<input id="cla" type="password" maxlength="40" autocomplete="off"></label>
+        <label id="lbNue" class="hidden">Primera vez: elegí tu clave nueva (mínimo 4)<input id="claN" type="password" maxlength="40" autocomplete="off"></label>
       </div>
       <button class="btn" id="firmar" type="button">Firmar y enviar</button>
       <div class="err" id="err"></div>
@@ -263,9 +264,10 @@ $("firmar").onclick = async () => {
     navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }), er => ok({ e: er && er.code === 1 ? "denegada" : "sin dato" }), { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }); });
   try{ localStorage.setItem("cc_chofer", JSON.stringify({ movil: m, chofer: ch })); }catch(e){}
   try{
-    const r = await rpc("sp_cupon_firmar", { p_codigo: d.codigo, p_movil: m, p_chofer: ch, p_importe: imp, p_recibo: rc, p_foto: fotoData, p_firma: firmaRecortada(), p_nombre: ac, p_dni: dn, p_lat: geo.lat == null ? null : geo.lat, p_lng: geo.lng == null ? null : geo.lng, p_acc: geo.acc == null ? null : geo.acc, p_geo: geo.e || "ok", p_clave: d.con_clave ? $("cla").value : null });
+    const r = await rpc("sp_cupon_firmar", { p_codigo: d.codigo, p_movil: m, p_chofer: ch, p_importe: imp, p_recibo: rc, p_foto: fotoData, p_firma: firmaRecortada(), p_nombre: ac, p_dni: dn, p_lat: geo.lat == null ? null : geo.lat, p_lng: geo.lng == null ? null : geo.lng, p_acc: geo.acc == null ? null : geo.acc, p_geo: geo.e || "ok", p_clave: d.con_clave ? $("cla").value : null, p_nueva: d.con_clave && $("claN").value ? $("claN").value : null });
     if(!r || !r.ok){
-      E(r && r.error === "clave" ? "La clave no es correcta. Si se la olvidó, que le pida a Daniel que se la blanquee." : r && r.error === "limite" ? "Demasiados intentos. Esperá unos minutos." : r && r.error === "movil" ? "Ese número de móvil no es de Taxi 380mil. Revisalo." : r && r.error === "firmado" ? "Este cupón ya estaba firmado." : r && r.error === "recibo_usado" ? "Ese número de recibo ya se usó en otro cupón de este móvil. Revisá el ticket." : r && r.error === "recibo" ? "Poné el número de recibo del ticket del reloj." : r && r.error === "foto" ? "La foto no se pudo subir. Sacala de nuevo." : "No se pudo guardar. Probá de nuevo.");
+      if(r && r.error === "clave_nueva"){ $("lbNue").classList.remove("hidden"); }
+      E(r && r.error === "clave_nueva" ? "Es la primera vez que usás la clave: en \"Clave de la central\" poné 1234 y abajo elegí tu clave nueva (la vas a usar siempre)." : r && r.error === "clave" ? "La clave no es correcta. Si se la olvidó, que le pida a Daniel que se la blanquee." : r && r.error === "limite" ? "Demasiados intentos. Esperá unos minutos." : r && r.error === "movil" ? "Ese número de móvil no es de Taxi 380mil. Revisalo." : r && r.error === "firmado" ? "Este cupón ya estaba firmado." : r && r.error === "recibo_usado" ? "Ese número de recibo ya se usó en otro cupón de este móvil. Revisá el ticket." : r && r.error === "recibo" ? "Poné el número de recibo del ticket del reloj." : r && r.error === "foto" ? "La foto no se pudo subir. Sacala de nuevo." : "No se pudo guardar. Probá de nuevo.");
       $("firmar").disabled = false; if(r && r.error === "firmado") cargar(); return;
     }
     E(""); cargar(); scrollTo(0, 0);

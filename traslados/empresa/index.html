@@ -33,7 +33,8 @@
     <div class="vou"><img id="vimg" alt="Cupón"></div>
     <div id="okMsg" class="ok hidden"></div>
     <div class="card" id="fCard">
-      <label><span id="lbPas">Pasajero</span><input id="paciente" maxlength="80" autocomplete="off" list="dlPer"></label><datalist id="dlPer"></datalist>
+      <label id="lbPasL"><span id="lbPas">Pasajero</span><input id="paciente" maxlength="80" autocomplete="off"></label>
+      <label id="lbPer" class="hidden">¿Quién viaja?<select id="persona"><option value="">Elegí tu nombre…</option></select></label>
       <label>Buscar en<input id="origen" maxlength="150" placeholder="Dirección"></label>
       <label>Llevar a<input id="destino" maxlength="150" placeholder="Dirección"></label>
       <label>Autoriza<input id="autoriza" maxlength="80" autocomplete="name" placeholder="Tu nombre"></label>
@@ -125,7 +126,7 @@ function cargar(){
     if(!r || !r.ok || !(r.tipo === "cc" || r.tipo === "sp")){ $("vErr").classList.remove("hidden"); return; }
     A = r; document.title = "Pedir viaje · " + r.nombre + " · Taxi 380mil";
     $("hT").textContent = r.nombre;
-    if(r.con_clave){ $("tipoPR").classList.remove("hidden"); $("lbPas").textContent = "¿Quién viaja? (como figura en la central)"; $("dlPer").innerHTML = (r.personas || []).map(n => `<option value="${esc(n)}">`).join(""); }
+    if(r.con_clave){ $("tipoPR").classList.remove("hidden"); $("lbPasL").classList.add("hidden"); $("lbPer").classList.remove("hidden"); $("persona").innerHTML = '<option value="">Elegí tu nombre…</option>' + (r.personas || []).map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join(""); }
     if(!$("autoriza").value) $("autoriza").value = st.get("emp_aut_" + TOK) || "";
     $("vForm").classList.remove("hidden"); lista(r.viajes); pintar();
   }).catch(() => { $("vErr").classList.remove("hidden"); });
@@ -137,6 +138,7 @@ const chip = (id, lb) => { $(lb).classList.toggle("on", $(id).checked); };
 $("iv").onchange = () => { chip("iv", "cIv"); pintar(); };
 $("otra").onchange = () => { chip("otra", "cOtra"); $("cuando").classList.toggle("hidden", !$("otra").checked); pintar(); };
 ["pru", "real"].forEach(k => $(k).onchange = () => { chip("pru", "cPru"); chip("real", "cReal"); });
+$("persona").onchange = () => { const o = $("persona").selectedOptions[0]; $("paciente").value = $("persona").value ? o.textContent : ""; pintar(); };
 $("verMis").onclick = () => { $("lista").classList.toggle("hidden"); };
 if(!TOK) $("vErr").classList.remove("hidden"); else cargar();
 
@@ -146,7 +148,7 @@ $("enviar").onclick = async () => {
     fecha: otra ? $("fecha").value : hoy(), hora: otra ? $("hora").value : "", ida_vuelta: $("iv").checked, centro: A && A.centro || "" };
   if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim()){ $("err").textContent = "Completá pasajero, dónde buscarlo y a dónde llevarlo."; return; }
   if(!p.autoriza.trim()){ $("err").textContent = "Poné tu nombre en Autoriza."; return; }
-  if(A && A.con_clave){ if(!$("pru").checked && !$("real").checked){ $("err").textContent = "Marcá si es una prueba o un viaje real."; return; } p.prueba = $("pru").checked; }
+  if(A && A.con_clave){ if(!$("persona").value){ $("err").textContent = "Elegí quién viaja."; return; } p.persona_id = $("persona").value; if(!$("pru").checked && !$("real").checked){ $("err").textContent = "Marcá si es una prueba o un viaje real."; return; } p.prueba = $("pru").checked; }
   $("enviar").disabled = true; $("err").textContent = "";
   try{
     const r = await rpc("empresa_pedir", { p_token: TOK, p });
@@ -159,7 +161,7 @@ $("enviar").onclick = async () => {
   }catch(e){ $("err").textContent = "Sin conexión. Probá de nuevo o llamanos al 4380000."; $("enviar").disabled = false; }
 };
 $("oOtro").onclick = () => {
-  hecho = null; ["paciente", "origen", "destino", "hora"].forEach(k => $(k).value = ""); $("iv").checked = false; $("otra").checked = false; $("pru").checked = false; $("real").checked = false; chip("pru", "cPru"); chip("real", "cReal");
+  hecho = null; ["paciente", "origen", "destino", "hora"].forEach(k => $(k).value = ""); $("iv").checked = false; $("otra").checked = false; $("pru").checked = false; $("real").checked = false; $("persona").value = ""; chip("pru", "cPru"); chip("real", "cReal");
   chip("iv", "cIv"); chip("otra", "cOtra"); $("cuando").classList.add("hidden"); $("fecha").value = hoy();
   $("okMsg").classList.add("hidden"); $("fCard").classList.remove("hidden"); $("oOtro").style.display = "none"; $("enviar").disabled = false; pintar(); scrollTo(0, 0);
 };
