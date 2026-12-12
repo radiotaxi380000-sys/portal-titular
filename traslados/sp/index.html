@@ -134,17 +134,19 @@ function dibujar(p){
   return cv;
 }
 /* ---- cupón común de 380mil para las demás cuentas corrientes ---- */
+const TINTES = ["#eaf2ff", "#fdecee", "#eaf6ef", "#fff5e0", "#f1ecfb", "#e6f5f8", "#f2f4f7", "#fdeff6", "#eef6e2", "#fff0e8"];
+const tinte = n => { let h = 0; for(const ch of String(n || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TINTES[h % TINTES.length]; };
 const LOGO = new Image(); LOGO.src = "../../icono-512.png";
 const AZ = "#0b3d91", RO = "#c8102e";
 function dibujarCC(p){
   p = p || {};
   const cv = document.createElement("canvas"); cv.width = 1600; cv.height = 760; const c = cv.getContext("2d");
-  c.fillStyle = "#fff"; c.fillRect(0, 0, 1600, 760);
+  c.fillStyle = tinte(d.empresa); c.fillRect(0, 0, 1600, 760);
   c.fillStyle = AZ; c.beginPath(); c.roundRect ? c.roundRect(20, 20, 1560, 150, [26, 26, 0, 0]) : c.rect(20, 20, 1560, 150); c.fill();
   c.fillStyle = RO; c.fillRect(20, 170, 1560, 8);
   c.strokeStyle = AZ; c.lineWidth = 4; caja(c, 20, 20, 1560, 720, 26);
   if(LOGO.complete && LOGO.naturalWidth){ c.save(); c.fillStyle = "#fff"; c.beginPath(); c.arc(105, 95, 64, 0, 7); c.fill(); c.beginPath(); c.arc(105, 95, 62, 0, 7); c.clip(); c.drawImage(LOGO, 41, 31, 128, 128); c.restore(); }
-  t(c, "Radio Taxi 380mil", 192, 90, 52, { col: "#fff", w: "800", it: true, ff: "Georgia, 'Times New Roman', serif" });
+  t(c, "RADIO TAXI 380MIL", 192, 92, 50, { col: "#fff", w: "800" });
   t(c, "4380000 · Pueyrredón 382 · Rosario · desde 1980", 194, 140, 24, { col: "#dbe6ff", w: "600" });
   t(c, "CUPÓN DE CUENTA CORRIENTE", 1550, 76, 30, { col: "#fff", w: "800", al: "right" });
   t(c, "Nº " + d.codigo, 1550, 116, 26, { col: "#fff", w: "700", al: "right" });
