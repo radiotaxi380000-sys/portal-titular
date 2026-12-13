@@ -145,6 +145,10 @@
   @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  /* FIESTAS (diciembre): logo con gorrito. Para volver, sacar este bloque y volver a icono-192.png */
+  .logo-img{background:transparent;border-radius:0;width:50px;height:50px;object-fit:contain}
+  .hero-logo{background:transparent;box-shadow:none;width:110px;height:110px}
+  .hero-logo img{width:110px;height:110px;border-radius:0;object-fit:contain}
 </style>
 </head>
 <body>
@@ -152,7 +156,7 @@
 <header>
   <div class="hdr">
     <div class="logo">
-      <img src="icono-192.png" alt="" class="logo-img">
+      <img src="logo-fiestas.png" alt="" class="logo-img">
       <h1>Radio Taxi 380mil<small>Portal del Titular</small></h1>
     </div>
     <button class="bell hidden" id="bell" aria-label="Novedades">🚨<span class="n hidden" id="bellN"></span></button>
@@ -166,7 +170,7 @@
     <div class="hero">
       <div class="damero" aria-hidden="true"></div>
       <div class="hero-in">
-        <div class="hero-logo"><img src="icono-192.png" alt="Radio Taxi 380mil"></div>
+        <div class="hero-logo"><img src="logo-fiestas.png" alt="Radio Taxi 380mil"></div>
         <div class="hero-marca">Radio Taxi 380mil</div>
         <h1 class="hero-tit">Portal del Titular</h1>
         <p class="hero-sub">Tu cuenta, en tu celular. Sin hacer fila.</p>
