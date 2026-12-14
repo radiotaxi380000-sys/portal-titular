@@ -655,17 +655,20 @@ const tel549 = t => { let d = String(t || "").replace(/\D/g, ""); if(d.startsWit
 document.addEventListener("click", async ev => {
   const b = ev.target.closest("[data-wach]"); if(!b) return; ev.preventDefault();
   const [cod, mv0, tramo] = b.dataset.wach.split("|");
-  const mv = (prompt("¿Número de móvil del chofer?", mv0 || "") || "").replace(/\D/g, ""); if(!mv) return;
-  let info = {}; try{ info = await rpc("movil_tel", { p_clave: clave, p_movil: mv }); }catch(e){ alert("Sin conexión. Probá de nuevo."); return; }
-  if(info.error === "movil"){ alert("El móvil " + mv + " no figura en la empresa."); return; }
-  if(info.error){ alert("No se pudo buscar el teléfono."); return; }
+  /* se abre la pestaña YA (al tocar el botón) para que Chrome no la bloquee; después se le carga el chat */
+  const win = window.open("", "wa380"); const cerrar = () => { try{ if(win && win.location.href === "about:blank") win.close(); }catch(e){} };
+  const mv = (prompt("¿Número de móvil del chofer?", mv0 || "") || "").replace(/\D/g, ""); if(!mv){ cerrar(); return; }
+  let info = {}; try{ info = await rpc("movil_tel", { p_clave: clave, p_movil: mv }); }catch(e){ cerrar(); alert("Sin conexión. Probá de nuevo."); return; }
+  if(info.error === "movil"){ cerrar(); alert("El móvil " + mv + " no figura en la empresa."); return; }
+  if(info.error){ cerrar(); alert("No se pudo buscar el teléfono."); return; }
   const sug = info.tel ? String(info.tel).replace(/\D/g, "") : "";
   const quien = info.tel ? (info.fuente === "chofer" ? "chofer " : "titular ") + (info.nombre || "") : "";
   const t = prompt(info.tel ? "Teléfono del móvil " + mv + " (" + quien.trim() + ").\nSi el que maneja es otro, cambialo por el del chofer:" : "No tenemos el teléfono del móvil " + mv + ".\nPedíselo al chofer y escribilo acá (ej.: 3411234567):", sug);
-  if(t === null) return; const w = tel549(t); if(!w){ alert("Ese teléfono no parece válido. Escribilo con característica, ej.: 3411234567."); return; }
+  if(t === null){ cerrar(); return; } const w = tel549(t); if(!w){ cerrar(); alert("Ese teléfono no parece válido. Escribilo con característica, ej.: 3411234567."); return; }
   if(String(t).replace(/\D/g, "") !== sug){ try{ await rpc("movil_tel_guardar", { p_clave: clave, p_movil: mv, p_tel: t, p_nombre: "", p_quien: yo || "" }); }catch(e){} }
   const msg = "Hola! Cupón digital del viaje" + (tramo ? " (" + tramo + ")" : "") + ": https://titular.radiotaxi380mil.com/cupon/?c=" + cod + "\nAl terminar el viaje completalo y que el pasajero firme ahí. Gracias!";
-  window.open("https://web.whatsapp.com/send?phone=" + w + "&text=" + encodeURIComponent(msg), "_blank", "noopener");
+  const url = "https://web.whatsapp.com/send?phone=" + w + "&text=" + encodeURIComponent(msg);
+  if(win && !win.closed){ win.location.href = url; try{ win.focus(); }catch(e){} } else location.href = url;
 });
 </script>
 </body>
