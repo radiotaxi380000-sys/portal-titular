@@ -652,24 +652,50 @@ setInterval(() => { const f = document.activeElement; if(f && f.closest && f.clo
 
 /* ---------- WhatsApp al chofer (cupón digital) ---------- */
 const tel549 = t => { let d = String(t || "").replace(/\D/g, ""); if(d.startsWith("549")) return d; if(d.startsWith("54")) d = d.slice(2); if(d.startsWith("0")) d = d.slice(1); d = d.replace(/^(\d{2,4})15(\d{6,8})$/, "$1$2"); return d.length === 10 ? "549" + d : ""; };
-document.addEventListener("click", async ev => {
+/* Ventanita dentro de la página (sin prompt(), que Chrome bloquea) y el WhatsApp se abre recién al tocar el botón verde */
+const waBox = document.createElement("div");
+waBox.id = "waBox"; waBox.style.cssText = "display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center";
+waBox.innerHTML = `<div style="background:#fff;border-radius:14px;padding:18px;width:min(380px,92vw);font-family:inherit;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+  <div style="font-weight:800;font-size:17px;margin-bottom:10px">📲 Cupón al chofer por WhatsApp</div>
+  <label style="display:block;font-weight:600;font-size:14px">Móvil<input id="waMv" inputmode="numeric" style="width:100%;margin-top:4px;padding:8px;font-size:16px;box-sizing:border-box"></label>
+  <button id="waBuscar" class="b" style="margin-top:8px">Buscar teléfono</button>
+  <div id="waQuien" style="font-size:13px;color:#555;margin-top:8px"></div>
+  <label style="display:block;font-weight:600;font-size:14px;margin-top:8px">Celular del chofer<input id="waTel" inputmode="tel" placeholder="Ej.: 3411234567" style="width:100%;margin-top:4px;padding:8px;font-size:16px;box-sizing:border-box"></label>
+  <div id="waErr" style="color:#b3261e;font-size:13px;margin-top:6px;min-height:16px"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button id="waAbrir" class="b wa" style="flex:1">Abrir WhatsApp</button><button id="waCerrar" class="b">Cancelar</button></div>
+  <div style="font-size:12px;color:#777;margin-top:8px">Se abre el chat con el mensaje escrito: acordate de tocar <b>Enviar</b>.</div></div>`;
+document.body.appendChild(waBox);
+let waCtx = null, waSug = "";
+const waMsg = (t, c) => { $("waErr").textContent = t || ""; $("waErr").style.color = c || "#b3261e"; };
+async function waBuscarTel(){
+  const mv = ($("waMv").value || "").replace(/\D/g, ""); if(!mv){ waMsg("Poné el número de móvil."); return; }
+  waMsg("Buscando…", "#555");
+  let info = {}; try{ info = await rpc("movil_tel", { p_clave: clave, p_movil: mv }); }catch(e){ waMsg("Sin conexión. Probá de nuevo."); return; }
+  if(info.error === "movil"){ waMsg("El móvil " + mv + " no figura en la empresa."); return; }
+  if(info.error){ waMsg("No se pudo buscar el teléfono."); return; }
+  waSug = info.tel ? String(info.tel).replace(/\D/g, "") : ""; $("waTel").value = waSug;
+  $("waQuien").textContent = info.tel ? "Teléfono del " + (info.fuente === "chofer" ? "chofer " : "titular ") + (info.nombre || "") + ". Si maneja otro, cambialo." : "No tenemos el teléfono del móvil " + mv + ": pedíselo al chofer y escribilo.";
+  waMsg(""); $("waTel").focus();
+}
+document.addEventListener("click", ev => {
   const b = ev.target.closest("[data-wach]"); if(!b) return; ev.preventDefault();
-  const [cod, mv0, tramo] = b.dataset.wach.split("|");
-  /* se abre la pestaña YA (al tocar el botón) para que Chrome no la bloquee; después se le carga el chat */
-  const win = window.open("", "wa380"); const cerrar = () => { try{ if(win && win.location.href === "about:blank") win.close(); }catch(e){} };
-  const mv = (prompt("¿Número de móvil del chofer?", mv0 || "") || "").replace(/\D/g, ""); if(!mv){ cerrar(); return; }
-  let info = {}; try{ info = await rpc("movil_tel", { p_clave: clave, p_movil: mv }); }catch(e){ cerrar(); alert("Sin conexión. Probá de nuevo."); return; }
-  if(info.error === "movil"){ cerrar(); alert("El móvil " + mv + " no figura en la empresa."); return; }
-  if(info.error){ cerrar(); alert("No se pudo buscar el teléfono."); return; }
-  const sug = info.tel ? String(info.tel).replace(/\D/g, "") : "";
-  const quien = info.tel ? (info.fuente === "chofer" ? "chofer " : "titular ") + (info.nombre || "") : "";
-  const t = prompt(info.tel ? "Teléfono del móvil " + mv + " (" + quien.trim() + ").\nSi el que maneja es otro, cambialo por el del chofer:" : "No tenemos el teléfono del móvil " + mv + ".\nPedíselo al chofer y escribilo acá (ej.: 3411234567):", sug);
-  if(t === null){ cerrar(); return; } const w = tel549(t); if(!w){ cerrar(); alert("Ese teléfono no parece válido. Escribilo con característica, ej.: 3411234567."); return; }
-  if(String(t).replace(/\D/g, "") !== sug){ try{ await rpc("movil_tel_guardar", { p_clave: clave, p_movil: mv, p_tel: t, p_nombre: "", p_quien: yo || "" }); }catch(e){} }
-  const msg = "Hola! Cupón digital del viaje" + (tramo ? " (" + tramo + ")" : "") + ": https://titular.radiotaxi380mil.com/cupon/?c=" + cod + "\nAl terminar el viaje completalo y que el pasajero firme ahí. Gracias!";
-  const url = "https://web.whatsapp.com/send?phone=" + w + "&text=" + encodeURIComponent(msg);
-  if(win && !win.closed){ win.location.href = url; try{ win.focus(); }catch(e){} } else location.href = url;
+  const [cod, mv0, tramo] = b.dataset.wach.split("|"); waCtx = { cod, tramo }; waSug = "";
+  $("waMv").value = mv0 || ""; $("waTel").value = ""; $("waQuien").textContent = ""; waMsg("");
+  waBox.style.display = "flex"; $("waMv").focus(); if(mv0) waBuscarTel();
 });
+$("waBuscar").onclick = waBuscarTel;
+$("waMv").addEventListener("keydown", e => { if(e.key === "Enter") waBuscarTel(); });
+$("waTel").addEventListener("keydown", e => { if(e.key === "Enter") $("waAbrir").click(); });
+$("waCerrar").onclick = () => { waBox.style.display = "none"; };
+$("waAbrir").onclick = () => {
+  const mv = ($("waMv").value || "").replace(/\D/g, ""), t = $("waTel").value, w = tel549(t);
+  if(!mv){ waMsg("Poné el número de móvil."); return; }
+  if(!w){ waMsg("Ese celular no parece válido. Escribilo con característica, ej.: 3411234567."); return; }
+  const msg = "Hola! Cupón digital del viaje" + (waCtx.tramo ? " (" + waCtx.tramo + ")" : "") + ": https://titular.radiotaxi380mil.com/cupon/?c=" + waCtx.cod + "\nAl terminar el viaje completalo y que el pasajero firme ahí. Gracias!";
+  window.open("https://web.whatsapp.com/send?phone=" + w + "&text=" + encodeURIComponent(msg), "wa380");
+  if(String(t).replace(/\D/g, "") !== waSug) rpc("movil_tel_guardar", { p_clave: clave, p_movil: mv, p_tel: t, p_nombre: "", p_quien: yo || "" }).catch(() => {});
+  waBox.style.display = "none";
+};
 </script>
 </body>
 </html>
