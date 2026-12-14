@@ -36,7 +36,7 @@
       <label id="lbPasL"><span id="lbPas">Pasajero</span><input id="paciente" maxlength="80" autocomplete="off"></label>
       <label id="lbPer" class="hidden">¿Quién viaja?<select id="persona"><option value="">Elegí tu nombre…</option></select></label>
       <label>Buscar en<input id="origen" maxlength="150" placeholder="Dirección"></label>
-      <label>Llevar a<input id="destino" maxlength="150" placeholder="Dirección"></label>
+      <label><span id="lbDest">Llevar a</span><input id="destino" maxlength="150" placeholder="Dirección"></label>
       <label>Autoriza<input id="autoriza" maxlength="80" autocomplete="name" placeholder="Tu nombre"></label>
       <div class="chips hidden" id="tipoPR">
         <label id="cPru"><input type="radio" name="pr" id="pru"> 🧪 Es una prueba</label>
@@ -133,7 +133,7 @@ function cargar(){
     if(!r || !r.ok || !(r.tipo === "cc" || r.tipo === "sp")){ $("vErr").classList.remove("hidden"); return; }
     A = r; document.title = "Pedir viaje · " + r.nombre + " · Taxi 380mil";
     $("hT").textContent = r.formal || r.nombre;
-    if(r.con_clave){ $("tipoPR").classList.remove("hidden"); $("lbPasL").classList.add("hidden"); $("lbPer").classList.remove("hidden"); $("persona").innerHTML = '<option value="">Elegí tu nombre…</option>' + (r.personas || []).map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join(""); }
+    if(r.con_clave){ $("lbDest").textContent = "Llevar a (opcional)"; $("tipoPR").classList.remove("hidden"); $("lbPasL").classList.add("hidden"); $("lbPer").classList.remove("hidden"); $("persona").innerHTML = '<option value="">Elegí tu nombre…</option>' + (r.personas || []).map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join(""); }
     if(!$("autoriza").value) $("autoriza").value = st.get("emp_aut_" + TOK) || "";
     $("vForm").classList.remove("hidden"); lista(r.viajes); pintar();
   }).catch(() => { $("vErr").classList.remove("hidden"); });
@@ -153,7 +153,8 @@ $("enviar").onclick = async () => {
   const otra = $("otra").checked;
   const p = { paciente: $("paciente").value, origen: $("origen").value, destino: $("destino").value, autoriza: $("autoriza").value,
     fecha: otra ? $("fecha").value : hoy(), hora: otra ? $("hora").value : "", ida_vuelta: $("iv").checked, centro: A && A.centro || "" };
-  if(!p.paciente.trim() || !p.origen.trim() || !p.destino.trim()){ $("err").textContent = "Completá pasajero, dónde buscarlo y a dónde llevarlo."; return; }
+  const sinDest = !!(A && A.con_clave);
+  if(!p.paciente.trim() || !p.origen.trim() || (!sinDest && !p.destino.trim())){ $("err").textContent = sinDest ? "Completá quién viaja y dónde buscarlo." : "Completá pasajero, dónde buscarlo y a dónde llevarlo."; return; }
   if(!p.autoriza.trim()){ $("err").textContent = "Poné tu nombre en Autoriza."; return; }
   if(A && A.con_clave){ if(!$("persona").value){ $("err").textContent = "Elegí quién viaja."; return; } p.persona_id = $("persona").value; if(!$("pru").checked && !$("real").checked){ $("err").textContent = "Marcá si es una prueba o un viaje real."; return; } p.prueba = $("pru").checked; }
   $("enviar").disabled = true; $("err").textContent = "";

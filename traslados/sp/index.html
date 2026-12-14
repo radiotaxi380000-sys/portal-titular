@@ -42,7 +42,7 @@
       <div class="paso" style="margin-top:14px">2 · Ticket del reloj</div>
       <div class="grid2">
         <label>Importe (A PAGAR)<input id="imp" inputmode="numeric" maxlength="9" placeholder="$"></label>
-        <label>Recibo Nº<input id="rec" inputmode="numeric" maxlength="12"></label>
+        <label><span id="lbRec">Recibo Nº</span><input id="rec" inputmode="numeric" maxlength="12"></label>
       </div>
       <label class="foto" id="fotoBtn">📷 Sacarle foto al ticket<input type="file" accept="image/*" capture="environment" id="foto"></label>
       <img id="prevFoto" class="hidden" alt="">
@@ -192,7 +192,7 @@ async function pintar(){
   $("fBox").classList.toggle("hidden", d.estado !== "pendiente");
   $("anBox").classList.toggle("hidden", d.estado !== "anulado");
   $("okBox").classList.toggle("hidden", d.estado !== "firmado");
-  if(d.con_clave){ $("pasTxt").textContent = "Que " + (d.paciente || "el pasajero") + " firme con el dedo y ponga su clave de la central (la misma de \"Lo vi\")."; $("lbDni").classList.add("hidden"); $("lbCla").classList.remove("hidden"); if(!$("acl").value) $("acl").value = d.paciente || ""; }
+  if(d.con_clave){ $("lbRec").textContent = "Recibo Nº (opcional)"; $("pasTxt").textContent = "Que " + (d.paciente || "el pasajero") + " firme con el dedo y ponga su clave de la central (la misma de \"Lo vi\")."; $("lbDni").classList.add("hidden"); $("lbCla").classList.remove("hidden"); if(!$("acl").value) $("acl").value = d.paciente || ""; }
   if(d.aut_texto){ $("autTxt").textContent = d.aut_texto; $("autBox").classList.remove("hidden"); }
   if(d.estado === "firmado" && d.foto_ticket){ $("tkFoto").src = d.foto_ticket; $("tkFoto").classList.remove("hidden"); }
   if(d.estado === "pendiente"){ try{ const g = JSON.parse(localStorage.getItem("cc_chofer") || localStorage.getItem("sn_chofer") || "{}"); if(g.movil && !$("movil").value){ $("movil").value = g.movil; $("chofer").value = g.chofer || ""; buscarMovil(); } }catch(e){} setTimeout(ajustar, 50); }
@@ -261,7 +261,7 @@ $("firmar").onclick = async () => {
   if(!m) return E("Poné el número de móvil.");
   if(!ch) return E("Poné el nombre del chofer.");
   if(!imp) return E("Poné el importe del ticket del reloj.");
-  if(!rc.replace(/\D/g, "")) return E("Poné el número de recibo del ticket del reloj.");
+  if(!d.con_clave && !rc.replace(/\D/g, "")) return E("Poné el número de recibo del ticket del reloj.");
   if(!fotoData) return E("Falta la foto del ticket del reloj.");
   if(traz < 40) return E("Falta la firma del pasajero.");
   if(!ac) return E("Falta la aclaración del pasajero.");
