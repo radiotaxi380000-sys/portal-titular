@@ -97,7 +97,8 @@ const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ
 const EST = { pendiente: "Pendiente", firmado: "Firmado", anulado: "Anulado" };
 let token = st.get("nov_token"), D = null, filtro = "hoy";
 const copiar = (t, b, lbl) => { navigator.clipboard && navigator.clipboard.writeText(t); b.textContent = "¡Copiado!"; setTimeout(() => b.textContent = lbl, 1400); };
-const waCh = v => "https://wa.me/?text=" + encodeURIComponent((v.tipo === "cc" ? "Cupón " + (v.agencia || "") : "Cupón Salud Pública") + " · " + ff(v.fecha) + (v.hora ? " " + v.hora : "") + " · " + (v.tramo || "") + "\nPaciente: " + (v.paciente || "") + "\n" + (v.origen || "") + " → " + (v.destino || "") + "\n\nAbrilo, poné tu móvil, el importe y la foto del ticket del reloj, y que el paciente firme:\n" + vLink(v.codigo));
+const celWa = t => { t = String(t || "").replace(/\D/g, ""); if(t.startsWith("549")) return t; if(t.startsWith("54")) t = t.slice(2); if(t.startsWith("0")) t = t.slice(1); if(t.length === 12 && t.slice(3, 5) === "15") t = t.slice(0, 3) + t.slice(5); return t.length === 10 ? "549" + t : t; };
+const waCh = (v, cel) => "https://wa.me/" + (cel ? celWa(cel) : "") + "?text=" + encodeURIComponent((v.tipo === "cc" ? "Cupón " + (v.agencia || "") : "Cupón Salud Pública") + " · " + ff(v.fecha) + (v.hora ? " " + v.hora : "") + " · " + (v.tramo || "") + "\nPaciente: " + (v.paciente || "") + "\n" + (v.origen || "") + " → " + (v.destino || "") + "\n\nAbrilo, poné tu móvil, el importe y la foto del ticket del reloj, y que el paciente firme:\n" + vLink(v.codigo));
 const waPac = v => { const t = String(v.tel || "").replace(/\D/g, ""); return "https://wa.me/" + (t ? (t.length === 10 ? "549" + t : t) : "") + "?text=" + encodeURIComponent("Hola " + String(v.paciente || "").split(" ")[0] + ", te escribimos de Taxi 380mil por tu traslado del " + ff(v.fecha) + (v.hora ? " a las " + v.hora : "") + ". Este es tu voucher: al terminar el viaje, abrilo, poné el número de móvil que te dice el chofer y firmá. " + vLink(v.codigo)); };
 
 $("lNom").value = st.get("nov_usr") || "";
@@ -149,7 +150,7 @@ async function chequearGeo(v){
     GEO[v.codigo] = { ok: km <= 1.5, km: km.toFixed(1) }; pintar(); }catch(e){}
 }
 function item(v){
-  const acts = [`<button data-c="${v.codigo}" data-a="copiar">Copiar link</button>`, (v.tipo === "sp" || v.tipo === "cc" ? `<a href="${waCh(v)}" target="_blank" rel="noopener">WhatsApp chofer</a>` : `<a href="${waPac(v)}" target="_blank" rel="noopener">WhatsApp paciente</a>`), `<a href="${vLink(v.codigo)}" target="_blank" rel="noopener">Ver</a>`];
+  const acts = [`<button data-c="${v.codigo}" data-a="copiar">Copiar link</button>`, (v.tipo === "sp" || v.tipo === "cc" ? `<span style="display:inline-flex;gap:4px"><input id="cel_${v.codigo}" inputmode="tel" placeholder="Cel. chofer (341…)" value="${esc(st.get("cel_" + v.codigo) || "")}" style="width:150px;margin:0;padding:6px 8px;font-size:13px"><button data-c="${v.codigo}" data-a="wach">WhatsApp chofer</button></span>` : `<a href="${waPac(v)}" target="_blank" rel="noopener">WhatsApp paciente</a>`), `<a href="${vLink(v.codigo)}" target="_blank" rel="noopener">Ver</a>`];
   if(v.estado === "pendiente") acts.push(`<button data-c="${v.codigo}" data-a="anular">Anular</button>`);
   if(v.estado !== "pendiente" && !v.pagado) acts.push(`<button data-c="${v.codigo}" data-a="reabrir">Volver a pendiente</button>`);
   return `<div class="it"><div class="t1"><b>${esc(v.paciente)}</b><span class="est e-${v.estado}">${EST[v.estado]}${v.movil ? " · móvil " + esc(v.movil) : ""}${v.pagado ? " · pagado" : ""}</span></div>
@@ -187,6 +188,9 @@ document.addEventListener("click", async e => {
   const a = b.dataset.a, c = b.dataset.c;
   if(a === "copiar") return copiar(vLink(c), b, "Copiar link");
   if(a === "copiarAg") return copiar(b.dataset.l, b, "Copiar link");
+  if(a === "wach"){ const v = D && D.viajes.find(x => x.codigo === c); if(!v) return; const cel = ($("cel_" + c).value || "").trim(), n = celWa(cel);
+    if(cel && n.length !== 13){ alert("Revisá el celular: poné característica y número, por ejemplo 341 6197192."); return; }
+    if(cel) st.set("cel_" + c, cel); window.open(waCh(v, cel), "_blank"); return; }
   if(a === "anular" && !confirm("¿Anular el voucher " + c + "?")) return;
   if(a === "reabrir" && !confirm("¿Volver a pendiente el voucher " + c + "? Se borra la firma.")) return;
   b.disabled = true;
