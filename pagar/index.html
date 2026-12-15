@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pagar por transferencia · Taxi 380mil</title><link rel="icon" href="../icono-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f3f6fb;color:#0b1b3a}
+header{background:#082D67;color:#fff;padding:18px 16px;border-bottom:5px solid #c8102e;display:flex;align-items:center;gap:12px}
+header img{width:44px;height:44px;border-radius:50%;background:#fff}header h1{margin:0;font-size:19px}header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:520px;margin:0 auto;padding:14px}.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{margin:0 0 10px;font-size:16px;color:#082D67}.al{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:2px solid #e3eaf6;border-radius:12px;margin-bottom:10px}
+.al small{display:block;color:#5b6b85;font-size:12px}.al b{font-size:19px;letter-spacing:.3px}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:#082D67;color:#fff;text-decoration:none;display:inline-block}
+.wa{background:#1fa855;width:100%;text-align:center;padding:14px;font-size:17px}label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input{width:100%;font-size:18px;padding:11px;border:2px solid #e3eaf6;border-radius:10px;margin-bottom:12px}.muted{color:#5b6b85;font-size:13px;line-height:1.45}
+</style></head><body>
+<header><img src="../icono-192.png" alt=""><div><h1>Pagar por transferencia</h1><p>Taxi 380mil · Cobranza</p></div></header>
+<main>
+<div class="card"><h2>1 · Transferí a uno de estos alias</h2>
+<div class="al"><div><small>Mercado Pago</small><b>radio.380.mil.mp</b></div><button data-c="radio.380.mil.mp">Copiar</button></div>
+<div class="al"><div><small>Banco Credicoop</small><b>radio.380.mil</b></div><button data-c="radio.380.mil">Copiar</button></div>
+</div>
+<div class="card"><h2>2 · Mandanos el comprobante</h2>
+<label for="mv">Tu número de móvil</label><input id="mv" inputmode="numeric" maxlength="5" placeholder="Ej.: 683">
+<a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">📲 Mandar comprobante por WhatsApp</a>
+<p class="muted">Se abre el WhatsApp de la cobranza (341 313-8944) con el mensaje escrito: adjuntá la captura del comprobante y enviá.</p></div>
+</main>
+<script>
+const W="5493413138944",mv=document.getElementById("mv"),wa=document.getElementById("wa");
+function link(){const m=mv.value.replace(/\D/g,"");wa.href="https://wa.me/"+W+"?text="+encodeURIComponent("Hola! Te mando el comprobante de transferencia"+(m?" del móvil "+m:"")+".")}
+mv.oninput=link;link();
+document.querySelectorAll("button[data-c]").forEach(b=>b.onclick=()=>{const t=b.dataset.c;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent="¡Copiado!";setTimeout(()=>b.textContent="Copiar",1500)}).catch(()=>prompt("Copiá el alias:",t))});
+</script></body></html>
