@@ -28,6 +28,28 @@ ol li:before{content:counter(n);position:absolute;left:0;top:-4px;width:66px;hei
 .foot{position:absolute;left:0;right:0;bottom:0;height:110px;background:#fff;color:#082D67;display:flex;align-items:center;justify-content:space-between;padding:0 90px;font-size:38px;font-weight:bold;border-top:10px solid #c8102e}
 .dots{position:absolute;right:100px;bottom:140px;display:flex;gap:14px}
 .dots i{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.3)}.dots i.on{background:#fff}
+
+/* animaciones al entrar cada pantalla */
+.slide .tag,.slide h1,.slide .sub,.slide .big,.slide li{opacity:0;transform:translateY(40px)}
+.slide.on .tag,.slide.on h1,.slide.on .sub,.slide.on .big,.slide.on li{animation:sube .8s cubic-bezier(.2,.8,.2,1) forwards}
+.slide.on .tag{animation-delay:.2s}.slide.on h1{animation-delay:.45s}.slide.on .sub,.slide.on .big{animation-delay:.9s}
+.slide.on li:nth-child(1){animation-delay:1.2s}.slide.on li:nth-child(2){animation-delay:1.7s}.slide.on li:nth-child(3){animation-delay:2.2s}
+@keyframes sube{to{opacity:1;transform:none}}
+.slide .card{opacity:0;transform:scale(.7) rotate(-4deg);overflow:hidden}
+.slide.on .card{animation:entra 1s .5s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes entra{to{opacity:1;transform:none}}
+.card:after{content:"";position:absolute;top:-50%;left:-80%;width:45%;height:200%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:rotate(18deg)}
+.slide.on .card:after{animation:destello 1.4s 1.6s ease-in-out,destello 1.4s 7s ease-in-out}
+@keyframes destello{from{left:-80%}to{left:140%}}
+.slide.on .card .q{animation:late 1.6s 2.2s ease-in-out infinite}
+@keyframes late{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.slide.on .card{box-shadow:0 20px 60px rgba(0,0,0,.35),0 0 0 0 rgba(255,255,255,.6)}
+.barra{position:absolute;left:0;bottom:110px;height:8px;background:#c8102e;width:0}
+.slide.on .barra{animation:llena 12s linear forwards}
+@keyframes llena{to{width:100%}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.slide.on .flash{animation:flash .6s ease-out}
+@keyframes flash{0%{opacity:.55}100%{opacity:0}}
 </style></head>
 <body>
 <div id="stage">
@@ -105,12 +127,25 @@ ol li:before{content:counter(n);position:absolute;left:0;top:-4px;width:66px;hei
     <div class="foot"><span>WhatsApp administración: 341 313-8944</span><span>Taxi 380mil</span></div>
   </section>
 
+  <section class="slide">
+    <div class="top"><div class="tag">CONTALE A TUS PASAJEROS</div>
+      <h1>Regalá viajes<br><span>en estas fiestas</span></h1>
+      <ul>
+        <li>Tarjetas de regalo de $10.000 a $100.000</li>
+        <li>Se compran desde el celu con Mercado Pago</li>
+        <li>Piden el taxi como siempre y pagan con el código</li>
+      </ul>
+    </div>
+    <div class="card"><img class="q" src="qr-regalo.png" alt=""><p>Regalá viajes<small>titular.radiotaxi380mil.com/regalo</small></p></div>
+    <div class="foot"><span>Un regalo distinto para Navidad</span><span>Taxi 380mil</span></div>
+  </section>
+
 </div>
 <script>
 const st = document.getElementById("stage"), S = [...document.querySelectorAll(".slide")];
 function fit(){ const k = Math.min(innerWidth/1920, innerHeight/1080); st.style.transform = `translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`; }
 addEventListener("resize", fit); fit();
-S.forEach(s => { const d = document.createElement("div"); d.className = "dots"; d.innerHTML = S.map(() => "<i></i>").join(""); s.appendChild(d); });
+S.forEach(s => { s.insertAdjacentHTML("beforeend", '<div class="barra"></div><div class="flash"></div>'); const d = document.createElement("div"); d.className = "dots"; d.innerHTML = S.map(() => "<i></i>").join(""); s.appendChild(d); });
 let i = 0;
 function show(){ S.forEach((s, j) => { s.classList.toggle("on", j === i); s.querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k === i)); }); }
 show(); setInterval(() => { i = (i + 1) % S.length; show(); }, 12000);
