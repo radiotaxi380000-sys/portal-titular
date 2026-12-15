@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Tarifador LVC</title><style>
+:root{--az:#0b3d91;--azc:#e8eef9;--rojo:#c62828;--mut:#6b7280;--bg:#f5f7fb}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:#111}
+header{background:var(--az);color:#fff;padding:16px 16px 14px;border-bottom:4px solid var(--rojo)}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.85}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{margin:0 0 10px;font-size:16px;color:var(--az)}
+input{width:100%;font-size:17px;padding:12px;border:2px solid var(--azc);border-radius:10px;outline:none}input:focus{border-color:var(--az)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #eef1f6}
+.row:last-child{border-bottom:0}.loc{font-size:15px}.p{text-align:right;white-space:nowrap}
+.p b{font-size:17px;color:var(--az)}.p small{display:block;color:var(--mut);font-size:12px}
+.big{display:flex;gap:10px;flex-wrap:wrap}.big div{flex:1;min-width:140px;background:var(--azc);border-radius:10px;padding:10px}
+.big span{display:block;font-size:12px;color:var(--mut)}.big b{font-size:20px;color:var(--az)}
+ul{margin:0;padding-left:18px}li{margin:6px 0;font-size:14px;line-height:1.4}.note{font-size:12px;color:var(--mut)}
+</style></head><body>
+<header><h1>Tarifador LVC Traslados</h1><p>Radio Taxi 380mil · precios ida y vuelta (propuesta 13/11/2026)</p></header>
+<main>
+<div class="card"><h2>Dentro de Rosario</h2><div class="big"><div><span>Tramo LVC</span><b>$7.900</b></div><div><span>Al chofer</span><b>Reloj</b></div></div></div>
+<div class="card"><h2>Fuera de Rosario</h2>
+<input id="q" placeholder="Buscar localidad (ej.: Roldán)" autocomplete="off">
+<div id="lista" style="margin-top:8px"></div>
+<p class="note">En azul: total ida y vuelta LVC (la ida lleva el total y la vuelta va "sin cargo"). Abajo: solo ida (75%) y precio normal ida y vuelta.</p></div>
+<div class="card"><h2>Cómo se trabaja</h2><ul>
+<li>Ida y vuelta como <b>dos viajes separados</b>, sin espera: un móvil lo trae y otro lo lleva cuando avisan.</li>
+<li>En la planilla: <b>ida con el total</b> y <b>vuelta sin cargo</b>. El total se reparte entre los dos móviles.</li>
+<li><b>Negativo:</b> si la ida da negativo, LVC paga un tramo ($7.900), al móvil no se le paga y la vuelta queda sin cargo.</li>
+<li><b>Solo ida</b> (de Rosario a la localidad y se queda, o se lo busca allá y se lo trae sin volver): 75% de la ida y vuelta.</li>
+<li>Los precios toman el centro de cada localidad: si la dirección está en las afueras, se ajusta a los km reales.</li>
+<li>Para la vuelta, que avisen con media hora de anticipación. Los vouchers se firman en Calais.</li>
+</ul></div>
+</main>
+<script>
+const L=[["Villa Gobernador Gálvez (incl. Villa Diego y Pueblo Nuevo)",36000,22000],["Granadero Baigorria",43200,26400],["Pérez",46800,28600],["Capitán Bermúdez",54000,33000],["Funes",61200,37400],["Soldini",61200,37400],["Ibarlucea",64800,39600],["Alvear",64800,39600],["Fray Luis Beltrán",72000,44000],["Pueblo Esther",72000,44000],["Piñero",72000,44000],["San Lorenzo",90000,55000],["Zavalla",90000,55000],["General Lagos",90000,55000],["Roldán",93600,57200],["Álvarez",93600,57200],["Arroyo Seco",97200,59400],["Puerto General San Martín",108000,66000],["Fighiera",126000,77000],["Carlos Arnold",129600,79200],["Timbúes",144000,88000],["Carcarañá",162000,99000],["Oliveros",180000,110000],["Villa Constitución",198000,121000],["Casilda",216000,132000],["Cañada de Gómez",234000,143000],["San Nicolás",234000,143000],["Firmat",378000,231000],["Coronda",450000,275000],["Venado Tuerto",594000,363000],["Santa Fe",612000,374000]];
+const nrm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const m=n=>"$"+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function r(){const q=nrm(document.getElementById("q").value.trim());const x=L.filter(a=>!q||nrm(a[0]).includes(q));
+document.getElementById("lista").innerHTML=x.length?x.map(a=>'<div class="row"><div class="loc">'+esc(a[0])+'</div><div class="p"><b>'+m(a[2])+'</b><small>Solo ida '+m(Math.round(a[2]*0.75/100)*100)+'</small><small>Normal '+m(a[1])+'</small></div></div>').join(""):'<p class="note">No hay localidades con ese nombre.</p>'}
+document.getElementById("q").oninput=r;r();
+</script></body></html>
