@@ -20,7 +20,8 @@ h2{font-size:16px;margin-bottom:8px}
 label{display:block;font-size:14px;font-weight:600;margin-top:10px;color:var(--suave)}
 input,select{width:100%;border:1.5px solid var(--borde);border-radius:10px;padding:11px;font:inherit;font-size:16px;margin-top:5px;background:#fbfdff}
 .btn{border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;width:100%;margin-top:12px;background:var(--azul);color:#fff}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
 .kpi{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:12px;text-align:center}
 .kpi b{display:block;font-size:26px;color:var(--azul)}.kpi.r b{color:var(--rojo)}.kpi small{color:var(--suave);font-size:12.5px}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -55,12 +56,18 @@ a.mp{color:var(--azul);font-weight:600;font-size:13px;white-space:nowrap}
   <section id="vApp" class="hidden">
     <div class="kpis">
       <div class="kpi"><b id="kSrv">0</b><small>Móviles en servicio ahora</small></div>
+      <div class="kpi"><b id="kEsc">0</b><small>Escaneos del QR</small></div>
       <div class="kpi"><b id="kVia">0</b><small>Viajes compartidos</small></div>
       <div class="kpi r"><b id="kAle">0</b><small>Para revisar</small></div>
     </div>
     <div class="card">
       <h2>En servicio ahora</h2>
       <div class="chips" id="srv"></div>
+    </div>
+    <div class="card">
+      <h2>Escaneos del QR</h2>
+      <p class="muted" style="margin:0 0 8px">Cada vez que alguien abre el QR de un auto (aunque después no comparta el viaje). Según el período elegido abajo.</p>
+      <div id="esc"></div>
     </div>
     <div class="card">
       <div class="filtros">
@@ -107,7 +114,19 @@ async function cargar(){
   $("hola").textContent = "Hola, " + r.nombre;
   $("kSrv").textContent = r.en_servicio.length;
   $("srv").innerHTML = r.en_servicio.length ? r.en_servicio.map(s => `<span>${esc(s.movil)} · ${esc(s.chofer)} · desde ${hora(s.desde)}</span>`).join("") : '<span class="muted" style="background:none">Ningún chofer tocó “Empiezo a trabajar” todavía.</span>';
+  pintarEsc();
   pintar();
+}
+function pintarEsc(){
+  const b = $("buscar").value.replace(/\D/g,"").replace(/^0+/,"");
+  let E = datos.escaneos || [];
+  if(b) E = E.filter(e => String(e.movil).replace(/^0+/,"") === b);
+  $("kEsc").textContent = (datos.escaneos || []).length;
+  if(!E.length){ $("esc").innerHTML = '<p class="muted">Nadie escaneó un QR en este período.</p>'; return; }
+  const g = {}; E.forEach(e => (g[e.movil] = g[e.movil] || []).push(e.at));
+  const movs = Object.keys(g).sort((a,c) => new Date(g[c][0]) - new Date(g[a][0]));
+  $("esc").innerHTML = `<p class="muted" style="margin:0 0 8px"><b>${movs.length}</b> móviles distintos · <b>${E.length}</b> escaneos</p>` +
+    movs.map(m => `<div class="fila"><div class="nm">${esc(m)}</div><div class="tx"><b>${g[m].length} ${g[m].length===1?"vez":"veces"}</b><br><small>${g[m].slice(0,6).map(fecha).join(" · ")}${g[m].length>6?" …":""}</small></div></div>`).join("");
 }
 const alerta = v => v.en_servicio === false || v.doble;
 function pintar(){
@@ -124,7 +143,7 @@ function pintar(){
     : '<p class="muted">No hay viajes para mostrar.</p>';
 }
 document.querySelectorAll(".filtros button").forEach(x => x.onclick = () => { filtro = x.dataset.f; document.querySelectorAll(".filtros button").forEach(y => y.classList.toggle("act", y === x)); pintar(); });
-$("dias").onchange = cargar; $("buscar").oninput = () => datos && pintar();
+$("dias").onchange = cargar; $("buscar").oninput = () => { if(datos){ pintarEsc(); pintar(); } };
 if(token) cargar();
 setInterval(() => { if(token && document.visibilityState === "visible") cargar(); }, 60000);
 </script>
