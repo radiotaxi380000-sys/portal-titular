@@ -50,6 +50,12 @@ ol li:before{content:counter(n);position:absolute;left:0;top:-4px;width:66px;hei
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .slide.on .flash{animation:flash .6s ease-out}
 @keyframes flash{0%{opacity:.55}100%{opacity:0}}
+
+.rkl{list-style:none;counter-reset:r;margin:0}
+.rkl li{counter-increment:r;display:flex;align-items:center;gap:22px;font-size:54px;font-weight:bold;padding:14px 0;border-bottom:2px solid #e6ecf5;opacity:1!important;transform:none!important;animation:none!important;padding-left:0!important}
+.rkl li:before{content:counter(r);width:74px;height:74px;border-radius:50%;background:#082D67;color:#fff;display:flex;align-items:center;justify-content:center;font-size:40px;flex:none;position:static!important}
+.rkl li:nth-child(1):before{background:#e0a800}.rkl li:nth-child(2):before{background:#9aa5b1}.rkl li:nth-child(3):before{background:#b0703c}
+.rkl li small{margin-left:auto;font-size:34px;color:#3b4a66;font-weight:normal}
 </style></head>
 <body>
 <div id="stage">
@@ -64,6 +70,15 @@ ol li:before{content:counter(n);position:absolute;left:0;top:-4px;width:66px;hei
     <div class="foot"><span>Más seguridad para el pasajero y para vos</span><span>Taxi 380mil</span></div>
   </section>
 
+
+  <section class="slide vacio" id="rank">
+    <div class="top"><div class="tag">🏆 RANKING DE LA SEMANA</div>
+      <h1>Los móviles<br><span>más escaneados</span></h1>
+      <p class="sub">Los pasajeros escanean la calco y viajan más tranquilos.<br>¿Tu móvil está acá?</p>
+    </div>
+    <div class="card rk" style="width:640px;top:150px;padding:26px 30px"><ol class="rkl" id="rkl"></ol><p style="font-size:30px;margin-top:6px">Escaneos de los últimos 7 días</p></div>
+    <div class="foot"><span>Pegá la calco donde el pasajero la vea desde atrás</span><span>Taxi 380mil</span></div>
+  </section>
   <section class="slide">
     <div class="top"><div class="tag">¿QUÉ VE EL PASAJERO?</div>
       <h1>Escanea el QR<br><span>y viaja tranquilo</span></h1>
@@ -148,7 +163,12 @@ addEventListener("resize", fit); fit();
 S.forEach(s => { s.insertAdjacentHTML("beforeend", '<div class="barra"></div><div class="flash"></div>'); const d = document.createElement("div"); d.className = "dots"; d.innerHTML = S.map(() => "<i></i>").join(""); s.appendChild(d); });
 let i = 0;
 function show(){ S.forEach((s, j) => { s.classList.toggle("on", j === i); s.querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k === i)); }); }
-show(); setInterval(() => { i = (i + 1) % S.length; show(); }, 12000);
+show(); setInterval(() => { let k=0; do { i = (i + 1) % S.length; k++; } while (S[i].classList.contains("vacio") && k < S.length); show(); }, 12000);
+/* ranking: se actualiza solo cada 10 minutos */
+function ranking(){ fetch("https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/qr_ranking_semana",{method:"POST",headers:{apikey:"sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l",Authorization:"Bearer sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l","Content-Type":"application/json"},body:"{}"})
+  .then(r=>r.json()).then(L=>{ const ol=document.getElementById("rkl"); ol.textContent=""; (Array.isArray(L)?L:[]).forEach(x=>{ const li=document.createElement("li"); li.append("Móvil "+String(x.movil).replace(/\D/g,"")); const sm=document.createElement("small"); sm.textContent=x.n+(x.n==1?" escaneo":" escaneos"); li.append(sm); ol.append(li); });
+  document.getElementById("rank").classList.toggle("vacio", !ol.children.length); }).catch(()=>{}); }
+ranking(); setInterval(ranking, 600000);
 /* se recarga sola cada hora, así toma los cambios que se suban */
 setTimeout(() => location.reload(), 3600000);
 </script>
