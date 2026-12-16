@@ -158,6 +158,10 @@
     <div class="card hidden" id="vQr" style="font-size:15px;line-height:1.5">
       <h2 style="font-size:20px;margin-bottom:4px">📲 Calcos con QR en los autos</h2>
       <p style="color:#555;margin:0 0 12px">Para que todos sepamos explicarlo si llama un pasajero, un chofer o un titular.</p>
+      <div style="background:#0b3d91;color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px"><b>📻 Para decir por radio en cada cambio de turno</b><br><span style="font-size:17px">"Muchachos, recuerden apretar <b>Empiezo a trabajar</b> en la app del QR, así al pasajero le sale su nombre. Y al terminar, <b>Terminé de trabajar</b>."</span></div>
+      <div style="border:2px solid #1f6fe0;border-radius:12px;padding:12px 14px;margin-bottom:14px"><b>🔎 Buscar un móvil</b> <span style="color:#555;font-size:13px">(ej.: llama un pasajero y dice "me subí al 245 y no me sale el chofer")</span>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="qrM" inputmode="numeric" placeholder="Número de móvil" style="max-width:200px"><button class="b pri" id="qrB">Buscar</button></div>
+        <div id="qrR" style="margin-top:10px"></div></div>
       <div style="background:#eef4ff;border-radius:12px;padding:12px 14px;margin-bottom:12px"><b>¿Qué es?</b><br>Cada auto tiene una calco con un QR <b>propio de ese móvil</b>. El pasajero lo escanea con la cámara del celular y se abre una página de la 380. <b>No tiene que bajar ninguna app ni registrarse.</b></div>
       <b>🧍 Qué ve el pasajero</b>
       <ul style="margin:4px 0 12px 20px;padding:0">
@@ -181,7 +185,9 @@
         <li><b>"No me aparece el nombre del chofer"</b>: el chofer no apretó "Empiezo a trabajar".</li>
         <li><b>"Mi auto no tiene la calco / se despegó"</b>: que pase por la cobranza.</li>
       </ul>
-      <div style="background:#fff6e0;border-radius:12px;padding:12px 14px"><b>¿Alguna duda que no esté acá?</b> Preguntale a Daniel.</div>
+      <div style="background:#fff6e0;border-radius:12px;padding:12px 14px"><b>💡 ¿Tenés una duda o una idea para mejorarlo?</b> Escribila acá y le llega a Daniel. Lo que preguntan los pasajeros y los choferes nos sirve mucho.
+        <textarea id="qrS" rows="3" style="width:100%;margin-top:8px" placeholder="Ej.: un pasajero preguntó si..."></textarea>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button class="b pri" id="qrSB">Enviar a Daniel</button><span id="qrSM" style="font-size:14px"></span></div></div>
     </div>
 
     <div class="hidden" id="vVac"><iframe id="vacFr" title="Vacaciones" style="width:100%;height:calc(100vh - 170px);min-height:560px;border:1px solid var(--borde);border-radius:14px;background:#fff"></iframe></div>
@@ -726,6 +732,23 @@ $("waAbrir").onclick = () => {
   if(String(t).replace(/\D/g, "") !== waSug) rpc("movil_tel_guardar", { p_clave: clave, p_movil: mv, p_tel: t, p_nombre: "", p_quien: yo || "" }).catch(() => {});
   waBox.style.display = "none";
 };
+
+/* ---------- Calcos QR ---------- */
+function qrHora(x){ if(!x) return ""; const d=new Date(x), h=new Date(); const hh=d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}); return d.toDateString()===h.toDateString()? "hoy "+hh : d.toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit"})+" "+hh; }
+$("qrB").onclick = async () => { const m=$("qrM").value.trim(); if(!m) return; $("qrR").textContent="Buscando…";
+  try{ const d = await rpc("sala_qr_movil",{p_clave:clave,p_movil:m});
+    if(!d || d.error){ $("qrR").textContent = d&&d.error==="clave"?"Volvé a entrar al panel.":"No se pudo buscar."; return; }
+    if(!d.existe){ $("qrR").innerHTML = "<b>No encuentro el móvil "+esc(d.movil)+".</b> Fijate el número."; return; }
+    let h = `<div style="font-size:16px"><b>Móvil ${esc(d.movil)}</b> · ${esc(d.patente||"")} ${esc(d.modelo||"")}</div>`;
+    if(d.chofer_completo) h += `<div style="color:#1e8449;font-weight:700;margin-top:4px">✅ En servicio: ${esc(d.chofer_completo)} (desde ${qrHora(d.desde)})</div><div style="font-size:13px;color:#555">Al pasajero le aparece el nombre.</div>`;
+    else if(d.ultimo_nombre) h += `<div style="color:#c0392b;font-weight:700;margin-top:4px">⚠️ Ahora no hay chofer en servicio</div><div style="font-size:13px;color:#555">El último fue ${esc(d.ultimo_nombre)} (${qrHora(d.ultimo_desde)}${d.ultimo_hasta?" a "+qrHora(d.ultimo_hasta):""}). Si está trabajando, que apriete "Empiezo a trabajar".</div>`;
+    else h += `<div style="color:#c0392b;font-weight:700;margin-top:4px">⚠️ Nunca apretó "Empiezo a trabajar"</div><div style="font-size:13px;color:#555">Que entre a titular.radiotaxi380mil.com/chofer con el móvil y su DNI. Si no lo deja, el titular lo tiene que cargar.</div>`;
+    h += `<div style="font-size:13px;color:#555;margin-top:6px">📲 Escaneos del QR en los últimos 7 días: <b>${d.escaneos7}</b>${d.ultimo_escaneo?" · último: "+qrHora(d.ultimo_escaneo):""}</div>`;
+    $("qrR").innerHTML = h; }catch(e){ $("qrR").textContent="Sin conexión."; } };
+$("qrM").addEventListener("keydown", e => { if(e.key==="Enter") $("qrB").click(); });
+$("qrSB").onclick = async () => { const t=$("qrS").value.trim(); if(t.length<3){ $("qrSM").textContent="Escribí la duda o la idea."; return; }
+  $("qrSB").disabled=true; try{ const d = await rpc("sala_qr_sugerir",{p_clave:clave,p_nombre:yo||"",p_texto:t});
+    if(d && d.ok){ $("qrS").value=""; $("qrSM").textContent="✔️ Enviado. ¡Gracias!"; } else $("qrSM").textContent="No se pudo enviar."; }catch(e){ $("qrSM").textContent="Sin conexión."; } $("qrSB").disabled=false; };
 </script>
 </body>
 </html>

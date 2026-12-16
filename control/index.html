@@ -60,6 +60,10 @@ a.mp{color:var(--azul);font-weight:600;font-size:13px;white-space:nowrap}
       <div class="kpi"><b id="kVia">0</b><small>Viajes compartidos</small></div>
       <div class="kpi r"><b id="kAle">0</b><small>Para revisar</small></div>
     </div>
+    <div class="card" id="sugC" style="display:none;border:2px solid #f0b46a">
+      <h2>💡 Dudas e ideas de la sala</h2>
+      <div id="sug"></div>
+    </div>
     <div class="card">
       <h2>En servicio ahora</h2>
       <div class="chips" id="srv"></div>
@@ -113,6 +117,8 @@ async function cargar(){
   datos = r; $("vLogin").classList.add("hidden"); $("vApp").classList.remove("hidden"); $("salir").classList.remove("hidden");
   $("hola").textContent = "Hola, " + r.nombre;
   $("kSrv").textContent = r.en_servicio.length;
+  { const S = r.sugerencias || []; $("sugC").style.display = S.length ? "" : "none";
+    $("sug").innerHTML = S.map(x => `<div style="padding:8px 0;border-bottom:1px solid #eee"><div class="muted" style="font-size:12px">${esc(x.autor||"Sala")} · ${new Date(x.creado).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>${esc(x.texto)}</div>`).join(""); }
   $("srv").innerHTML = r.en_servicio.length ? r.en_servicio.map(s => `<span>${esc(s.movil)} · ${esc(s.chofer)} · desde ${hora(s.desde)}</span>`).join("") : '<span class="muted" style="background:none">Ningún chofer tocó “Empiezo a trabajar” todavía.</span>';
   pintarEsc();
   pintar();
