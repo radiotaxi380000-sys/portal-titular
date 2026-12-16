@@ -88,6 +88,7 @@
       <button data-f="cior" id="tabCior">📋 Pegar reclamo del 147</button>
       <button data-f="pas" id="tabPas">★ Pasajeros<span class="n" id="n5"></span></button>
       <button data-f="cargar">+ Cargar objeto</button>
+      <button data-f="qr">📲 Calcos QR</button>
       <button data-f="vac">🏖 Vacaciones</button>
       <button data-f="ayuda">Links</button>
     </div>
@@ -152,6 +153,35 @@
       <div class="g2"><label>Nombre del pasajero / quién lo trajo<input id="cNom" maxlength="120"></label><label>Teléfono / WhatsApp<input id="cTel" maxlength="40"></label></div>
       <button class="b pri" style="margin-top:14px;padding:12px 18px" id="cBtn">Guardar</button>
       <p class="m" id="cMsg" style="margin-top:8px"></p>
+    </div>
+
+    <div class="card hidden" id="vQr" style="font-size:15px;line-height:1.5">
+      <h2 style="font-size:20px;margin-bottom:4px">📲 Calcos con QR en los autos</h2>
+      <p style="color:#555;margin:0 0 12px">Para que todos sepamos explicarlo si llama un pasajero, un chofer o un titular.</p>
+      <div style="background:#eef4ff;border-radius:12px;padding:12px 14px;margin-bottom:12px"><b>¿Qué es?</b><br>Cada auto tiene una calco con un QR <b>propio de ese móvil</b>. El pasajero lo escanea con la cámara del celular y se abre una página de la 380. <b>No tiene que bajar ninguna app ni registrarse.</b></div>
+      <b>🧍 Qué ve el pasajero</b>
+      <ul style="margin:4px 0 12px 20px;padding:0">
+        <li>Número de <b>móvil y patente</b>, para comprobar que se subió al auto correcto.</li>
+        <li>El <b>nombre del chofer</b>, solo si el chofer apretó "Empiezo a trabajar".</li>
+        <li><b>📍 Compartir mi viaje en vivo:</b> le manda a su familia un link para que lo sigan en el mapa. Usa el GPS <b>del celular del pasajero</b> (no el del auto) y dura como máximo 50 minutos; antes de cortar le pregunta si ya llegó.</li>
+        <li><b>💬 Mandar los datos del auto por WhatsApp</b> (móvil, patente y chofer).</li>
+        <li>Pedir otro taxi, guardar nuestro número, <b>"Me olvidé algo en el auto"</b> (objetos perdidos), regalar viajes y el formulario para <b>empresas</b> (traslados corporativos).</li>
+      </ul>
+      <b>🚕 Qué tiene que hacer el chofer</b>
+      <ul style="margin:4px 0 12px 20px;padding:0">
+        <li>Entrar a <b>titular.radiotaxi380mil.com/chofer</b> con el número de móvil y su DNI.</li>
+        <li>Al arrancar, apretar <b>"▶ Empiezo a trabajar"</b>, y al terminar, <b>"■ Terminé de trabajar"</b>. Así al pasajero le aparece su nombre.</li>
+        <li>Si no lo deja entrar, es porque <b>el titular no lo cargó</b>: el titular lo agrega en el Portal del Titular, en "Choferes de tu móvil".</li>
+      </ul>
+      <b>❓ Preguntas que pueden hacer</b>
+      <ul style="margin:4px 0 12px 20px;padding:0">
+        <li><b>"¿Me están rastreando el auto?"</b> No. El seguimiento lo prende el pasajero, con su celular, y solo durante el viaje.</li>
+        <li><b>"¿Cuesta algo?"</b> No, ni al pasajero ni al chofer.</li>
+        <li><b>"¿Se puede calificar al chofer?"</b> No, eso no lo maneja la empresa.</li>
+        <li><b>"No me aparece el nombre del chofer"</b>: el chofer no apretó "Empiezo a trabajar".</li>
+        <li><b>"Mi auto no tiene la calco / se despegó"</b>: que pase por la cobranza.</li>
+      </ul>
+      <div style="background:#fff6e0;border-radius:12px;padding:12px 14px"><b>¿Alguna duda que no esté acá?</b> Preguntale a Daniel.</div>
     </div>
 
     <div class="hidden" id="vVac"><iframe id="vacFr" title="Vacaciones" style="width:100%;height:calc(100vh - 170px);min-height:560px;border:1px solid var(--borde);border-radius:14px;background:#fff"></iframe></div>
@@ -397,7 +427,7 @@ function pintar(){
   { const nl = notasT.filter(n=>!n.leido_en).length; $("n6").textContent = nl || ""; }
   $("vPas").classList.toggle("hidden", filtro!=="pas"); if(filtro==="pas") pintarPas(); $("n5").textContent = pas ? (pas.calif.filter(c=>!c.visto && c.estrellas<=3).length + pas.empresas.filter(e=>!e.visto).length) || "" : "";
   $("vCargar").classList.toggle("hidden", filtro!=="cargar"); $("vCior").classList.toggle("hidden", filtro!=="cior"); $("vAyuda").classList.toggle("hidden", filtro!=="ayuda");
-  $("vVac").classList.toggle("hidden", filtro!=="vac"); if(filtro==="vac" && !$("vacFr").src) $("vacFr").src = "../vacaciones/";
+  $("vQr").classList.toggle("hidden", filtro!=="qr"); $("vVac").classList.toggle("hidden", filtro!=="vac"); if(filtro==="vac" && !$("vacFr").src) $("vacFr").src = "../vacaciones/";
   const L = filtro==="buscando"?busc:filtro==="guardados"?guard:filtro==="resueltos"?res:null;
   $("lista").classList.toggle("hidden", !L);
   if(L) $("lista").innerHTML = L.length ? L.map(tarjeta).join("") : '<div class="vacio">No hay nada acá por ahora.</div>';
