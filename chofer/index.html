@@ -84,6 +84,10 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="sub">Dejá esta pantalla abierta: te llegan los pedidos de pasajeros que estén cerca.</div>
     <div class="lib"><button id="bLib">🟢 Libre</button><button id="bOcu">🟠 Ocupado</button></div>
     <div class="gps" id="gps">📍 Activando ubicación…</div>
+    <div id="gpsAviso" class="hidden" style="margin-top:10px;background:#fdecea;border:2px solid #c0392b;border-radius:12px;padding:12px;font-size:15px;color:#7b1d14">
+      <b>⚠️ Sin ubicación te llegan menos viajes</b><br>El sistema no sabe dónde estás, así que primero se los da a los que están más cerca.
+      <button class="btn pri" id="bGps" style="margin-top:8px;padding:12px;background:#c0392b">📍 Activar ubicación</button>
+      <div style="font-size:13px;margin-top:6px">Si no te lo pregunta: tocá el 🔒 candado arriba, al lado de la dirección → <b>Permisos</b> → <b>Ubicación</b> → <b>Permitir</b>. Y fijate que el GPS del celu esté prendido.</div></div>
     <div id="avBox" style="margin-top:10px;background:#fff4e5;border:1px solid #f0b46a;border-radius:12px;padding:10px 12px;font-size:14px">
       <b>🔔 Avisos con el celu bloqueado</b><br>Activalos y te suena aunque tengas la pantalla apagada o estés en otra app.
       <button class="btn pri" id="bAv" style="margin-top:8px;padding:12px">🔔 Activar avisos</button></div>
@@ -177,6 +181,7 @@ async function pushSub(pedirPermiso){
 async function avisos(pedir){ try{ const sub = await pushSub(pedir); if(sub){ await rpc("push_guardar_chofer",{p_movil:mov,p_dni:dni,p_sub:sub}); $("avBox").innerHTML = "✅ <b>Avisos activados.</b> Te suena aunque tengas el celu bloqueado. Igual, mientras estés libre, abrí esta pantalla de vez en cuando para que se actualice tu ubicación."; $("avBox").style.background="#eaf7ef"; $("avBox").style.borderColor="#bfe5cc"; }
   else if(pedir) alert("No se pudieron activar. Fijate que el navegador tenga permiso de notificaciones (Configuración del celu > Apps > Chrome > Notificaciones)."); }catch(e){ if(pedir) alert("No se pudieron activar los avisos en este celular."); } }
 $("bAv").onclick = () => avisos(true);
+$("bGps").onclick = () => navigator.geolocation && navigator.geolocation.getCurrentPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); tick(); }, e => alert(e.code === 1 ? "El celular no deja usar la ubicación. Tocá el candado al lado de la dirección → Permisos → Ubicación → Permitir." : "No se pudo encontrar tu ubicación. Fijate que el GPS esté prendido."), {enableHighAccuracy:true, timeout:20000});
 /* ---------- Mapa de demanda ---------- */
 let dmM = null, dmCapa = null, dmYo = null, dmT = null, dmCentrado = false;
 async function dmCargar(){
@@ -206,7 +211,7 @@ function beep(){ try{ const c = new (window.AudioContext||window.webkitAudioCont
 async function despertar(){ try{ if("wakeLock" in navigator && !lock){ lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } }catch(e){} }
 function arrancar(){
   if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); avisos(false); setTimeout(dmCargar, 800);
-  if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; }, e => { $("gps").textContent = "⚠️ Activá la ubicación del celular para recibir viajes."; }, {enableHighAccuracy:true, maximumAge:10000, timeout:20000});
+  if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }, e => { if(!pos || e.code === 1){ $("gps").textContent = "⚠️ Sin ubicación"; $("gpsAviso").classList.remove("hidden"); } }, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
   tick();
 }
 function parar(){ activo = false; $("vDesp").classList.add("hidden"); $("vOfe").classList.add("hidden"); if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } clearTimeout(loopT); if(lock){ lock.release(); lock = null; } }
