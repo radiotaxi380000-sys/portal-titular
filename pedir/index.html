@@ -69,8 +69,10 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px
       <div class="sub" id="eCho"></div>
     </div>
     <div id="eCen" class="hidden">
-      <div class="est">Te está atendiendo la central</div>
-      <p class="sub" style="margin-top:6px">Ahora no hay un taxi libre cerca para tomarlo directo. La central ya tiene tu pedido y te manda el próximo. Si querés, llamanos al <b>4-380.000</b>.</p>
+      <div class="est">Ahora no hay un taxi libre en la app</div>
+      <p class="sub" style="margin-top:6px">Pedilo por WhatsApp o por teléfono y te lo mandamos enseguida:</p>
+      <a class="btn ok" id="bWa" href="#" target="_blank" rel="noopener" style="background:#25d366;text-decoration:none">💬 Pedir por WhatsApp</a>
+      <a class="btn pri" href="tel:+543414380000" style="text-decoration:none">📞 Llamar al 4-380.000</a>
     </div>
     <div id="eFin" class="hidden"><div class="est" id="eFinT"></div></div>
     <button class="btn sec" id="bCanc">Cancelar el pedido</button>
@@ -102,7 +104,7 @@ async function libres(){
   try{ const L2 = await rpc("mapa_libres"); capa.clearLayers();
     (L2||[]).forEach(t => L.marker([t.lat,t.lng], {icon:icTaxi, interactive:false}).addTo(capa));
     const n = (L2||[]).length; $("nLib").className = "libres" + (n ? "" : " cero");
-    $("nLib").textContent = n ? "🟢 " + n + (n===1 ? " taxi libre" : " taxis libres") + " de la 380 ahora" : "Ahora no vemos taxis libres en el mapa: igual pedilo y te atiende la central";
+    $("nLib").textContent = n ? "🟢 " + n + (n===1 ? " taxi libre" : " taxis libres") + " de la 380 ahora" : "Ahora no vemos taxis libres en el mapa: igual pedilo, y si no hay ninguno te pasamos a WhatsApp";
   }catch(e){}
 }
 
@@ -130,6 +132,8 @@ async function seguir(){
     yo.setLatLng([d.lat, d.lng]);
     $("eBus").classList.toggle("hidden", d.estado !== "buscando");
     $("eCen").classList.toggle("hidden", d.estado !== "central");
+    if(d.estado === "central"){ $("bCanc").classList.add("hidden"); const nom = st.get("pd_nom") || "";
+      $("bWa").href = "https://wa.me/543414380000?text=" + encodeURIComponent("Hola, quiero pedir un taxi en " + (d.dir||"") + (nom ? ". Soy " + nom : "") + "."); }
     $("eOk").classList.toggle("hidden", !(d.estado === "aceptado" || d.estado === "llego"));
     if(d.estado === "aceptado" || d.estado === "llego"){
       $("eMov").textContent = d.movil; $("ePat").textContent = d.patente ? fmtPat(d.patente) : "—";
@@ -143,11 +147,13 @@ async function seguir(){
     } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
     if(d.estado === "terminado" || d.estado === "despachado"){ fin("¡Gracias por viajar con la 380!"); return; }
     if(d.estado === "cancelado"){ fin("El pedido se canceló."); return; }
+    if(d.estado === "whatsapp"){ fin("Seguí el pedido por WhatsApp 💬"); return; }
     ultimo = d.estado;
   }catch(e){}
   setTimeout(seguir, 5000);
 }
 $("bCanc").onclick = async () => { if(!ped || !confirm("¿Cancelar el pedido?")) return; try{ await rpc("pedido_cancelar", {p_id:ped.id, p_token:ped.token}); }catch(e){} fin("Pediste cancelar el viaje."); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } };
+$("bWa").addEventListener("click", () => { if(ped) rpc("pedido_whatsapp", {p_id:ped.id, p_token:ped.token}).catch(()=>{}); setTimeout(() => fin("Seguí el pedido por WhatsApp 💬"), 400); });
 $("bOtro").onclick = () => { location.reload(); };
 
 

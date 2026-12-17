@@ -768,7 +768,7 @@ $("qrSB").onclick = async () => { const t=$("qrS").value.trim(); if(t.length<3){
 let mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
 function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa").setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
 function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], iconAnchor:[15,15]}); }
-const mpTxt = {buscando:"Buscando taxi", aceptado:"En camino", llego:"Taxi en la puerta", central:"SIN TAXI · despachar por radio"};
+const mpTxt = {buscando:"Buscando taxi", aceptado:"En camino", llego:"Taxi en la puerta", central:"SIN TAXI EN LA APP · se le ofreció WhatsApp (o despachar por radio)"};
 async function mpCargar(){
   if(!clave) return;
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return;
