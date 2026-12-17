@@ -113,6 +113,11 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="info">Mientras estás en servicio, el pasajero que escanea el QR del auto ve tu nombre y que el auto está trabajando. Si te olvidás de terminar, se apaga solo a las 14 horas.</div>
     <button class="btn sec" id="bSalir">Cambiar de móvil o de chofer</button>
   </div>
+  <div class="ofe hidden" id="vCan" style="background:rgba(120,20,10,.92)"><div class="card">
+    <div class="t" style="color:#c0392b">❌ El pasajero canceló</div>
+    <div class="dir" id="cDir"></div><div class="sub">No vayas a buscarlo. Ya quedaste libre para el próximo viaje.</div>
+    <button class="btn grande pri" id="bCanOk" style="margin-top:14px">Entendido</button>
+  </div></div>
   <div class="ofe hidden" id="vOfe"><div class="card">
     <div class="t">🚕 ¡Pasajero cerca!</div>
     <div class="dir" id="oDir"></div><div class="sub" id="oKm"></div><div id="oNota" style="font-size:15px;margin-top:6px;color:var(--texto)"></div>
@@ -223,6 +228,7 @@ async function tick(){
       const o = d.oferta;
       if(o && !d.viaje){ if(ofeId !== o.id){ ofeId = o.id; beep(); } $("vOfe").classList.remove("hidden"); $("oDir").textContent = o.dir || "Pasajero"; $("oNota").textContent = o.nota || ""; $("oKm").textContent = o.km != null ? "A " + String(o.km).replace(".",",") + " km" : ""; cuenta(o.seg); }
       else { $("vOfe").classList.add("hidden"); ofeId = null; }
+      if(d.cancelado && st.get("ch_canc") !== d.cancelado.id){ st.set("ch_canc", d.cancelado.id); $("cDir").textContent = (d.cancelado.dir || "") + (d.cancelado.nombre ? " · " + d.cancelado.nombre : ""); $("vCan").classList.remove("hidden"); beep(); }
       viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
@@ -236,6 +242,7 @@ async function tick(){
 let segT = null;
 function cuenta(s){ clearInterval(segT); let n = s; $("oSeg").textContent = n; segT = setInterval(() => { n--; $("oSeg").textContent = Math.max(0,n); if(n <= 0){ clearInterval(segT); $("vOfe").classList.add("hidden"); } }, 1000); }
 async function accion(a, id){ try{ const d = await rpc("chofer_pedido", {p_movil:mov, p_dni:dni, p_id:id, p_accion:a}); if(d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); }
+$("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bRec").onclick = () => { $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
 $("bLle").onclick = () => viaje && accion("llegue", viaje.id);
