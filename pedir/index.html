@@ -37,6 +37,13 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px
 .taxi-ic{font-size:26px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .yo-ic{width:22px;height:22px;border-radius:50%;background:var(--azul);border:4px solid #fff;box-shadow:0 0 0 2px var(--azul),0 3px 8px rgba(0,0,0,.4)}
 .hidden{display:none!important}
+details.mas{border:1.5px solid var(--borde);border-radius:12px;padding:10px 12px;margin-top:12px;background:#fbfdff}
+details.mas summary{font-weight:700;color:var(--azul);cursor:pointer;font-size:15px}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--texto);margin-top:10px}
+.chk input{width:22px;height:22px;margin:0;flex:none}
+.seg2{display:flex;gap:8px;margin-top:6px}.seg2 button{flex:1;border:1.5px solid var(--borde);background:#fff;border-radius:12px;padding:11px;font:inherit;font-weight:700;color:var(--suave)}
+.seg2 .on{background:var(--azul);border-color:var(--azul);color:#fff}
+select{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px;font:inherit;font-size:16px;margin-top:4px;background:#fbfdff;color:var(--texto)}
 .prueba{background:#fff4e5;border:1px solid #f0b46a;border-radius:10px;padding:8px 10px;font-size:12px;color:#6b3d00;margin-bottom:10px}
 </style>
 </head>
@@ -54,6 +61,19 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px
     <label>¿A dónde vas? <span style="font-weight:400">(opcional, para ver el precio)</span><input id="fDes" maxlength="120" placeholder="Ej.: Oroño 1200"></label>
     <div style="display:flex;gap:8px;align-items:flex-end"><label style="flex:1">Tarifa<select id="fTar" style="width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px;font:inherit;font-size:16px;margin-top:4px;background:#fbfdff"><option value="1">Común</option><option value="2">Jubilados y fuerzas</option></select></label></div>
     <div id="precio" class="hidden" style="background:#eef4ff;border-radius:12px;padding:12px;margin-top:10px"></div>
+    <label>¿Para cuándo?</label>
+    <div class="seg2"><button type="button" id="cAhora" class="on">Ahora</button><button type="button" id="cRes">📅 Reservar</button></div>
+    <label id="lRes" class="hidden">Día y hora<input id="fRes" type="datetime-local"></label>
+    <details class="mas"><summary>Más opciones (mascota, valijas, varios autos, pago…)</summary>
+      <label>Cantidad de autos<select id="fCant"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label class="chk"><input type="checkbox" id="oMas"> 🐕 Viajo con mascota</label>
+      <label class="chk"><input type="checkbox" id="oVal"> 🧳 Llevo valijas o necesito el baúl</label>
+      <label class="chk"><input type="checkbox" id="oSil"> ♿ Silla de ruedas o movilidad reducida</label>
+      <label class="chk"><input type="checkbox" id="oBeb"> 👶 Viajo con bebé o cochecito</label>
+      <label>Forma de pago<select id="fPago"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Cuenta corriente (empresa)</option></select></label>
+      <label id="lEmp" class="hidden">Empresa y quién autoriza<input id="fEmp" maxlength="80" placeholder="Ej.: Empresa SA – Juan Pérez"></label>
+      <label>Comentario para el chofer<input id="fCom" maxlength="120" placeholder="Ej.: timbre 3B, espero en la esquina"></label>
+    </details>
     <label>Tu nombre<input id="fNom" maxlength="60" autocomplete="given-name"></label>
     <label>Tu celular<input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Ej.: 341 555-1234"></label>
     <button class="btn pri" id="bPedir">🚕 Pedir taxi</button>
@@ -68,9 +88,13 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px
       <div class="auto"><div class="nm"><small>MÓVIL</small><b id="eMov"></b></div><div class="pat" id="ePat">—</div></div>
       <div class="sub" id="eCho"></div>
     </div>
+    <div id="eRes" class="hidden">
+      <div class="est">📅 ¡Reserva recibida!</div>
+      <p class="sub" style="margin-top:6px" id="eResT"></p>
+    </div>
     <div id="eCen" class="hidden">
-      <div class="est">Ahora no hay un taxi libre en la app</div>
-      <p class="sub" style="margin-top:6px">Pedilo por WhatsApp o por teléfono y te lo mandamos enseguida:</p>
+      <div class="est" id="eCenT">Ahora no hay un taxi libre en la app</div>
+      <p class="sub" style="margin-top:6px" id="eCenS">Pedilo por WhatsApp o por teléfono y te lo mandamos enseguida:</p>
       <a class="btn ok" id="bWa" href="#" target="_blank" rel="noopener" style="background:#25d366;text-decoration:none">💬 Pedir por WhatsApp</a>
       <a class="btn pri" href="tel:+543414380000" style="text-decoration:none">📞 Llamar al 4-380.000</a>
     </div>
@@ -114,9 +138,11 @@ $("bPedir").onclick = async () => {
   if(dir.length < 3){ $("pErr").textContent = "Escribí la dirección o una referencia."; return; }
   $("bPedir").disabled = true; $("pErr").textContent = "";
   const c = yo.getLatLng();
-  const des = $("fDes").value.trim(), nota = [des ? "Va a: " + des : "", $("fTar").value === "2" ? "Tarifa 2" : "", precioTxt].filter(Boolean).join(" · ");
-  try{ const d = await rpc("pedido_crear", {p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota});
-    if(d.error){ $("pErr").textContent = d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : "Revisá los datos."; }
+  const des = $("fDes").value.trim(), nota = [...opcionesTxt(), des ? "Va a: " + des : "", $("fTar").value === "2" ? "Tarifa 2" : "", precioTxt].filter(Boolean).join(" · ");
+  let res = null; if(reservar){ const v = $("fRes").value; if(!v || new Date(v) < new Date(Date.now()+15*60000)){ $("pErr").textContent = "Para reservar elegí un horario con al menos 15 minutos de anticipación."; $("bPedir").disabled = false; return; } res = new Date(v).toISOString(); }
+  if(/Cuenta/.test($("fPago").value) && $("fEmp").value.trim().length < 3){ $("pErr").textContent = "Poné la empresa de la cuenta corriente."; $("bPedir").disabled = false; return; }
+  try{ const d = await rpc("pedido_crear2", {p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res});
+    if(d.error){ $("pErr").textContent = d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="fecha" ? "Las reservas son hasta 30 días antes." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : "Revisá los datos."; }
     else { st.set("pd_nom", nom); st.set("pd_tel", tel); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); mostrarEstado(); seguir(); }
   }catch(e){ $("pErr").textContent = "Sin conexión. Probá de nuevo."; }
   $("bPedir").disabled = false;
@@ -132,8 +158,11 @@ async function seguir(){
     yo.setLatLng([d.lat, d.lng]);
     $("eBus").classList.toggle("hidden", d.estado !== "buscando");
     $("eCen").classList.toggle("hidden", d.estado !== "central");
-    if(d.estado === "central"){ $("bCanc").classList.add("hidden"); const nom = st.get("pd_nom") || "";
-      $("bWa").href = "https://wa.me/543414380000?text=" + encodeURIComponent("Hola, quiero pedir un taxi en " + (d.dir||"") + (nom ? ". Soy " + nom : "") + "."); }
+    $("eRes").classList.toggle("hidden", d.estado !== "reserva");
+    if(d.estado === "reserva"){ const r = new Date(d.reserva); $("eResT").innerHTML = "Para el <b>" + r.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"numeric"}) + " a las " + r.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}) + "</b>" + (d.cantidad>1 ? " · " + d.cantidad + " autos" : "") + ".<br>La central ya la tiene. Si necesitás cambiar algo, llamá al 4-380.000."; }
+    if(d.estado === "central"){ $("eCenT").textContent = d.cantidad>1 ? "La central ya tiene tu pedido de " + d.cantidad + " autos" : "Ahora no hay un taxi libre en la app"; $("eCenS").textContent = d.cantidad>1 ? "Te los mandamos enseguida. Si querés, seguí por WhatsApp o llamá:" : "Pedilo por WhatsApp o por teléfono y te lo mandamos enseguida:"; }
+    if(d.estado === "central"){ if(d.cantidad <= 1) $("bCanc").classList.add("hidden"); const nom = st.get("pd_nom") || "";
+      $("bWa").href = "https://wa.me/543414380000?text=" + encodeURIComponent("Hola, quiero pedir " + (d.cantidad>1 ? d.cantidad + " taxis" : "un taxi") + " en " + (d.dir||"") + (nom ? ". Soy " + nom : "") + "."); }
     $("eOk").classList.toggle("hidden", !(d.estado === "aceptado" || d.estado === "llego"));
     if(d.estado === "aceptado" || d.estado === "llego"){
       $("eMov").textContent = d.movil; $("ePat").textContent = d.patente ? fmtPat(d.patente) : "—";
@@ -145,7 +174,8 @@ async function seguir(){
       if(ultimo !== d.estado && navigator.vibrate) navigator.vibrate([200,100,200]);
       $("bCanc").classList.toggle("hidden", d.estado === "llego");
     } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
-    if(d.estado === "terminado" || d.estado === "despachado"){ fin("¡Gracias por viajar con la 380!"); return; }
+    if(d.estado === "terminado"){ fin("¡Gracias por viajar con la 380!"); return; }
+    if(d.estado === "despachado"){ fin("✔ La central ya tomó tu pedido" + (d.movil ? ": va el móvil " + d.movil : "") + "."); return; }
     if(d.estado === "cancelado"){ fin("El pedido se canceló."); return; }
     if(d.estado === "whatsapp"){ fin("Seguí el pedido por WhatsApp 💬"); return; }
     ultimo = d.estado;
@@ -157,6 +187,21 @@ $("bWa").addEventListener("click", () => { if(ped) rpc("pedido_whatsapp", {p_id:
 $("bOtro").onclick = () => { location.reload(); };
 
 
+
+/* ---------- Opciones ---------- */
+let reservar = false;
+$("cAhora").onclick = () => { reservar = false; $("cAhora").className = "on"; $("cRes").className = ""; $("lRes").classList.add("hidden"); botonTxt(); };
+$("cRes").onclick = () => { reservar = true; $("cRes").className = "on"; $("cAhora").className = ""; $("lRes").classList.remove("hidden");
+  if(!$("fRes").value){ const d = new Date(Date.now()+60*60000); d.setMinutes(Math.ceil(d.getMinutes()/15)*15,0,0); $("fRes").value = new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,16); } botonTxt(); };
+$("fPago").onchange = () => $("lEmp").classList.toggle("hidden", !/Cuenta/.test($("fPago").value));
+$("fCant").onchange = botonTxt;
+function botonTxt(){ const n = +$("fCant").value; $("bPedir").textContent = reservar ? "📅 Reservar " + (n>1 ? n + " taxis" : "taxi") : "🚕 Pedir " + (n>1 ? n + " taxis" : "taxi"); }
+function opcionesTxt(){ const o = [];
+  if(+$("fCant").value > 1) o.push("🚕 " + $("fCant").value + " autos");
+  if($("oMas").checked) o.push("🐕 Con mascota"); if($("oVal").checked) o.push("🧳 Valijas/baúl"); if($("oSil").checked) o.push("♿ Silla de ruedas"); if($("oBeb").checked) o.push("👶 Bebé/cochecito");
+  o.push("💵 " + $("fPago").value + (/Cuenta/.test($("fPago").value) && $("fEmp").value.trim() ? ": " + $("fEmp").value.trim() : ""));
+  if($("fCom").value.trim()) o.push("💬 " + $("fCom").value.trim());
+  return o; }
 /* ---------- Precio estimado (igual que el tarifador) ---------- */
 let TAR = {t1:{bajada:2752,ficha:116},t2:{bajada:2148,ficha:101},fichas10:13}, precioTxt = "";
 fetch("https://script.google.com/macros/s/AKfycbx04IqE0ldXN-cHvTViRAfzCFyYea0o39AAByjyRT_L3qr1gKA9ctDjMsbRlLuKRlwi/exec",{cache:"no-store"}).then(r=>r.json()).then(d=>{ if(d && d.tarifas && d.tarifas.t1) TAR = d.tarifas; }).catch(()=>{});

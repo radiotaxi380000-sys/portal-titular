@@ -162,7 +162,7 @@
       <div style="display:flex;gap:12px;flex-wrap:wrap">
         <div id="mpMapa" style="flex:2 1 520px;height:calc(100vh - 190px);min-height:480px;border:1px solid var(--borde);border-radius:14px"></div>
         <div style="flex:1 1 300px;max-height:calc(100vh - 190px);overflow:auto">
-          <div class="card" style="margin-bottom:10px;background:#fff4e5;border-color:#f0b46a;font-size:13px">Pedidos que hacen los pasajeros desde la página. Primero se le ofrecen al taxi libre más cercano; si en 2 minutos nadie lo toma, aparece en <b style="color:#c0392b">rojo</b> para despacharlo por radio.</div>
+          <div class="card" style="margin-bottom:10px;background:#fff4e5;border-color:#f0b46a;font-size:13px">Pedidos que hacen los pasajeros desde la página. Primero se le ofrecen al taxi libre más cercano; si nadie lo toma, aparece en <b style="color:#c0392b">rojo</b>: cargalo en el sistema y tocá <b>"Lo cargué en el sistema"</b>. Las <b>reservas</b> y los pedidos de <b>varios autos</b> también caen acá.</div>
           <div id="mpRes" style="font-size:14px;margin-bottom:8px"></div>
           <div id="mpLista"></div>
         </div>
@@ -768,11 +768,11 @@ $("qrSB").onclick = async () => { const t=$("qrS").value.trim(); if(t.length<3){
 let mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
 function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa").setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
 function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], iconAnchor:[15,15]}); }
-const mpTxt = {buscando:"Buscando taxi", aceptado:"En camino", llego:"Taxi en la puerta", central:"SIN TAXI EN LA APP · se le ofreció WhatsApp (o despachar por radio)"};
+const mpTxt = {reserva:"📅 RESERVA", buscando:"Buscando taxi", aceptado:"En camino", llego:"Taxi en la puerta", central:"SIN TAXI EN LA APP · se le ofreció WhatsApp (o despachar por radio)"};
 async function mpCargar(){
   if(!clave) return;
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return;
-    const P = d.pedidos||[], T = d.taxis||[], cen = P.filter(p=>p.estado==="central");
+    const P = d.pedidos||[], T = d.taxis||[], cen = P.filter(p=>p.estado==="central"||p.estado==="reserva");
     $("n8").textContent = cen.length || "";
     cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ try{ chicharra(); }catch(e){} } } }); mpPrimera = false;
     if(filtro!=="mapa" || !mpM) return;
@@ -782,14 +782,16 @@ async function mpCargar(){
     $("mpRes").innerHTML = `🟢 Libres: <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados: <b>${T.filter(t=>!t.libre).length}</b> · Pedidos activos: <b>${P.length}</b>`;
     $("mpLista").innerHTML = P.length ? P.map(p => `<div class="it" style="border-left:5px solid ${p.estado==="central"?"#c0392b":p.estado==="buscando"?"#f0b46a":"#1e8449"}">
       <div style="font-weight:700;color:${p.estado==="central"?"#c0392b":"inherit"}">${mpTxt[p.estado]||esc(p.estado)}${p.movil?" · móvil "+esc(p.movil):p.ofrecido?" · ofrecido al "+esc(p.ofrecido):""}</div>
-      <div style="font-size:16px;margin-top:2px"><b>${esc(p.dir)}</b></div>
+      ${p.reserva?`<div style="font-size:17px;font-weight:800;color:#0b3d91">📅 ${new Date(p.reserva).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>`:""}
+      <div style="font-size:16px;margin-top:2px"><b>${esc(p.dir)}</b>${p.cantidad>1?` · <b style="color:#c0392b">${p.cantidad} AUTOS</b>`:""}</div>
+      ${p.nota?`<div style="font-size:13px;margin-top:3px">${esc(p.nota)}</div>`:""}
       <div class="m">${esc(p.nombre)} · ${esc(p.tel)} · ${new Date(p.creado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</div>
-      ${p.estado==="central"?`<div class="acc"><button class="b pri" data-mpdesp="${p.id}">Lo despachamos por radio</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay pedidos por la app ahora.</div>';
+      ${p.estado==="central"||p.estado==="reserva"?`<div class="acc"><button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay pedidos por la app ahora.</div>';
   }catch(e){}
 }
 document.addEventListener("click", async e => {
   const a = e.target.closest("[data-mpdesp]"), c = e.target.closest("[data-mpcanc]"); if(!a && !c) return;
-  let m = ""; if(a){ m = (prompt("¿Qué móvil lo va a buscar?")||"").replace(/\D/g,""); if(!m) return; } else if(!confirm("¿Cancelar este pedido?")) return;
+  let m = ""; if(a){ const r = prompt("Listo. Si ya sabés qué móvil va, ponelo (si no, dejalo vacío):",""); if(r===null) return; m = r.replace(/\D/g,""); } else { if(!confirm("¿Cancelar este pedido?")) return; m = "CANCELAR"; }
   try{ await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"mpdesp":"mpcanc"],p_movil:m}); }catch(err){} mpCargar();
 });
 setInterval(mpCargar, 8000);

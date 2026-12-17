@@ -100,7 +100,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
   </div>
   <div class="ofe hidden" id="vOfe"><div class="card">
     <div class="t">🚕 ¡Pasajero cerca!</div>
-    <div class="dir" id="oDir"></div><div class="sub" id="oKm"></div>
+    <div class="dir" id="oDir"></div><div class="sub" id="oKm"></div><div id="oNota" style="font-size:15px;margin-top:6px;color:var(--texto)"></div>
     <div class="seg" id="oSeg">30</div>
     <button class="btn grande on" id="bAce">ACEPTAR</button>
     <button class="btn sec" id="bRec">No puedo</button>
@@ -169,7 +169,7 @@ async function tick(){
     if(d && d.ok && d.servicio === false){ parar(); return; }
     if(d && d.ok){
       const o = d.oferta;
-      if(o && !d.viaje){ if(ofeId !== o.id){ ofeId = o.id; beep(); } $("vOfe").classList.remove("hidden"); $("oDir").textContent = o.dir || "Pasajero"; $("oKm").textContent = o.km != null ? "A " + String(o.km).replace(".",",") + " km" : ""; cuenta(o.seg); }
+      if(o && !d.viaje){ if(ofeId !== o.id){ ofeId = o.id; beep(); } $("vOfe").classList.remove("hidden"); $("oDir").textContent = o.dir || "Pasajero"; $("oNota").textContent = o.nota || ""; $("oKm").textContent = o.km != null ? "A " + String(o.km).replace(".",",") + " km" : ""; cuenta(o.seg); }
       else { $("vOfe").classList.add("hidden"); ofeId = null; }
       viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
