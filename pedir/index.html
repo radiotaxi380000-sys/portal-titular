@@ -333,17 +333,23 @@ pintarRecientes(); libres(); setInterval(libres, 15000); puntos(); setInterval(p
  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  let dif=null;
+ const qs=new URLSearchParams(location.search), MV=(qs.get("m")||"").replace(/\D/g,"");
+ let DID=""; try{ DID=localStorage.getItem("pd_did")||""; if(!DID){ DID=Math.random().toString(36).slice(2,12); localStorage.setItem("pd_did",DID);} }catch(e){}
+ const ev=(e)=>{ try{ fetch("https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/app_evento",{method:"POST",keepalive:true,headers:{apikey:"sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l",Authorization:"Bearer sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l","Content-Type":"application/json"},body:JSON.stringify({p_ev:e,p_origen:ios?"iphone":"android",p_movil:MV||null,p_disp:DID})}); }catch(x){} };
+ if(standalone) ev("abre_icono");
+ addEventListener("appinstalled",()=>ev("instalado"));
  try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js"); }catch(e){}
  addEventListener("beforeinstallprompt",e=>{e.preventDefault();dif=e;g("gdInst").style.display="block";g("gdAnd").style.display="none";});
- function abrir(){ if(standalone) return; g("gdOv").style.display="flex";
+ function abrir(){ if(standalone) return; g("gdOv").style.display="flex"; ev("guardar_ver");
    if(ios) g("gdIos").style.display="block"; else if(!dif) g("gdAnd").style.display="block"; }
  window.guardarApp=abrir;
+ g("gdWa").addEventListener("click",()=>ev("wa_link"));
  g("gdWa").href="https://wa.me/?text="+encodeURIComponent("🚕 Para pedir Taxi 380mil: "+LINK);
  g("gdNo").onclick=()=>{g("gdOv").style.display="none";};
  g("gdOv").onclick=e=>{ if(e.target.id==="gdOv") g("gdOv").style.display="none"; };
- g("gdCop").onclick=async()=>{ try{await navigator.clipboard.writeText(LINK);}catch(e){prompt("Copiá el link:",LINK);return;} g("gdCop").textContent="✅ Copiado"; };
+ g("gdCop").onclick=async()=>{ ev("copiar"); try{await navigator.clipboard.writeText(LINK);}catch(e){prompt("Copiá el link:",LINK);return;} g("gdCop").textContent="✅ Copiado"; };
  g("gdInst").onclick=async()=>{ if(!dif) return; dif.prompt(); const r=await dif.userChoice; dif=null; g("gdInst").style.display="none";
-   if(r&&r.outcome==="accepted"){ g("gdOv").style.display="none"; } else { g("gdAnd").style.display="block"; } };
+   if(r&&r.outcome==="accepted"){ ev("instalado"); g("gdOv").style.display="none"; } else { g("gdAnd").style.display="block"; } };
  if(/[?&]guardar=1/.test(location.search)) setTimeout(abrir,600);
 })();
 </script>

@@ -65,7 +65,7 @@ textarea{min-height:80px;resize:vertical}
   <div class="card" style="border:2px solid #1e8449">
     <h2>📌 Para tu próximo viaje</h2>
     <div class="sub">Guardá Taxi 380mil en tu celu y la próxima pedís en 2 toques: ves el precio, el auto y cómo llega. Sin instalar nada.</div>
-    <a class="btn full" href="../pedir/?guardar=1" style="background:#1e8449;color:#fff;font-size:18px;padding:16px;margin:10px 0 8px">📲 Guardar en mi pantalla de inicio</a>
+    <a class="btn full" id="guardarBtn" href="../pedir/?guardar=1" style="background:#1e8449;color:#fff;font-size:18px;padding:16px;margin:10px 0 8px">📲 Guardar en mi pantalla de inicio</a>
     <div class="pedir">
       <a class="btn wa" id="waLink" href="#" target="_blank" rel="noopener">💬 Mandármelo por WhatsApp</a>
       <a class="btn sec" href="tel:+543414380000">📞 4-380.000</a>
@@ -107,7 +107,7 @@ const fmtPat = p => { p = String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,""); 
 const q = new URLSearchParams(location.search);
 const M = (q.get("m") || "").replace(/\D/g, "").slice(0, 6);
 if(M){ $("waAdm").href = "https://wa.me/5493413138944?text=" + encodeURIComponent("Hola, les escribo desde el QR del móvil " + M);
-  $("nm").textContent = M; $("chip").classList.remove("hidden"); $("olvide").href = "../perdi/?m=" + M; $("compartir").href = "../viaje/?m=" + M;
+  $("nm").textContent = M; $("chip").classList.remove("hidden"); $("olvide").href = "../perdi/?m=" + M; $("compartir").href = "../viaje/?m=" + M; $("guardarBtn").href = "../pedir/?guardar=1&m=" + M;
   }
 if(!q.get("c")){ try{ rpc("pasajero_visita", {p_movil: M}); }catch(e){} }
 if(M){ const rg=document.getElementById("regalo"); if(rg) rg.href="../regalo/?m="+M+"&o=qr"; }
@@ -140,6 +140,6 @@ $("eBtn").onclick = async () => {
   $("eBtn").disabled = false;
 };
 </script>
-<script>try{document.getElementById("waLink").href="https://wa.me/?text="+encodeURIComponent("🚕 Para pedir Taxi 380mil: https://titular.radiotaxi380mil.com/pedir/");}catch(e){}</script>
+<script>try{document.getElementById("waLink").addEventListener("click",()=>fetch("https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/app_evento",{method:"POST",keepalive:true,headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_ev:"wa_link",p_origen:"qr",p_movil:M||null})}));document.getElementById("waLink").href="https://wa.me/?text="+encodeURIComponent("🚕 Para pedir Taxi 380mil: https://titular.radiotaxi380mil.com/pedir/");}catch(e){}</script>
 </body>
 </html>
