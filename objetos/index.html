@@ -163,6 +163,8 @@
         <div id="mpMapa" style="flex:2 1 520px;height:calc(100vh - 190px);min-height:480px;border:1px solid var(--borde);border-radius:14px"></div>
         <div style="flex:1 1 300px;max-height:calc(100vh - 190px);overflow:auto">
           <div class="card" style="margin-bottom:10px;background:#fff4e5;border-color:#f0b46a;font-size:13px">Pedidos que hacen los pasajeros desde la página. Primero se le ofrecen al taxi libre más cercano; si nadie lo toma, aparece en <b style="color:#c0392b">rojo</b>: cargalo en el sistema y tocá <b>"Lo cargué en el sistema"</b>. Las <b>reservas</b> y los pedidos de <b>varios autos</b> también caen acá.</div>
+          <button class="b pri" id="mpVidB" style="width:100%;margin-bottom:10px;font-size:15px;padding:10px">▶ Ver el video: cómo funciona (1 min)</button>
+          <video id="mpVid" class="hidden" src="https://titular.radiotaxi380mil.com/tele/video-pedidos.mp4" controls preload="none" style="width:100%;border-radius:12px;margin-bottom:10px;background:#000"></video>
           <div id="mpRes" style="font-size:14px;margin-bottom:8px"></div>
           <div id="mpLista"></div>
         </div>
@@ -765,6 +767,7 @@ $("qrSB").onclick = async () => { const t=$("qrS").value.trim(); if(t.length<3){
     if(d && d.ok){ $("qrS").value=""; $("qrSM").textContent="✔️ Enviado. ¡Gracias!"; } else $("qrSM").textContent="No se pudo enviar."; }catch(e){ $("qrSM").textContent="Sin conexión."; } $("qrSB").disabled=false; };
 
 /* ---------- Pedidos por la app (mapa) ---------- */
+$("mpVidB").onclick = () => { const v = $("mpVid"); v.classList.toggle("hidden"); if(!v.classList.contains("hidden")) v.play().catch(()=>{}); else v.pause(); };
 let mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
 function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa").setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
 function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], iconAnchor:[15,15]}); }
