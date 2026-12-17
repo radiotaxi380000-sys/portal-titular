@@ -768,18 +768,21 @@ $("qrSB").onclick = async () => { const t=$("qrS").value.trim(); if(t.length<3){
 
 /* ---------- Pedidos por la app (mapa) ---------- */
 $("mpVidB").onclick = () => { const v = $("mpVid"); v.classList.toggle("hidden"); if(!v.classList.contains("hidden")) v.play().catch(()=>{}); else v.pause(); };
-let mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
+let mpT = [], mpP = [], mpExtra = null, mpCapaX = null, mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
 function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa").setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
 function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], iconAnchor:[15,15]}); }
 const mpTxt = {reserva:"📅 RESERVA", buscando:"Buscando taxi", aceptado:"En camino", llego:"Taxi en la puerta", central:"SIN TAXI EN LA APP · se le ofreció WhatsApp (o despachar por radio)"};
 async function mpCargar(){
   if(!clave) return;
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return;
-    const P = d.pedidos||[], T = d.taxis||[], cen = P.filter(p=>p.estado==="central"||p.estado==="reserva");
+    const P = d.pedidos||[], T = d.taxis||[]; mpT = T; mpP = P; const _x = 0, cen = P.filter(p=>p.estado==="central"||p.estado==="reserva");
     $("n8").textContent = cen.length || "";
     cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ try{ chicharra(); }catch(e){} } } }); mpPrimera = false;
     if(filtro!=="mapa" || !mpM) return;
     mpCapa.clearLayers();
+    if(mpExtra){ const mx = Math.max(1, ...(mpExtra.demanda||[]).map(z => z.p));
+      (mpExtra.demanda||[]).forEach(z => L.circle([z.lat,z.lng],{radius:180+220*z.p/mx, weight:0, fillColor:"#e74c3c", fillOpacity:.12+.35*z.p/mx}).addTo(mpCapa));
+      (mpExtra.puntos||[]).forEach(p => L.marker([p.lat,p.lng],{icon:mpIc(`<div style="background:#fff;border:2px solid #0b3d91;border-radius:12px;padding:1px 6px;font:700 12px system-ui;white-space:nowrap">${p.emoji} ${p.n}</div>`)}).bindTooltip(esc(p.nombre)+": "+p.n+" libres").addTo(mpCapa)); }
     T.forEach(t => L.marker([t.lat,t.lng],{icon:mpIc(`<div style="background:${t.libre?"#1e8449":"#e67e22"};color:#fff;border-radius:12px;padding:2px 6px;font:700 12px system-ui;white-space:nowrap;box-shadow:0 2px 4px #0005">🚕 ${esc(t.m)}</div>`)}).bindTooltip(`Móvil ${esc(t.m)} · ${esc(t.chofer||"")} · ${t.libre?"libre":"ocupado"}`).addTo(mpCapa));
     P.forEach(p => L.marker([p.lat,p.lng],{icon:mpIc(`<div style="font-size:26px;filter:drop-shadow(0 2px 2px #0006)">${p.estado==="central"?"🔴":"🙋"}</div>`)}).bindTooltip(`${esc(p.nombre)} · ${esc(p.dir)}`).addTo(mpCapa));
     $("mpRes").innerHTML = `🟢 Libres: <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados: <b>${T.filter(t=>!t.libre).length}</b> · Pedidos activos: <b>${P.length}</b>`;
@@ -789,15 +792,21 @@ async function mpCargar(){
       <div style="font-size:16px;margin-top:2px"><b>${esc(p.dir)}</b>${p.cantidad>1?` · <b style="color:#c0392b">${p.cantidad} AUTOS</b>`:""}</div>
       ${p.nota?`<div style="font-size:13px;margin-top:3px">${esc(p.nota)}</div>`:""}
       <div class="m">${esc(p.nombre)} · ${esc(p.tel)} · ${new Date(p.creado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</div>
-      ${p.estado==="central"||p.estado==="reserva"?`<div class="acc"><button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay pedidos por la app ahora.</div>';
+      ${p.estado==="central"||p.estado==="reserva"?`<div class="acc">${T.some(t=>t.libre)?`<button class="b" style="background:#1e8449;color:#fff" data-mpofre="${p.id}">🚕 Ofrecer a un móvil de la app</button>`:""}<button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay pedidos por la app ahora.</div>';
   }catch(e){}
 }
 document.addEventListener("click", async e => {
+  const o = e.target.closest("[data-mpofre]");
+  if(o){ const p = mpP.find(x => x.id === o.dataset.mpofre); const L2 = mpT.filter(t => t.libre).map(t => ({m:t.m, ch:t.chofer, km: p ? Math.hypot((t.lat-p.lat)*111, (t.lng-p.lng)*93) : 0})).sort((a,b) => a.km-b.km);
+    const r = prompt("Móviles libres en la app (del más cerca al más lejos):\n" + L2.slice(0,8).map(t => "• " + t.m + " – " + (t.ch||"") + " – a " + t.km.toFixed(1).replace(".",",") + " km").join("\n") + "\n\n¿A qué móvil se lo ofrecemos?", L2.length ? L2[0].m : "");
+    if(!r) return; try{ const d = await rpc("sala_ofrecer",{p_clave:clave,p_id:o.dataset.mpofre,p_movil:r}); if(d && d.error === "no_libre") alert("Ese móvil ya no está libre en la app."); }catch(err){} mpCargar(); return; }
   const a = e.target.closest("[data-mpdesp]"), c = e.target.closest("[data-mpcanc]"); if(!a && !c) return;
   let m = ""; if(a){ const r = prompt("Listo. Si ya sabés qué móvil va, ponelo (si no, dejalo vacío):",""); if(r===null) return; m = r.replace(/\D/g,""); } else { if(!confirm("¿Cancelar este pedido?")) return; m = "CANCELAR"; }
   try{ await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"mpdesp":"mpcanc"],p_movil:m}); }catch(err){} mpCargar();
 });
 setInterval(mpCargar, 8000);
+async function mpExtraCargar(){ if(!clave) return; try{ const d = await rpc("sala_mapa_extra",{p_clave:clave}); if(d && !d.error) mpExtra = d; }catch(e){} }
+mpExtraCargar(); setInterval(mpExtraCargar, 60000);
 </script>
 </body>
 </html>
