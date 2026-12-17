@@ -65,8 +65,10 @@ select{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12p
     <div class="pref hidden" id="prefBox"><span id="prefT"></span><button id="prefX" aria-label="Quitar">✕</button></div>
     <h2>¿Dónde te buscamos?</h2>
     <p class="sub">Mové el mapa si el punto no está justo donde estás.</p>
-    <label>Dirección o referencia<input id="fDir" maxlength="150" placeholder="Ej.: Córdoba 1450, puerta del banco"></label>
+    <label>Dirección o referencia <span id="dirAuto" style="font-weight:400;color:var(--verde)"></span><input id="fDir" maxlength="150" placeholder="Buscando tu dirección…"></label>
+    <div class="puntos" id="recDir"></div>
     <label>¿A dónde vas? <span style="font-weight:400">(opcional, para ver el precio)</span><input id="fDes" maxlength="120" placeholder="Ej.: Oroño 1200"></label>
+    <div class="puntos" id="recDes"></div>
     <div style="display:flex;gap:8px;align-items:flex-end"><label style="flex:1">Tarifa<select id="fTar" style="width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px;font:inherit;font-size:16px;margin-top:4px;background:#fbfdff"><option value="1">Común</option><option value="2">Jubilados y fuerzas</option></select></label></div>
     <div id="precio" class="hidden" style="background:#eef4ff;border-radius:12px;padding:12px;margin-top:10px"></div>
     <label>¿Para cuándo?</label>
@@ -130,8 +132,47 @@ let ped = null; try{ ped = JSON.parse(st.get("pd_actual")||"null"); }catch(e){}
 $("fNom").value = st.get("pd_nom") || ""; $("fTel").value = st.get("pd_tel") || "";
 
 mapa.on("move", () => { if(!ped) yo.setLatLng(mapa.getCenter()); });
+/* ---------- Dirección automática (desde el GPS o el punto del mapa) ---------- */
+let dirManual = false, revT = null, revN = 0;
+$("fDir").addEventListener("input", () => { dirManual = $("fDir").value.trim() !== ""; $("dirAuto").textContent = ""; });
+/* sin internet externo: calle y altura más cercanas según el mapa del tarifador */
+async function reversoLocal(lat, lng){
+  await cargarRouter(); const M = await mapaCargar(), A = M.R.a, la0 = lat*1e5, lo0 = lng*1e5, kx = Math.cos(lat*Math.PI/180);
+  let best = null, bd = 1e18;
+  for(const k in A){ const P = A[k]; if(!P || !P.length) continue;
+    for(let i=0;i<P.length;i++){ const a = P[i], b = P[i+1] || a;
+      const ax = a[2]*kx, ay = a[1], bx = b[2]*kx, by = b[1], px = lo0*kx, py = la0, dx = bx-ax, dy = by-ay, L = dx*dx+dy*dy;
+      let t = L ? ((px-ax)*dx + (py-ay)*dy)/L : 0; t = Math.max(0, Math.min(1, t));
+      const qx = ax+dx*t, qy = ay+dy*t, d = (px-qx)*(px-qx)+(py-qy)*(py-qy);
+      if(d < bd){ bd = d; best = {k, n: Math.round(a[0] + (b[0]-a[0])*t)}; } } }
+  if(!best || bd > 120*120) return "";
+  return M.R.n[best.k] + " " + best.n;
+}
+async function reverso(){
+  if(ped || dirManual) return; const c = yo.getLatLng(), n = ++revN;
+  try{ const loc = await reversoLocal(c.lat, c.lng); if(n !== revN || dirManual) return;
+    if(loc){ $("fDir").value = loc; $("dirAuto").textContent = "📍 según tu ubicación — corregila si hace falta"; return; } }catch(e){}
+  try{ const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${c.lat}&lon=${c.lng}&zoom=18&addressdetails=1&accept-language=es`).then(x => x.json());
+    if(n !== revN || dirManual) return; const a = r.address || {};
+    const calle = a.road || a.pedestrian || a.footway || a.square || "";
+    let t = calle ? calle + (a.house_number ? " " + a.house_number.split(/[;,]/)[0] : "") : (r.name || "");
+    if(!t) return; if(!a.house_number && a.neighbourhood) t += " (" + a.neighbourhood + ")";
+    $("fDir").value = t; $("dirAuto").textContent = "📍 según tu ubicación — corregila si hace falta";
+  }catch(e){}
+}
+mapa.on("moveend", () => { clearTimeout(revT); revT = setTimeout(reverso, 700); });
+/* direcciones usadas antes */
+function recientes(k){ try{ return JSON.parse(st.get(k) || "[]"); }catch(e){ return []; } }
+function guardarReciente(k, v){ v = (v||"").trim(); if(v.length < 3) return; const L2 = recientes(k).filter(x => x.t.toLowerCase() !== v.toLowerCase()); const c = yo.getLatLng(); L2.unshift({t:v, lat:c.lat, lng:c.lng}); st.set(k, JSON.stringify(L2.slice(0,4))); }
+function pintarRecientes(){
+  const o = recientes("pd_dirs"), d = recientes("pd_dess");
+  $("recDir").innerHTML = o.map((x,i) => `<button data-o="${i}">🕘 ${x.t.replace(/</g,"&lt;")}</button>`).join("");
+  $("recDes").innerHTML = d.map((x,i) => `<button data-d="${i}">🕘 ${x.t.replace(/</g,"&lt;")}</button>`).join("");
+  $("recDir").querySelectorAll("button").forEach(b => b.onclick = () => { const x = o[+b.dataset.o]; dirManual = true; $("fDir").value = x.t; $("dirAuto").textContent = ""; if(x.lat) mapa.setView([x.lat, x.lng], 17); });
+  $("recDes").querySelectorAll("button").forEach(b => b.onclick = () => { $("fDes").value = d[+b.dataset.d].t; calcular(); });
+}
 yo.on("dragend", () => mapa.panTo(yo.getLatLng()));
-if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { if(!ped){ mapa.setView([p.coords.latitude, p.coords.longitude], 16); } }, () => {}, {enableHighAccuracy:true, timeout:10000});
+if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { if(!ped){ mapa.setView([p.coords.latitude, p.coords.longitude], 17); setTimeout(reverso, 300); } }, () => {}, {enableHighAccuracy:true, timeout:10000});
 
 let pref = null;
 function elegir(m){ pref = m; mapa.closePopup(); $("prefBox").classList.toggle("hidden", !m); if(m) $("prefT").innerHTML = "🚕 Elegiste el <b>móvil " + m + "</b>. Si no puede, va el más cercano."; }
@@ -161,7 +202,7 @@ $("bPedir").onclick = async () => {
   if(/Cuenta/.test($("fPago").value) && $("fEmp").value.trim().length < 3){ $("pErr").textContent = "Poné la empresa de la cuenta corriente."; $("bPedir").disabled = false; return; }
   try{ const d = await rpc("pedido_crear3", {p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res, p_movil:pref});
     if(d.error){ $("pErr").textContent = d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="fecha" ? "Las reservas son hasta 30 días antes." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : "Revisá los datos."; }
-    else { st.set("pd_nom", nom); st.set("pd_tel", tel); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); mostrarEstado(); seguir(); }
+    else { st.set("pd_nom", nom); st.set("pd_tel", tel); guardarReciente("pd_dirs", dir); if($("fDes").value.trim()) guardarReciente("pd_dess", $("fDes").value); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); mostrarEstado(); seguir(); }
   }catch(e){ $("pErr").textContent = "Sin conexión. Probá de nuevo."; }
   $("bPedir").disabled = false;
 };
@@ -264,7 +305,7 @@ $("fDes").addEventListener("change", calcular);
 $("fDes").addEventListener("input", () => { clearTimeout(desT); desT = setTimeout(calcular, 1200); });
 $("fTar").addEventListener("change", pintarPrecio);
 if(ped){ mostrarEstado(); seguir(); }
-libres(); setInterval(libres, 15000); puntos(); setInterval(puntos, 30000);
+pintarRecientes(); libres(); setInterval(libres, 15000); puntos(); setInterval(puntos, 30000);
 </script>
 </body>
 </html>
