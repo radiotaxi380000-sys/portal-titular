@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#0b3d91">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icono-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Taxi 380mil">
+<meta name="theme-color" content="#0b3d91">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--azul:#0b3d91;--borde:#d6e2f3;--texto:#14233d;--suave:#5b6b85;--rojo:#c0392b;--verde:#1e8449;--amarillo:#ffd84d}
@@ -306,6 +311,41 @@ $("fDes").addEventListener("input", () => { clearTimeout(desT); desT = setTimeou
 $("fTar").addEventListener("change", pintarPrecio);
 if(ped){ mostrarEstado(); seguir(); }
 pintarRecientes(); libres(); setInterval(libres, 15000); puntos(); setInterval(puntos, 30000);
+</script>
+
+<div id="gdOv" style="display:none;position:fixed;inset:0;background:rgba(10,30,70,.55);z-index:9999;align-items:flex-end;justify-content:center">
+ <div style="background:#fff;border-radius:18px 18px 0 0;max-width:480px;width:100%;padding:20px 18px 24px;font-size:16px;box-shadow:0 -6px 30px rgba(0,0,0,.25)">
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><img src="../icono-192.png" style="width:52px;height:52px;border-radius:12px"><div><b style="font-size:19px;color:#0b3d91">Guardá Taxi 380mil en tu celu</b><div style="color:#555;font-size:14px">Para tu próximo viaje: lo abrís y pedís en 2 toques, sin instalar nada.</div></div></div>
+  <button id="gdInst" style="display:none;width:100%;background:#1e8449;color:#fff;border:0;border-radius:12px;padding:15px;font-size:18px;font-weight:700;margin-top:8px">📲 Agregar a mi pantalla de inicio</button>
+  <div id="gdIos" style="display:none;background:#eef4ff;border-radius:12px;padding:12px;margin-top:8px;line-height:1.5">En iPhone:<br>1️⃣ Tocá <b>Compartir</b> <span style="font-size:20px">⬆️</span> (abajo en Safari)<br>2️⃣ Elegí <b>“Agregar a inicio”</b><br>3️⃣ Tocá <b>Agregar</b>. ¡Listo! Te queda el ícono 🚕</div>
+  <div id="gdAnd" style="display:none;background:#eef4ff;border-radius:12px;padding:12px;margin-top:8px;line-height:1.5">1️⃣ Tocá los <b>3 puntitos ⋮</b> arriba a la derecha<br>2️⃣ Elegí <b>“Agregar a pantalla de inicio”</b><br>3️⃣ Tocá <b>Agregar</b>. ¡Listo! Te queda el ícono 🚕</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+   <a id="gdWa" target="_blank" rel="noopener" style="text-align:center;background:#25d366;color:#fff;border-radius:12px;padding:12px 6px;font-weight:700;text-decoration:none">💬 Mandármelo por WhatsApp</a>
+   <button id="gdCop" style="background:#eef1f6;color:#0b3d91;border:0;border-radius:12px;padding:12px 6px;font-weight:700;font-size:15px">🔗 Copiar el link</button>
+  </div>
+  <button id="gdNo" style="width:100%;background:none;border:0;color:#0b3d91;margin-top:12px;font-size:15px;text-decoration:underline">Ahora no, quiero pedir un taxi</button>
+ </div>
+</div>
+<script>
+(function(){
+ const LINK="https://titular.radiotaxi380mil.com/pedir/";
+ const g=id=>document.getElementById(id);
+ const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ let dif=null;
+ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js"); }catch(e){}
+ addEventListener("beforeinstallprompt",e=>{e.preventDefault();dif=e;g("gdInst").style.display="block";g("gdAnd").style.display="none";});
+ function abrir(){ if(standalone) return; g("gdOv").style.display="flex";
+   if(ios) g("gdIos").style.display="block"; else if(!dif) g("gdAnd").style.display="block"; }
+ window.guardarApp=abrir;
+ g("gdWa").href="https://wa.me/?text="+encodeURIComponent("🚕 Para pedir Taxi 380mil: "+LINK);
+ g("gdNo").onclick=()=>{g("gdOv").style.display="none";};
+ g("gdOv").onclick=e=>{ if(e.target.id==="gdOv") g("gdOv").style.display="none"; };
+ g("gdCop").onclick=async()=>{ try{await navigator.clipboard.writeText(LINK);}catch(e){prompt("Copiá el link:",LINK);return;} g("gdCop").textContent="✅ Copiado"; };
+ g("gdInst").onclick=async()=>{ if(!dif) return; dif.prompt(); const r=await dif.userChoice; dif=null; g("gdInst").style.display="none";
+   if(r&&r.outcome==="accepted"){ g("gdOv").style.display="none"; } else { g("gdAnd").style.display="block"; } };
+ if(/[?&]guardar=1/.test(location.search)) setTimeout(abrir,600);
+})();
 </script>
 </body>
 </html>
