@@ -41,6 +41,17 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
 .aviso{background:#fff4e5;border:1px solid #f0b46a;border-radius:12px;padding:12px;font-size:14px;line-height:1.45;margin-top:12px}
 .err{color:var(--rojo);font-size:14px;margin-top:8px;min-height:18px}
 .hidden{display:none!important}
+.desp{border:2px solid var(--azul)}
+.lib{display:flex;gap:8px;margin-top:10px}.lib button{flex:1;border:2px solid var(--borde);background:#f3f5f9;color:var(--suave);border-radius:14px;padding:16px 6px;font:inherit;font-weight:800;font-size:18px}
+.lib .sl{background:var(--verde);border-color:var(--verde);color:#fff}.lib .so{background:#e67e22;border-color:#e67e22;color:#fff}
+.gps{font-size:13px;color:var(--suave);margin-top:8px}
+.ofe{position:fixed;inset:0;background:rgba(6,39,95,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}
+.ofe .card{width:100%;max-width:460px;text-align:center}
+.ofe .t{font-size:26px;font-weight:900;color:var(--azul)}.ofe .dir{font-size:22px;font-weight:800;margin:12px 0 4px}
+.seg{font-size:46px;font-weight:900;color:var(--rojo)}
+.via .dir{font-size:20px;font-weight:800;margin:6px 0}
+.fila{display:flex;gap:8px}.fila .btn{margin-top:10px}
+.gris{background:#f3f5f9;color:var(--texto)}
 .pie{text-align:center;color:var(--suave);font-size:13px;line-height:1.6;margin-top:14px}
 </style>
 </head>
@@ -66,12 +77,34 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="estado no" id="est"><span class="punto"></span><span id="estT">No estás en servicio</span></div>
     <div class="auto"><div class="nm"><small>MÓVIL</small><b id="aMov"></b></div><div class="pat" id="aPat">—</div></div>
     <div class="aviso hidden" id="otro"></div>
+  <div class="desp hidden" style="border:2px solid var(--azul);border-radius:16px;padding:12px;margin-top:12px" id="vDesp">
+    <h2>📲 Viajes por la app (prueba)</h2>
+    <div class="sub">Dejá esta pantalla abierta: te llegan los pedidos de pasajeros que estén cerca.</div>
+    <div class="lib"><button id="bLib">🟢 Libre</button><button id="bOcu">🟠 Ocupado</button></div>
+    <div class="gps" id="gps">📍 Activando ubicación…</div>
+    <div class="via hidden" id="vVia" style="margin-top:12px;border-top:1px solid var(--borde);padding-top:12px">
+      <div class="sub" id="viaEst">Pasajero esperando</div>
+      <div class="dir" id="viaDir"></div>
+      <div id="viaNom" style="font-size:16px"></div>
+      <div class="fila"><a class="btn gris" id="viaTel" href="#">📞 Llamar</a><a class="btn gris" id="viaMap" href="#" target="_blank">🧭 Cómo llegar</a></div>
+      <button class="btn pri" id="bLle">✅ Llegué</button>
+      <button class="btn on" id="bFin">🏁 Terminé el viaje</button>
+      <button class="btn sec" id="bVCan">No puedo ir (vuelve a la central)</button>
+    </div>
+  </div>
     <button class="btn grande on" id="bOn">▶ Empiezo a trabajar</button>
     <button class="btn grande off hidden" id="bOff">■ Terminé de trabajar</button>
     <div class="err" id="aErr"></div>
     <div class="info">Mientras estás en servicio, el pasajero que escanea el QR del auto ve tu nombre y que el auto está trabajando. Si te olvidás de terminar, se apaga solo a las 14 horas.</div>
     <button class="btn sec" id="bSalir">Cambiar de móvil o de chofer</button>
   </div>
+  <div class="ofe hidden" id="vOfe"><div class="card">
+    <div class="t">🚕 ¡Pasajero cerca!</div>
+    <div class="dir" id="oDir"></div><div class="sub" id="oKm"></div>
+    <div class="seg" id="oSeg">30</div>
+    <button class="btn grande on" id="bAce">ACEPTAR</button>
+    <button class="btn sec" id="bRec">No puedo</button>
+  </div></div>
   <div class="pie"><b>Taxi 380mil</b> · Pueyrredón 382, Rosario</div>
 </main>
 <script>
@@ -96,6 +129,7 @@ function pintar(d){
   $("bOn").classList.toggle("hidden", !!d.activo); $("bOff").classList.toggle("hidden", !d.activo);
   $("otro").textContent = d.otro ? "Ahora figura " + d.otro + " manejando este móvil. Si tocás Empiezo a trabajar, quedás vos." : "";
   $("otro").classList.toggle("hidden", !d.otro);
+  if(d.activo) arrancar(); else parar();
 }
 async function llamar(accion, errEl){
   try{ const d = await rpc("chofer_turno", {p_movil:mov, p_dni:dni, p_accion:accion});
@@ -103,7 +137,7 @@ async function llamar(accion, errEl){
     $(errEl).textContent = ""; pintar(d); return d;
   }catch(e){ $(errEl).textContent = "Sin conexión. Probá de nuevo."; return null; }
 }
-function salir(){ st.set("ch_mov", null); st.set("ch_dni", null); mov = dni = ""; $("vApp").classList.add("hidden"); $("vLogin").classList.remove("hidden"); $("tit").textContent = "🚕 Chofer en servicio"; $("hola").textContent = "Avisá cuando empezás y cuando terminás de trabajar."; }
+function salir(){ parar(); st.set("ch_mov", null); st.set("ch_dni", null); mov = dni = ""; $("vApp").classList.add("hidden"); $("vLogin").classList.remove("hidden"); $("tit").textContent = "🚕 Chofer en servicio"; $("hola").textContent = "Avisá cuando empezás y cuando terminás de trabajar."; }
 $("lBtn").onclick = async () => {
   mov = $("lMov").value.replace(/\D/g,""); dni = $("lDni").value.replace(/\D/g,"");
   if(!mov || dni.length < 6){ $("lErr").textContent = "Completá el móvil y el DNI."; return; }
@@ -115,6 +149,47 @@ $("lBtn").onclick = async () => {
 $("bOn").onclick = async () => { $("bOn").disabled = true; await llamar("prender", "aErr"); $("bOn").disabled = false; };
 $("bOff").onclick = async () => { if(!confirm("¿Terminaste de trabajar?")) return; $("bOff").disabled = true; await llamar("apagar", "aErr"); $("bOff").disabled = false; };
 $("bSalir").onclick = salir;
+
+/* ---------- Viajes por la app ---------- */
+let libre = st.get("ch_libre") !== "0", pos = null, watch = null, loopT = null, lock = null, ofeId = null, viaje = null, activo = false;
+function pintarLib(){ $("bLib").className = libre ? "sl" : ""; $("bOcu").className = libre ? "" : "so"; }
+$("bLib").onclick = () => { libre = true; st.set("ch_libre","1"); pintarLib(); tick(); };
+$("bOcu").onclick = () => { libre = false; st.set("ch_libre","0"); pintarLib(); tick(); };
+function beep(){ try{ const c = new (window.AudioContext||window.webkitAudioContext)(); [0,.35,.7].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.4, c.currentTime+t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime+t+.3); o.start(c.currentTime+t); o.stop(c.currentTime+t+.3); }); }catch(e){} if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]); }
+async function despertar(){ try{ if("wakeLock" in navigator && !lock){ lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } }catch(e){} }
+function arrancar(){
+  if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar();
+  if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; }, e => { $("gps").textContent = "⚠️ Activá la ubicación del celular para recibir viajes."; }, {enableHighAccuracy:true, maximumAge:10000, timeout:20000});
+  tick();
+}
+function parar(){ activo = false; $("vDesp").classList.add("hidden"); $("vOfe").classList.add("hidden"); if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } clearTimeout(loopT); if(lock){ lock.release(); lock = null; } }
+async function tick(){
+  clearTimeout(loopT); if(!activo) return;
+  try{ const d = await rpc("chofer_pos", {p_movil:mov, p_dni:dni, p_lat:pos?pos.latitude:null, p_lng:pos?pos.longitude:null, p_libre:libre});
+    if(d && d.ok && d.servicio === false){ parar(); return; }
+    if(d && d.ok){
+      const o = d.oferta;
+      if(o && !d.viaje){ if(ofeId !== o.id){ ofeId = o.id; beep(); } $("vOfe").classList.remove("hidden"); $("oDir").textContent = o.dir || "Pasajero"; $("oKm").textContent = o.km != null ? "A " + String(o.km).replace(".",",") + " km" : ""; cuenta(o.seg); }
+      else { $("vOfe").classList.add("hidden"); ofeId = null; }
+      viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje);
+      if(viaje){ $("viaEst").textContent = viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
+        $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
+        $("viaTel").href = "tel:" + (viaje.tel||""); $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
+        $("bLle").classList.toggle("hidden", viaje.estado === "llego"); $("bVCan").classList.toggle("hidden", viaje.estado === "llego"); }
+      $("gps").textContent = pos ? "📍 Ubicación activa · " + (viaje ? "en viaje" : libre ? "te pueden llegar pedidos" : "no te llegan pedidos") : $("gps").textContent;
+    }
+  }catch(e){}
+  loopT = setTimeout(tick, ofeId ? 3000 : 8000);
+}
+let segT = null;
+function cuenta(s){ clearInterval(segT); let n = s; $("oSeg").textContent = n; segT = setInterval(() => { n--; $("oSeg").textContent = Math.max(0,n); if(n <= 0){ clearInterval(segT); $("vOfe").classList.add("hidden"); } }, 1000); }
+async function accion(a, id){ try{ const d = await rpc("chofer_pedido", {p_movil:mov, p_dni:dni, p_id:id, p_accion:a}); if(d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); }
+$("bAce").onclick = () => { $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
+$("bRec").onclick = () => { $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
+$("bLle").onclick = () => viaje && accion("llegue", viaje.id);
+$("bFin").onclick = () => { if(viaje && confirm("¿Terminaste el viaje?")) accion("terminar", viaje.id); };
+$("bVCan").onclick = () => { if(viaje && confirm("¿No podés ir? El pedido vuelve a la central.")) accion("cancelar", viaje.id); };
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && activo){ despertar(); tick(); } });
 if(mov && dni) llamar("ver", "lErr");
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && mov && dni) llamar("ver", "aErr"); });
 </script>

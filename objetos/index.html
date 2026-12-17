@@ -55,6 +55,8 @@
   #alarma .b{background:#fff;color:#c0392b;border-color:#fff;font-size:15px;padding:10px 16px}
   @media(max-width:600px){.g2{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 </head>
 <body>
 <header><div class="hd"><img src="../icono-192.png" alt=""><h1><small>RADIO TAXI 380MIL · CENTRAL</small>Autorizados y objetos perdidos</h1><span class="yo" id="yo"></span></div></header>
@@ -88,6 +90,7 @@
       <button data-f="cior" id="tabCior">📋 Pegar reclamo del 147</button>
       <button data-f="pas" id="tabPas">★ Pasajeros<span class="n" id="n5"></span></button>
       <button data-f="cargar">+ Cargar objeto</button>
+      <button data-f="mapa">🗺️ Pedidos app<span class="n" id="n8"></span></button>
       <button data-f="qr">📲 Calcos QR</button>
       <button data-f="vac">🏖 Vacaciones</button>
       <button data-f="ayuda">Links</button>
@@ -153,6 +156,17 @@
       <div class="g2"><label>Nombre del pasajero / quién lo trajo<input id="cNom" maxlength="120"></label><label>Teléfono / WhatsApp<input id="cTel" maxlength="40"></label></div>
       <button class="b pri" style="margin-top:14px;padding:12px 18px" id="cBtn">Guardar</button>
       <p class="m" id="cMsg" style="margin-top:8px"></p>
+    </div>
+
+    <div class="hidden" id="vMapa">
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div id="mpMapa" style="flex:2 1 520px;height:calc(100vh - 190px);min-height:480px;border:1px solid var(--borde);border-radius:14px"></div>
+        <div style="flex:1 1 300px;max-height:calc(100vh - 190px);overflow:auto">
+          <div class="card" style="margin-bottom:10px;background:#fff4e5;border-color:#f0b46a;font-size:13px">🧪 <b>Prueba.</b> Pedidos que hacen los pasajeros desde la página. Primero se le ofrecen al taxi libre más cercano; si en 2 minutos nadie lo toma, aparece en <b style="color:#c0392b">rojo</b> para despacharlo por radio.</div>
+          <div id="mpRes" style="font-size:14px;margin-bottom:8px"></div>
+          <div id="mpLista"></div>
+        </div>
+      </div>
     </div>
 
     <div class="card hidden" id="vQr" style="font-size:15px;line-height:1.5">
@@ -433,7 +447,7 @@ function pintar(){
   { const nl = notasT.filter(n=>!n.leido_en).length; $("n6").textContent = nl || ""; }
   $("vPas").classList.toggle("hidden", filtro!=="pas"); if(filtro==="pas") pintarPas(); $("n5").textContent = pas ? (pas.calif.filter(c=>!c.visto && c.estrellas<=3).length + pas.empresas.filter(e=>!e.visto).length) || "" : "";
   $("vCargar").classList.toggle("hidden", filtro!=="cargar"); $("vCior").classList.toggle("hidden", filtro!=="cior"); $("vAyuda").classList.toggle("hidden", filtro!=="ayuda");
-  $("vQr").classList.toggle("hidden", filtro!=="qr"); $("vVac").classList.toggle("hidden", filtro!=="vac"); if(filtro==="vac" && !$("vacFr").src) $("vacFr").src = "../vacaciones/";
+  $("vQr").classList.toggle("hidden", filtro!=="qr"); $("vMapa").classList.toggle("hidden", filtro!=="mapa"); if(filtro==="mapa") mpAbrir(); $("vVac").classList.toggle("hidden", filtro!=="vac"); if(filtro==="vac" && !$("vacFr").src) $("vacFr").src = "../vacaciones/";
   const L = filtro==="buscando"?busc:filtro==="guardados"?guard:filtro==="resueltos"?res:null;
   $("lista").classList.toggle("hidden", !L);
   if(L) $("lista").innerHTML = L.length ? L.map(tarjeta).join("") : '<div class="vacio">No hay nada acá por ahora.</div>';
@@ -749,6 +763,36 @@ $("qrM").addEventListener("keydown", e => { if(e.key==="Enter") $("qrB").click()
 $("qrSB").onclick = async () => { const t=$("qrS").value.trim(); if(t.length<3){ $("qrSM").textContent="Escribí la duda o la idea."; return; }
   $("qrSB").disabled=true; try{ const d = await rpc("sala_qr_sugerir",{p_clave:clave,p_nombre:yo||"",p_texto:t});
     if(d && d.ok){ $("qrS").value=""; $("qrSM").textContent="✔️ Enviado. ¡Gracias!"; } else $("qrSM").textContent="No se pudo enviar."; }catch(e){ $("qrSM").textContent="Sin conexión."; } $("qrSB").disabled=false; };
+
+/* ---------- Pedidos por la app (mapa) ---------- */
+let mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
+function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa").setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
+function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], iconAnchor:[15,15]}); }
+const mpTxt = {buscando:"Buscando taxi", aceptado:"En camino", llego:"Taxi en la puerta", central:"SIN TAXI · despachar por radio"};
+async function mpCargar(){
+  if(!clave) return;
+  try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return;
+    const P = d.pedidos||[], T = d.taxis||[], cen = P.filter(p=>p.estado==="central");
+    $("n8").textContent = cen.length || "";
+    cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ try{ chicharra(); }catch(e){} } } }); mpPrimera = false;
+    if(filtro!=="mapa" || !mpM) return;
+    mpCapa.clearLayers();
+    T.forEach(t => L.marker([t.lat,t.lng],{icon:mpIc(`<div style="background:${t.libre?"#1e8449":"#e67e22"};color:#fff;border-radius:12px;padding:2px 6px;font:700 12px system-ui;white-space:nowrap;box-shadow:0 2px 4px #0005">🚕 ${esc(t.m)}</div>`)}).bindTooltip(`Móvil ${esc(t.m)} · ${esc(t.chofer||"")} · ${t.libre?"libre":"ocupado"}`).addTo(mpCapa));
+    P.forEach(p => L.marker([p.lat,p.lng],{icon:mpIc(`<div style="font-size:26px;filter:drop-shadow(0 2px 2px #0006)">${p.estado==="central"?"🔴":"🙋"}</div>`)}).bindTooltip(`${esc(p.nombre)} · ${esc(p.dir)}`).addTo(mpCapa));
+    $("mpRes").innerHTML = `🟢 Libres: <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados: <b>${T.filter(t=>!t.libre).length}</b> · Pedidos activos: <b>${P.length}</b>`;
+    $("mpLista").innerHTML = P.length ? P.map(p => `<div class="it" style="border-left:5px solid ${p.estado==="central"?"#c0392b":p.estado==="buscando"?"#f0b46a":"#1e8449"}">
+      <div style="font-weight:700;color:${p.estado==="central"?"#c0392b":"inherit"}">${mpTxt[p.estado]||esc(p.estado)}${p.movil?" · móvil "+esc(p.movil):p.ofrecido?" · ofrecido al "+esc(p.ofrecido):""}</div>
+      <div style="font-size:16px;margin-top:2px"><b>${esc(p.dir)}</b></div>
+      <div class="m">${esc(p.nombre)} · ${esc(p.tel)} · ${new Date(p.creado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</div>
+      ${p.estado==="central"?`<div class="acc"><button class="b pri" data-mpdesp="${p.id}">Lo despachamos por radio</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay pedidos por la app ahora.</div>';
+  }catch(e){}
+}
+document.addEventListener("click", async e => {
+  const a = e.target.closest("[data-mpdesp]"), c = e.target.closest("[data-mpcanc]"); if(!a && !c) return;
+  let m = ""; if(a){ m = (prompt("¿Qué móvil lo va a buscar?")||"").replace(/\D/g,""); if(!m) return; } else if(!confirm("¿Cancelar este pedido?")) return;
+  try{ await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"mpdesp":"mpcanc"],p_movil:m}); }catch(err){} mpCargar();
+});
+setInterval(mpCargar, 8000);
 </script>
 </body>
 </html>
