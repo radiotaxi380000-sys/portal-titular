@@ -54,6 +54,8 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
 .gris{background:#f3f5f9;color:var(--texto)}
 .pie{text-align:center;color:var(--suave);font-size:13px;line-height:1.6;margin-top:14px}
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 </head>
 <body>
 <div class="hero"><div class="dam"></div>
@@ -85,6 +87,12 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div id="avBox" style="margin-top:10px;background:#fff4e5;border:1px solid #f0b46a;border-radius:12px;padding:10px 12px;font-size:14px">
       <b>🔔 Avisos con el celu bloqueado</b><br>Activalos y te suena aunque tengas la pantalla apagada o estés en otra app.
       <button class="btn pri" id="bAv" style="margin-top:8px;padding:12px">🔔 Activar avisos</button></div>
+    <div id="dmBox" style="margin-top:12px;border-top:1px solid var(--borde);padding-top:12px">
+      <b>🗺️ Dónde hay pasajeros</b> <span class="sub" id="dmRes"></span>
+      <div id="dmMapa" style="height:300px;border-radius:12px;margin-top:8px;border:1px solid var(--borde)"></div>
+      <div class="sub" style="font-size:12px;margin-top:6px">🔴 Zonas con pedidos (última hora y este horario otros días) · 🚕 compañeros libres · los números son autos libres en cada punto.</div>
+      <div class="puntosCh" id="dmPts" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+    </div>
     <div class="via hidden" id="vVia" style="margin-top:12px;border-top:1px solid var(--borde);padding-top:12px">
       <div class="sub" id="viaEst">Pasajero esperando</div>
       <div class="dir" id="viaDir"></div>
@@ -169,6 +177,26 @@ async function pushSub(pedirPermiso){
 async function avisos(pedir){ try{ const sub = await pushSub(pedir); if(sub){ await rpc("push_guardar_chofer",{p_movil:mov,p_dni:dni,p_sub:sub}); $("avBox").innerHTML = "✅ <b>Avisos activados.</b> Te suena aunque tengas el celu bloqueado. Igual, mientras estés libre, abrí esta pantalla de vez en cuando para que se actualice tu ubicación."; $("avBox").style.background="#eaf7ef"; $("avBox").style.borderColor="#bfe5cc"; }
   else if(pedir) alert("No se pudieron activar. Fijate que el navegador tenga permiso de notificaciones (Configuración del celu > Apps > Chrome > Notificaciones)."); }catch(e){ if(pedir) alert("No se pudieron activar los avisos en este celular."); } }
 $("bAv").onclick = () => avisos(true);
+/* ---------- Mapa de demanda ---------- */
+let dmM = null, dmCapa = null, dmYo = null, dmT = null, dmCentrado = false;
+async function dmCargar(){
+  clearTimeout(dmT); if(!activo || !window.L) return;
+  if(document.visibilityState === "visible"){
+    if(!dmM){ dmM = L.map("dmMapa", {zoomControl:false, attributionControl:false}).setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19}).addTo(dmM); dmCapa = L.layerGroup().addTo(dmM); }
+    try{ const d = await rpc("chofer_mapa", {p_movil:mov, p_dni:dni});
+      if(d && !d.error){ dmCapa.clearLayers();
+        const mx = Math.max(1, ...(d.demanda||[]).map(z => z.p));
+        (d.demanda||[]).forEach(z => L.circle([z.lat,z.lng], {radius:180 + 220*z.p/mx, color:"#c0392b", weight:0, fillColor:"#e74c3c", fillOpacity:.15 + .4*z.p/mx}).addTo(dmCapa));
+        (d.libres||[]).forEach(t => L.marker([t.lat,t.lng], {icon:L.divIcon({className:"", html:'<div style="font-size:20px">🚕</div>', iconSize:[22,22], iconAnchor:[11,11]})}).bindTooltip("Móvil " + t.m).addTo(dmCapa));
+        (d.puntos||[]).forEach(p => L.marker([p.lat,p.lng], {icon:L.divIcon({className:"", html:`<div style="background:#fff;border:2px solid #0b3d91;border-radius:12px;padding:1px 5px;font:700 12px system-ui;white-space:nowrap">${p.emoji} ${p.n}</div>`, iconSize:[40,20], iconAnchor:[20,10]})}).bindTooltip(p.nombre + ": " + p.n + " libres").addTo(dmCapa));
+        if(pos){ if(!dmYo) dmYo = L.circleMarker([pos.latitude,pos.longitude], {radius:8, color:"#fff", weight:3, fillColor:"#0b3d91", fillOpacity:1}).addTo(dmM); else dmYo.setLatLng([pos.latitude,pos.longitude]); if(!dmCentrado){ dmM.setView([pos.latitude,pos.longitude], 14); dmCentrado = true; } }
+        $("dmRes").textContent = (d.esperando ? "· " + d.esperando + (d.esperando===1 ? " pasajero esperando ahora" : " pasajeros esperando ahora") : "") ;
+        $("dmPts").innerHTML = (d.puntos||[]).map(p => `<span style="border:1px solid var(--borde);border-radius:14px;padding:3px 8px;font-size:12px;background:#fff">${p.emoji} ${p.nombre}: <b>${p.n}</b></span>`).join("");
+        setTimeout(() => dmM.invalidateSize(), 50);
+      } }catch(e){}
+  }
+  dmT = setTimeout(dmCargar, 30000);
+}
 /* ---------- Viajes por la app ---------- */
 let libre = st.get("ch_libre") !== "0", pos = null, watch = null, loopT = null, lock = null, ofeId = null, viaje = null, activo = false;
 function pintarLib(){ $("bLib").className = libre ? "sl" : ""; $("bOcu").className = libre ? "" : "so"; }
@@ -177,7 +205,7 @@ $("bOcu").onclick = () => { libre = false; st.set("ch_libre","0"); pintarLib(); 
 function beep(){ try{ const c = new (window.AudioContext||window.webkitAudioContext)(); [0,.35,.7].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.4, c.currentTime+t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime+t+.3); o.start(c.currentTime+t); o.stop(c.currentTime+t+.3); }); }catch(e){} if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]); }
 async function despertar(){ try{ if("wakeLock" in navigator && !lock){ lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } }catch(e){} }
 function arrancar(){
-  if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); avisos(false);
+  if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); avisos(false); setTimeout(dmCargar, 800);
   if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; }, e => { $("gps").textContent = "⚠️ Activá la ubicación del celular para recibir viajes."; }, {enableHighAccuracy:true, maximumAge:10000, timeout:20000});
   tick();
 }
@@ -208,7 +236,7 @@ $("bRec").onclick = () => { $("vOfe").classList.add("hidden"); clearInterval(seg
 $("bLle").onclick = () => viaje && accion("llegue", viaje.id);
 $("bFin").onclick = () => { if(viaje && confirm("¿Terminaste el viaje?")) accion("terminar", viaje.id); };
 $("bVCan").onclick = () => { if(viaje && confirm("¿No podés ir? El pedido vuelve a la central.")) accion("cancelar", viaje.id); };
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && activo){ despertar(); tick(); } });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && activo){ despertar(); tick(); dmCargar(); } });
 if(mov && dni) llamar("ver", "lErr");
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && mov && dni) llamar("ver", "aErr"); });
 </script>

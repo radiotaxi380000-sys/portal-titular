@@ -37,6 +37,12 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px
 .taxi-ic{font-size:26px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 .yo-ic{width:22px;height:22px;border-radius:50%;background:var(--azul);border:4px solid #fff;box-shadow:0 0 0 2px var(--azul),0 3px 8px rgba(0,0,0,.4)}
 .hidden{display:none!important}
+.puntos{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:4px;-webkit-overflow-scrolling:touch}
+.puntos button{flex:none;border:1.5px solid var(--borde);background:#fff;border-radius:20px;padding:6px 10px;font:inherit;font-size:13px;color:var(--texto);white-space:nowrap}
+.puntos button b{color:var(--verde)}.puntos button.cero b{color:var(--suave)}
+.pref{display:flex;align-items:center;gap:8px;background:#eaf7ef;border:1px solid #bfe5cc;color:#145a32;border-radius:12px;padding:8px 10px;font-size:14px;margin-top:8px}
+.pref button{margin-left:auto;border:0;background:none;font-size:18px;color:#145a32}
+.pop b{font-size:15px}.pop button{display:block;margin-top:6px;border:0;background:#0b3d91;color:#fff;border-radius:8px;padding:8px 10px;font:inherit;font-weight:700;width:100%}
 details.mas{border:1.5px solid var(--borde);border-radius:12px;padding:10px 12px;margin-top:12px;background:#fbfdff}
 details.mas summary{font-weight:700;color:var(--azul);cursor:pointer;font-size:15px}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--texto);margin-top:10px}
@@ -55,6 +61,8 @@ select{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12p
 
   <div id="vPedir">
     <div class="libres" id="nLib">Buscando taxis cerca…</div>
+    <div class="puntos" id="puntos"></div>
+    <div class="pref hidden" id="prefBox"><span id="prefT"></span><button id="prefX" aria-label="Quitar">✕</button></div>
     <h2>¿Dónde te buscamos?</h2>
     <p class="sub">Mové el mapa si el punto no está justo donde estás.</p>
     <label>Dirección o referencia<input id="fDir" maxlength="150" placeholder="Ej.: Córdoba 1450, puerta del banco"></label>
@@ -125,10 +133,18 @@ mapa.on("move", () => { if(!ped) yo.setLatLng(mapa.getCenter()); });
 yo.on("dragend", () => mapa.panTo(yo.getLatLng()));
 if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { if(!ped){ mapa.setView([p.coords.latitude, p.coords.longitude], 16); } }, () => {}, {enableHighAccuracy:true, timeout:10000});
 
+let pref = null;
+function elegir(m){ pref = m; mapa.closePopup(); $("prefBox").classList.toggle("hidden", !m); if(m) $("prefT").innerHTML = "🚕 Elegiste el <b>móvil " + m + "</b>. Si no puede, va el más cercano."; }
+$("prefX").onclick = () => elegir(null);
+async function puntos(){ if(ped) return; try{ const P = await rpc("puntos_libres");
+  $("puntos").innerHTML = (P||[]).map((p,i) => `<button data-pi="${i}" class="${p.n?"":"cero"}">${p.emoji} ${p.nombre}: <b>${p.n}</b></button>`).join("");
+  $("puntos").querySelectorAll("button").forEach(b => b.onclick = () => { const p = P[+b.dataset.pi]; mapa.setView([p.lat,p.lng], 16); });
+}catch(e){} }
 async function libres(){
   if(ped) return;
   try{ const L2 = await rpc("mapa_libres"); capa.clearLayers();
-    (L2||[]).forEach(t => L.marker([t.lat,t.lng], {icon:icTaxi, interactive:false}).addTo(capa));
+    (L2||[]).forEach(t => L.marker([t.lat,t.lng], {icon:icTaxi}).bindPopup(`<div class="pop"><b>Móvil ${t.m}</b><br>Libre ahora<button onclick="elegir('${t.m}')">Pedir este taxi</button></div>`).addTo(capa));
+    if(pref && !(L2||[]).some(t => t.m === pref)) elegir(null);
     const n = (L2||[]).length; $("nLib").className = "libres" + (n ? "" : " cero");
     $("nLib").textContent = n ? "🟢 " + n + (n===1 ? " taxi libre" : " taxis libres") + " de la 380 ahora" : "Ahora no vemos taxis libres en el mapa: igual pedilo, y si no hay ninguno te pasamos a WhatsApp";
   }catch(e){}
@@ -143,7 +159,7 @@ $("bPedir").onclick = async () => {
   const des = $("fDes").value.trim(), nota = [...opcionesTxt(), des ? "Va a: " + des : "", $("fTar").value === "2" ? "Tarifa 2" : "", precioTxt].filter(Boolean).join(" · ");
   let res = null; if(reservar){ const v = $("fRes").value; if(!v || new Date(v) < new Date(Date.now()+15*60000)){ $("pErr").textContent = "Para reservar elegí un horario con al menos 15 minutos de anticipación."; $("bPedir").disabled = false; return; } res = new Date(v).toISOString(); }
   if(/Cuenta/.test($("fPago").value) && $("fEmp").value.trim().length < 3){ $("pErr").textContent = "Poné la empresa de la cuenta corriente."; $("bPedir").disabled = false; return; }
-  try{ const d = await rpc("pedido_crear2", {p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res});
+  try{ const d = await rpc("pedido_crear3", {p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res, p_movil:pref});
     if(d.error){ $("pErr").textContent = d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="fecha" ? "Las reservas son hasta 30 días antes." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : "Revisá los datos."; }
     else { st.set("pd_nom", nom); st.set("pd_tel", tel); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); mostrarEstado(); seguir(); }
   }catch(e){ $("pErr").textContent = "Sin conexión. Probá de nuevo."; }
@@ -248,7 +264,7 @@ $("fDes").addEventListener("change", calcular);
 $("fDes").addEventListener("input", () => { clearTimeout(desT); desT = setTimeout(calcular, 1200); });
 $("fTar").addEventListener("change", pintarPrecio);
 if(ped){ mostrarEstado(); seguir(); }
-libres(); setInterval(libres, 15000);
+libres(); setInterval(libres, 15000); puntos(); setInterval(puntos, 30000);
 </script>
 </body>
 </html>
