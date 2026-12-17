@@ -51,6 +51,9 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px
     <h2>¿Dónde te buscamos?</h2>
     <p class="sub">Mové el mapa si el punto no está justo donde estás.</p>
     <label>Dirección o referencia<input id="fDir" maxlength="150" placeholder="Ej.: Córdoba 1450, puerta del banco"></label>
+    <label>¿A dónde vas? <span style="font-weight:400">(opcional, para ver el precio)</span><input id="fDes" maxlength="120" placeholder="Ej.: Oroño 1200"></label>
+    <div style="display:flex;gap:8px;align-items:flex-end"><label style="flex:1">Tarifa<select id="fTar" style="width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px;font:inherit;font-size:16px;margin-top:4px;background:#fbfdff"><option value="1">Común</option><option value="2">Jubilados y fuerzas</option></select></label></div>
+    <div id="precio" class="hidden" style="background:#eef4ff;border-radius:12px;padding:12px;margin-top:10px"></div>
     <label>Tu nombre<input id="fNom" maxlength="60" autocomplete="given-name"></label>
     <label>Tu celular<input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Ej.: 341 555-1234"></label>
     <button class="btn pri" id="bPedir">🚕 Pedir taxi</button>
@@ -109,7 +112,8 @@ $("bPedir").onclick = async () => {
   if(dir.length < 3){ $("pErr").textContent = "Escribí la dirección o una referencia."; return; }
   $("bPedir").disabled = true; $("pErr").textContent = "";
   const c = yo.getLatLng();
-  try{ const d = await rpc("pedido_crear", {p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:""});
+  const des = $("fDes").value.trim(), nota = [des ? "Va a: " + des : "", $("fTar").value === "2" ? "Tarifa 2" : "", precioTxt].filter(Boolean).join(" · ");
+  try{ const d = await rpc("pedido_crear", {p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota});
     if(d.error){ $("pErr").textContent = d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : "Revisá los datos."; }
     else { st.set("pd_nom", nom); st.set("pd_tel", tel); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); mostrarEstado(); seguir(); }
   }catch(e){ $("pErr").textContent = "Sin conexión. Probá de nuevo."; }
@@ -146,6 +150,35 @@ async function seguir(){
 $("bCanc").onclick = async () => { if(!ped || !confirm("¿Cancelar el pedido?")) return; try{ await rpc("pedido_cancelar", {p_id:ped.id, p_token:ped.token}); }catch(e){} fin("Pediste cancelar el viaje."); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } };
 $("bOtro").onclick = () => { location.reload(); };
 
+
+/* ---------- Precio estimado (igual que el tarifador) ---------- */
+let TAR = {t1:{bajada:2752,ficha:116},t2:{bajada:2148,ficha:101},fichas10:13}, precioTxt = "";
+fetch("https://script.google.com/macros/s/AKfycbx04IqE0ldXN-cHvTViRAfzCFyYea0o39AAByjyRT_L3qr1gKA9ctDjMsbRlLuKRlwi/exec",{cache:"no-store"}).then(r=>r.json()).then(d=>{ if(d && d.tarifas && d.tarifas.t1) TAR = d.tarifas; }).catch(()=>{});
+const plata = n => "$ " + Math.round(n).toLocaleString("es-AR");
+let rutaCapa = null, kmRuta = 0, routerP = null;
+function cargarRouter(){ if(window.mKmP) return Promise.resolve(); if(routerP) return routerP; routerP = new Promise((ok,mal)=>{ const sc=document.createElement("script"); sc.src="router.js"; sc.onload=ok; sc.onerror=mal; document.head.appendChild(sc); }); return routerP; }
+function pintarPrecio(){
+  if(!kmRuta){ $("precio").classList.add("hidden"); precioTxt = ""; return; }
+  const X = $("fTar").value === "2" ? TAR.t2 : TAR.t1, f = Math.floor(kmRuta*TAR.fichas10), imp = X.bajada + f*X.ficha;
+  precioTxt = "Precio aprox. " + plata(imp) + ($("fTar").value === "2" ? " (tarifa 2)" : "");
+  $("precio").classList.remove("hidden");
+  $("precio").innerHTML = `<div style="font-size:13px;color:var(--suave)">Precio aproximado · ${kmRuta.toLocaleString("es-AR",{maximumFractionDigits:1})} km</div><div style="font-size:28px;font-weight:900;color:var(--azul)">${plata(imp)}</div><div style="font-size:12px;color:var(--suave)">Tarifa municipal. El precio final lo marca el reloj del taxi (incluye las esperas).</div>`;
+}
+let desT = null;
+async function calcular(){
+  const d = $("fDes").value.trim(); kmRuta = 0; if(rutaCapa){ mapa.removeLayer(rutaCapa); rutaCapa = null; }
+  if(d.length < 4){ pintarPrecio(); return; }
+  $("precio").classList.remove("hidden"); $("precio").innerHTML = '<span class="sub">Calculando el precio…</span>';
+  try{ await cargarRouter(); const M = await mapaCargar(), c = yo.getLatLng();
+    const A = mCerca(M, c.lat, c.lng), B = mGeo(M, d), r = mRutaP(M, A, B.i);
+    if(!r) throw new Error("No encontré el camino.");
+    kmRuta = r.d/1000; rutaCapa = L.polyline(r.path.map(i => [M.lat[i]/1e5, M.lon[i]/1e5]), {color:"#1a56c8", weight:5, opacity:.8}).addTo(mapa);
+    pintarPrecio();
+  }catch(e){ $("precio").innerHTML = '<span class="sub">No encontré esa dirección. Probá con calle y número (ej.: Oroño 1200).</span>'; }
+}
+$("fDes").addEventListener("change", calcular);
+$("fDes").addEventListener("input", () => { clearTimeout(desT); desT = setTimeout(calcular, 1200); });
+$("fTar").addEventListener("change", pintarPrecio);
 if(ped){ mostrarEstado(); seguir(); }
 libres(); setInterval(libres, 15000);
 </script>
