@@ -82,6 +82,9 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="sub">Dejá esta pantalla abierta: te llegan los pedidos de pasajeros que estén cerca.</div>
     <div class="lib"><button id="bLib">🟢 Libre</button><button id="bOcu">🟠 Ocupado</button></div>
     <div class="gps" id="gps">📍 Activando ubicación…</div>
+    <div id="avBox" style="margin-top:10px;background:#fff4e5;border:1px solid #f0b46a;border-radius:12px;padding:10px 12px;font-size:14px">
+      <b>🔔 Avisos con el celu bloqueado</b><br>Activalos y te suena aunque tengas la pantalla apagada o estés en otra app.
+      <button class="btn pri" id="bAv" style="margin-top:8px;padding:12px">🔔 Activar avisos</button></div>
     <div class="via hidden" id="vVia" style="margin-top:12px;border-top:1px solid var(--borde);padding-top:12px">
       <div class="sub" id="viaEst">Pasajero esperando</div>
       <div class="dir" id="viaDir"></div>
@@ -150,6 +153,22 @@ $("bOn").onclick = async () => { $("bOn").disabled = true; await llamar("prender
 $("bOff").onclick = async () => { if(!confirm("¿Terminaste de trabajar?")) return; $("bOff").disabled = true; await llamar("apagar", "aErr"); $("bOff").disabled = false; };
 $("bSalir").onclick = salir;
 
+
+/* ---------- Avisos (notificaciones) ---------- */
+const VAPID = "BJFmPQ1uQN8rnDXPbTweOgPEdaaIKJDyDqlhWMdWoeCbuV9Xca7u51t05BkRMaa7eWJ87vh36yVy5kuwojucGaY";
+function b64u(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); s += "=".repeat((4 - s.length % 4) % 4); const r = atob(s), a = new Uint8Array(r.length); for(let i=0;i<r.length;i++) a[i] = r.charCodeAt(i); return a; }
+async function pushSub(pedirPermiso){
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return null;
+  const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if(!sub){ if(!pedirPermiso || (await Notification.requestPermission()) !== "granted") return null;
+    sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID)}); }
+  return sub.toJSON();
+}
+
+async function avisos(pedir){ try{ const sub = await pushSub(pedir); if(sub){ await rpc("push_guardar_chofer",{p_movil:mov,p_dni:dni,p_sub:sub}); $("avBox").innerHTML = "✅ <b>Avisos activados.</b> Te suena aunque tengas el celu bloqueado. Igual, mientras estés libre, abrí esta pantalla de vez en cuando para que se actualice tu ubicación."; $("avBox").style.background="#eaf7ef"; $("avBox").style.borderColor="#bfe5cc"; }
+  else if(pedir) alert("No se pudieron activar. Fijate que el navegador tenga permiso de notificaciones (Configuración del celu > Apps > Chrome > Notificaciones)."); }catch(e){ if(pedir) alert("No se pudieron activar los avisos en este celular."); } }
+$("bAv").onclick = () => avisos(true);
 /* ---------- Viajes por la app ---------- */
 let libre = st.get("ch_libre") !== "0", pos = null, watch = null, loopT = null, lock = null, ofeId = null, viaje = null, activo = false;
 function pintarLib(){ $("bLib").className = libre ? "sl" : ""; $("bOcu").className = libre ? "" : "so"; }
@@ -158,7 +177,7 @@ $("bOcu").onclick = () => { libre = false; st.set("ch_libre","0"); pintarLib(); 
 function beep(){ try{ const c = new (window.AudioContext||window.webkitAudioContext)(); [0,.35,.7].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.4, c.currentTime+t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime+t+.3); o.start(c.currentTime+t); o.stop(c.currentTime+t+.3); }); }catch(e){} if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]); }
 async function despertar(){ try{ if("wakeLock" in navigator && !lock){ lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } }catch(e){} }
 function arrancar(){
-  if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar();
+  if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); avisos(false);
   if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; }, e => { $("gps").textContent = "⚠️ Activá la ubicación del celular para recibir viajes."; }, {enableHighAccuracy:true, maximumAge:10000, timeout:20000});
   tick();
 }

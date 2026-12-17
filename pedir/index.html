@@ -99,6 +99,8 @@ select{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12p
       <a class="btn pri" href="tel:+543414380000" style="text-decoration:none">📞 Llamar al 4-380.000</a>
     </div>
     <div id="eFin" class="hidden"><div class="est" id="eFinT"></div></div>
+    <div id="avP" class="hidden" style="margin-top:12px;background:#eef4ff;border-radius:12px;padding:10px 12px;font-size:14px">🔔 <b>¿Te avisamos cuando venga el taxi?</b> Así no tenés que tener esta pantalla abierta.
+      <button class="btn pri" id="bAvP" style="margin-top:8px;padding:12px">🔔 Sí, avisame</button></div>
     <button class="btn sec" id="bCanc">Cancelar el pedido</button>
     <button class="btn sec hidden" id="bOtro">Pedir otro taxi</button>
   </div>
@@ -148,8 +150,8 @@ $("bPedir").onclick = async () => {
   $("bPedir").disabled = false;
 };
 
-function mostrarEstado(){ setTimeout(() => mapa.invalidateSize(), 60); $("vPedir").classList.add("hidden"); $("vEst").classList.remove("hidden"); capa.clearLayers(); yo.dragging.disable(); }
-function fin(txt){ setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); st.set("pd_actual", null); ped = null; }
+function mostrarEstado(){ if("PushManager" in window && "Notification" in window && Notification.permission !== "denied"){ $("avP").classList.remove("hidden"); if(Notification.permission === "granted") setTimeout(() => avisosP(false), 300); } setTimeout(() => mapa.invalidateSize(), 60); $("vPedir").classList.add("hidden"); $("vEst").classList.remove("hidden"); capa.clearLayers(); yo.dragging.disable(); }
+function fin(txt){ $("avP").classList.add("hidden"); setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); st.set("pd_actual", null); ped = null; }
 let ultimo = "";
 async function seguir(){
   if(!ped) return;
@@ -188,6 +190,21 @@ $("bOtro").onclick = () => { location.reload(); };
 
 
 
+
+/* ---------- Avisos (notificaciones) ---------- */
+const VAPID = "BJFmPQ1uQN8rnDXPbTweOgPEdaaIKJDyDqlhWMdWoeCbuV9Xca7u51t05BkRMaa7eWJ87vh36yVy5kuwojucGaY";
+function b64u(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); s += "=".repeat((4 - s.length % 4) % 4); const r = atob(s), a = new Uint8Array(r.length); for(let i=0;i<r.length;i++) a[i] = r.charCodeAt(i); return a; }
+async function pushSub(pedirPermiso){
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return null;
+  const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if(!sub){ if(!pedirPermiso || (await Notification.requestPermission()) !== "granted") return null;
+    sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID)}); }
+  return sub.toJSON();
+}
+
+async function avisosP(pedir){ if(!ped) return false; try{ const sub = await pushSub(pedir); if(sub){ await rpc("push_guardar_pasajero",{p_id:ped.id,p_token:ped.token,p_sub:sub}); $("avP").innerHTML = "✅ Te avisamos con una notificación cuando venga el taxi. Podés cerrar esta pantalla."; return true; } }catch(e){} return false; }
+$("bAvP").onclick = async () => { if(!(await avisosP(true))) $("avP").innerHTML = "No se pudieron activar los avisos en este celular: dejá esta pantalla abierta."; };
 /* ---------- Opciones ---------- */
 let reservar = false;
 $("cAhora").onclick = () => { reservar = false; $("cAhora").className = "on"; $("cRes").className = ""; $("lRes").classList.add("hidden"); botonTxt(); };
