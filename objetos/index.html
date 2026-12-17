@@ -166,6 +166,7 @@
           <button class="b pri" id="mpVidB" style="width:100%;margin-bottom:10px;font-size:15px;padding:10px">▶ Ver el video: cómo funciona (1 min)</button>
           <video id="mpVid" class="hidden" src="https://titular.radiotaxi380mil.com/tele/video-pedidos.mp4" controls preload="none" style="width:100%;border-radius:12px;margin-bottom:10px;background:#000"></video>
           <div id="mpRes" style="font-size:14px;margin-bottom:8px"></div>
+          <div id="mpServ" style="font-size:13px;margin-bottom:10px"></div>
           <div id="mpLista"></div>
         </div>
       </div>
@@ -792,19 +793,28 @@ async function mpCargar(){
       <div style="font-size:16px;margin-top:2px"><b>${esc(p.dir)}</b>${p.cantidad>1?` · <b style="color:#c0392b">${p.cantidad} AUTOS</b>`:""}</div>
       ${p.nota?`<div style="font-size:13px;margin-top:3px">${esc(p.nota)}</div>`:""}
       <div class="m">${esc(p.nombre)} · ${esc(p.tel)} · ${new Date(p.creado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</div>
-      ${p.estado==="central"||p.estado==="reserva"?`<div class="acc">${T.some(t=>t.libre)?`<button class="b" style="background:#1e8449;color:#fff" data-mpofre="${p.id}">🚕 Ofrecer a un móvil de la app</button>`:""}<button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay pedidos por la app ahora.</div>';
+      ${p.estado==="central"||p.estado==="reserva"?`<div class="acc">${mpS.some(x=>x.recibe&&x.libre)?`<button class="b" style="background:#1e8449;color:#fff" data-mpofre="${p.id}">🚕 Ofrecer a un móvil de la app</button>`:""}<button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay pedidos por la app ahora.</div>';
   }catch(e){}
 }
 document.addEventListener("click", async e => {
   const o = e.target.closest("[data-mpofre]");
-  if(o){ const p = mpP.find(x => x.id === o.dataset.mpofre); const L2 = mpT.filter(t => t.libre).map(t => ({m:t.m, ch:t.chofer, km: p ? Math.hypot((t.lat-p.lat)*111, (t.lng-p.lng)*93) : 0})).sort((a,b) => a.km-b.km);
-    const r = prompt("Móviles libres en la app (del más cerca al más lejos):\n" + L2.slice(0,8).map(t => "• " + t.m + " – " + (t.ch||"") + " – a " + t.km.toFixed(1).replace(".",",") + " km").join("\n") + "\n\n¿A qué móvil se lo ofrecemos?", L2.length ? L2[0].m : "");
+  if(o){ const p = mpP.find(x => x.id === o.dataset.mpofre); const L2 = mpS.filter(x => x.recibe && x.libre).map(x => { const t = mpT.find(y => y.m === x.m); return {m:x.m, ch:x.chofer, km: (p && t) ? Math.hypot((t.lat-p.lat)*111, (t.lng-p.lng)*93) : null}; }).sort((a,b) => (a.km==null) - (b.km==null) || (a.km||0) - (b.km||0));
+    const r = prompt("Móviles libres en la app (del más cerca al más lejos):\n" + L2.slice(0,8).map(t => "• " + t.m + " – " + (t.ch||"") + (t.km==null ? " – sin ubicación" : " – a " + t.km.toFixed(1).replace(".",",") + " km")).join("\n") + "\n\n¿A qué móvil se lo ofrecemos?", L2.length ? L2[0].m : "");
     if(!r) return; try{ const d = await rpc("sala_ofrecer",{p_clave:clave,p_id:o.dataset.mpofre,p_movil:r}); if(d && d.error === "no_libre") alert("Ese móvil ya no está libre en la app."); }catch(err){} mpCargar(); return; }
   const a = e.target.closest("[data-mpdesp]"), c = e.target.closest("[data-mpcanc]"); if(!a && !c) return;
   let m = ""; if(a){ const r = prompt("Listo. Si ya sabés qué móvil va, ponelo (si no, dejalo vacío):",""); if(r===null) return; m = r.replace(/\D/g,""); } else { if(!confirm("¿Cancelar este pedido?")) return; m = "CANCELAR"; }
   try{ await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"mpdesp":"mpcanc"],p_movil:m}); }catch(err){} mpCargar();
 });
 setInterval(mpCargar, 8000);
+let mpS = [];
+async function mpServCargar(){ if(!clave) return; try{ const d = await rpc("sala_servicio",{p_clave:clave}); if(Array.isArray(d)) mpS = d; pintarServ(); }catch(e){} }
+function pintarServ(){ const el = $("mpServ"); if(!el) return;
+  if(!mpS.length){ el.innerHTML = '<span class="m">Nadie tocó "Empiezo a trabajar" todavía.</span>'; return; }
+  const rec = mpS.filter(x => x.recibe && x.libre).length;
+  el.innerHTML = `<div style="margin-bottom:4px"><b>En servicio: ${mpS.length}</b> · pueden recibir viajes de la app: <b>${rec}</b></div>` +
+    mpS.map(x => `<span title="${x.ubic?"Con ubicación":"Sin ubicación"}${x.avisos?" · avisos activados":" · sin avisos"}" style="display:inline-block;margin:2px 3px 2px 0;padding:3px 8px;border-radius:12px;border:1px solid ${x.recibe&&x.libre?"#1e8449":"#ccd"};background:${x.recibe&&x.libre?"#eaf7ef":"#f4f5f8"};color:${x.recibe&&x.libre?"#145a32":"#667"}">${esc(x.m)} ${x.ubic?"📍":""}${x.avisos?"🔔":""}${x.libre?"":" (ocup.)"}</span>`).join("") +
+    `<div class="m" style="margin-top:4px">📍 con ubicación · 🔔 avisos activados · en gris: no le llegan viajes (no abrió la página o no activó avisos)</div>`; }
+mpServCargar(); setInterval(mpServCargar, 20000);
 async function mpExtraCargar(){ if(!clave) return; try{ const d = await rpc("sala_mapa_extra",{p_clave:clave}); if(d && !d.error) mpExtra = d; }catch(e){} }
 mpExtraCargar(); setInterval(mpExtraCargar, 60000);
 </script>
