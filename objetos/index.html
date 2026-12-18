@@ -197,7 +197,9 @@
         </div>
         <div style="flex:1 1 380px;min-width:300px">
           <div class="mpsec" style="display:flex;justify-content:space-between;align-items:center">🗺️ Mapa <label style="font-size:13px;font-weight:600;color:#5b6b85"><input type="checkbox" id="mpZonas"> zonas con pasajeros y puntos</label></div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;flex-wrap:wrap"><input id="mpBus" placeholder="Buscar móvil (ej.: 872)" inputmode="numeric" style="width:180px;padding:7px 9px;border:1px solid #c9d3e3;border-radius:8px"><button id="mpBusB" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-weight:700;cursor:pointer">🔎 Ver en el mapa</button><span id="mpBusMsg" style="font-size:13px;font-weight:600"></span></div>
           <div id="mpMapa" style="height:460px;border:1px solid var(--borde);border-radius:14px"></div>
+          <div style="font-size:12px;color:#5b6b85;margin-top:4px">🟢 libre · 🟠 ocupado · gris = última ubicación de hace más de 10 min (cerró la página o el celu no la manda)</div>
           <div class="m" style="margin-top:4px">Solo aparecen en el mapa los autos que mandan su ubicación.</div>
           <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;color:#0b3d91">ℹ️ ¿Cómo funciona? (y video de 1 minuto)</summary>
             <div style="font-size:14px;margin:8px 0">El pasajero pide desde el QR o la página. El pedido le suena al móvil libre más cercano que tenga la página abierta o los avisos activados. Si nadie lo toma, o es una <b>reserva</b> o de <b>varios autos</b>, aparece arriba en <b style="color:#c0392b">rojo</b> con la chicharra: ofrecéselo a un móvil de la lista, o cargalo en el sistema y tocá <b>"Lo cargué en el sistema"</b>.</div>
@@ -806,7 +808,7 @@ $("qrSB").onclick = async () => { const t=$("qrS").value.trim(); if(t.length<3){
 
 /* ---------- Pedidos por la app (mapa) ---------- */
 $("mpVidB").onclick = () => { const v = $("mpVid"); v.classList.toggle("hidden"); if(!v.classList.contains("hidden")) v.play().catch(()=>{}); else v.pause(); };
-let mpT = [], mpP = [], mpExtra = null, mpCapaX = null, mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
+let mpMk = {}, mpT = [], mpP = [], mpExtra = null, mpCapaX = null, mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
 function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa").setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
 function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], iconAnchor:[15,15]}); }
 const mpTxt = {reserva:"📅 RESERVA · cargala en el sistema", buscando:"⏳ Buscando taxi…", aceptado:"✅ En camino", llego:"✅ Taxi en la puerta", central:"🔴 NADIE LO TOMÓ · atendelo"};
@@ -821,7 +823,9 @@ async function mpCargar(){
     if(mpExtra && $("mpZonas").checked){ const mx = Math.max(1, ...(mpExtra.demanda||[]).map(z => z.p));
       (mpExtra.demanda||[]).forEach(z => L.circle([z.lat,z.lng],{radius:180+220*z.p/mx, weight:0, fillColor:"#e74c3c", fillOpacity:.12+.35*z.p/mx}).addTo(mpCapa));
       (mpExtra.puntos||[]).forEach(p => L.marker([p.lat,p.lng],{icon:mpIc(`<div style="background:#fff;border:2px solid #0b3d91;border-radius:12px;padding:1px 6px;font:700 12px system-ui;white-space:nowrap">${p.emoji} ${p.n}</div>`)}).bindTooltip(esc(p.nombre)+": "+p.n+" libres").addTo(mpCapa)); }
-    T.forEach(t => L.marker([t.lat,t.lng],{icon:mpIc(`<div style="background:${t.libre?"#1e8449":"#e67e22"};color:#fff;border-radius:12px;padding:2px 6px;font:700 12px system-ui;white-space:nowrap;box-shadow:0 2px 4px #0005">🚕 ${esc(t.m)}</div>`)}).bindTooltip(`Móvil ${esc(t.m)} · ${esc(t.chofer||"")} · ${t.libre?"libre":"ocupado"}`).addTo(mpCapa));
+    mpMk = {};
+    T.forEach(t => { const viejo = (t.min||0) > 10; const hace = (t.min||0) < 1 ? "recién" : (t.min < 60 ? "hace " + t.min + " min" : "hace " + Math.floor(t.min/60) + " h " + (t.min%60) + " min");
+      mpMk[t.m] = L.marker([t.lat,t.lng],{zIndexOffset: viejo?0:500, icon:mpIc(`<div style="background:${viejo?"#9aa5b8":(t.libre?"#1e8449":"#e67e22")};color:#fff;border-radius:12px;padding:2px 6px;font:700 12px system-ui;white-space:nowrap;box-shadow:0 2px 4px #0005">🚕 ${esc(t.m)}${viejo?" · "+(t.min<60?t.min+"'":Math.floor(t.min/60)+"h"):""}</div>`)}).bindTooltip(`Móvil ${esc(t.m)} · ${esc(t.chofer||"")} · ${t.libre?"libre":"ocupado"} · ubicación ${hace}`).addTo(mpCapa); });
     P.forEach(p => L.marker([p.lat,p.lng],{icon:mpIc(`<div style="font-size:26px;filter:drop-shadow(0 2px 2px #0006)">${p.estado==="central"?"🔴":"🙋"}</div>`)}).bindTooltip(`${esc(p.nombre)} · ${esc(p.dir)}`).addTo(mpCapa));
     { const at = P.filter(p=>p.estado==="central"||p.estado==="reserva").length; $("mpK1").querySelector("b").textContent = at; $("mpK1").style.background = at ? "#fdecea" : "#fff"; }
     $("mpRes").innerHTML = `🟢 Libres: <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados: <b>${T.filter(t=>!t.libre).length}</b> · Pedidos activos: <b>${P.length}</b>`;
@@ -885,6 +889,17 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
      else { m.style.color="#c0392b"; m.textContent = d&&d.error==="ubicacion" ? "Esa dirección queda fuera de Rosario." : d&&d.error==="clave" ? "Se cerró la sesión, volvé a entrar." : "No se pudo cargar."; } }
    catch(e){ m.style.color="#c0392b"; m.textContent="Sin conexión."; }
    g("cvEnviar").disabled=false; };
+})();
+</script>
+
+<script>
+(function(){ const g=id=>document.getElementById(id);
+ function ver(){ const q=(g("mpBus").value||"").replace(/\D/g,"").replace(/^0+/,""); const m=g("mpBusMsg"); if(!q){ m.textContent=""; return; }
+   const k=Object.keys(mpMk).find(x=>x.replace(/^0+/,"")===q);
+   if(k){ const mk=mpMk[k]; mpM.setView(mk.getLatLng(),16); mk.openTooltip(); m.style.color="#1e8449"; m.textContent="✅ Ahí está el "+k; return; }
+   const s=(typeof mpS!=="undefined"?mpS:[]).find(x=>String(x.m).replace(/^0+/,"")===q);
+   m.style.color="#c0392b"; m.textContent = s ? "El "+q+" está en servicio pero no mandó su ubicación en las últimas 4 horas." : "El "+q+" no está en servicio en la app (no tocó “Empiezo a trabajar”)."; }
+ g("mpBusB").onclick=ver; g("mpBus").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); ver(); } });
 })();
 </script>
 </body>
