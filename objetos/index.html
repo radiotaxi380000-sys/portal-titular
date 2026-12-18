@@ -866,11 +866,17 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
 <script>
 (function(){
  const g=id=>document.getElementById(id); let cvPt=null, cvMk=null;
+ let cvM=null, cvMP=null;
+ function cargarJs(src){ return new Promise((ok,mal)=>{ const sc=document.createElement("script"); sc.src=src; sc.onload=ok; sc.onerror=()=>mal(new Error("No se pudo cargar el mapa")); document.head.appendChild(sc); }); }
+ function cvMapa(){ if(cvM) return Promise.resolve(cvM); if(cvMP) return cvMP;
+   cvMP=(async()=>{ if(!window.mGeo) await cargarJs("../pedir/router.js"); if(!window.ROSARIO_MAPA) await cargarJs("../pedir/rosario-mapa.js"); cvM=mapaPreparar(window.ROSARIO_MAPA); return cvM; })().catch(e=>{ cvMP=null; throw e; }); return cvMP; }
  function marcar(lat,lng,txt){ cvPt={lat,lng}; if(mpM&&window.L){ if(!cvMk){ cvMk=L.marker([lat,lng],{draggable:true}).addTo(mpM); cvMk.on("dragend",()=>{const q=cvMk.getLatLng(); cvPt={lat:q.lat,lng:q.lng}; g("cvRes").innerHTML="📍 Punto movido a mano en el mapa.";}); } else cvMk.setLatLng([lat,lng]); mpM.setView([lat,lng],16); }
    g("cvRes").innerHTML="📍 "+txt+' <span style="color:#5b6b85">(si no es ahí, arrastrá el pin azul en el mapa)</span>'; }
- g("cvAbrir").onclick=()=>{ g("cvBox").classList.toggle("hidden"); g("cvMsg").textContent=""; g("cvDir").focus(); };
+ g("cvAbrir").onclick=()=>{ cvMapa().catch(()=>{}); g("cvBox").classList.toggle("hidden"); g("cvMsg").textContent=""; g("cvDir").focus(); };
  g("cvCerrar").onclick=()=>{ g("cvBox").classList.add("hidden"); if(cvMk){ cvMk.remove(); cvMk=null; } cvPt=null; };
  async function buscar(){ const q=g("cvDir").value.trim(); if(!q) return; g("cvRes").textContent="Buscando…"; cvPt=null;
+   try{ const M=await cvMapa(); const r=mGeo(M,q); marcar(M.lat[r.i]/1e5, M.lon[r.i]/1e5, r.txt); return; }
+   catch(e){ if(e && e.message && !/cargar/.test(e.message)){ g("cvRes").innerHTML='⚠️ '+esc(e.message)+' O <b>hacé clic en el mapa</b> donde está el pasajero.'; return; } }
    try{ const u="https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=-60.80,-32.85,-60.58,-33.05&bounded=1&q="+encodeURIComponent(q+", Rosario, Santa Fe");
      const r=await (await fetch(u,{headers:{"Accept-Language":"es"}})).json();
      if(r&&r[0]) marcar(+r[0].lat,+r[0].lon,r[0].display_name.split(",").slice(0,3).join(","));
