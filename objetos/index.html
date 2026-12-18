@@ -835,7 +835,7 @@ async function mpCargar(){
       <div style="font-size:16px;margin-top:2px"><b>${esc(p.dir)}</b>${p.cantidad>1?` · <b style="color:#c0392b">${p.cantidad} AUTOS</b>`:""}</div>
       ${p.nota?`<div style="font-size:13px;margin-top:3px">${esc(p.nota)}</div>`:""}
       <div class="m">${esc(p.nombre)} · ${esc(p.tel)} · ${new Date(p.creado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</div>
-      ${p.estado==="central"||p.estado==="reserva"?`<div class="acc">${mpS.some(x=>x.recibe&&x.libre)?`<button class="b" style="background:#1e8449;color:#fff" data-mpofre="${p.id}">🚕 Ofrecer a un móvil de la app</button>`:""}<button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:""}</div>`).join("") : '<div class="vacio" style="padding:14px">✅ No hay pedidos esperando.</div>';
+      ${p.estado==="central"||p.estado==="reserva"?`<div class="acc">${mpS.some(x=>x.recibe&&x.libre)?`<button class="b" style="background:#1e8449;color:#fff" data-mpofre="${p.id}">🚕 Ofrecer a un móvil de la app</button>`:""}<button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:`<div class="acc"><button class="b" data-mpcanc="${p.id}">✖ Cancelar pedido</button></div>`}</div>`).join("") : '<div class="vacio" style="padding:14px">✅ No hay pedidos esperando.</div>';
   }catch(e){}
 }
 document.addEventListener("click", async e => {
