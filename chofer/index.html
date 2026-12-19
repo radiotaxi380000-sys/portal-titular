@@ -144,7 +144,9 @@ const q = new URLSearchParams(location.search); if(q.get("m") && !mov) $("lMov")
 function pintar(d){
   $("vLogin").classList.add("hidden"); $("vApp").classList.remove("hidden");
   const h = new Date().getHours();
-  $("tit").textContent = (h < 6 ? "Buenas noches" : h < 13 ? "Buen día" : h < 20 ? "Buenas tardes" : "Buenas noches") + ", " + (d.nombre || "").split(" ")[0];
+  { const n0 = String(d.nombre || ""); const pila = (n0.includes(",") ? n0.split(",")[1] : n0).trim().split(/\s+/)[0] || "";
+    window.choferNombre = pila ? pila.charAt(0).toUpperCase() + pila.slice(1).toLowerCase() : ""; }
+  $("tit").textContent = (h < 6 ? "Buenas noches" : h < 13 ? "Buen día" : h < 20 ? "Buenas tardes" : "Buenas noches") + (window.choferNombre ? ", " + window.choferNombre : "");
   $("hola").textContent = "Móvil " + d.movil;
   $("aMov").textContent = d.movil; $("aPat").textContent = d.patente ? fmtPat(d.patente) : "—";
   $("est").className = "estado " + (d.activo ? "si" : "no");
@@ -218,7 +220,7 @@ $("bOcu").onclick = () => { libre = false; st.set("ch_libre","0"); appMsg({actio
 function beep(){ try{ const c = new (window.AudioContext||window.webkitAudioContext)(); [0,.35,.7].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.4, c.currentTime+t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime+t+.3); o.start(c.currentTime+t); o.stop(c.currentTime+t+.3); }); }catch(e){} if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]); }
 async function despertar(){ try{ if("wakeLock" in navigator && !lock){ lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } }catch(e){} }
 function arrancar(){
-  if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); if(APP) appMsg({action:"start", movil:mov, dni:dni, libre:libre}); else avisos(false); setTimeout(dmCargar, 800);
+  if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); if(APP) appMsg({action:"start", movil:mov, dni:dni, libre:libre, nombre:window.choferNombre||""}); else avisos(false); setTimeout(dmCargar, 800);
   if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }, e => { if(!pos || e.code === 1){ $("gps").textContent = "⚠️ Sin ubicación"; $("gpsAviso").classList.remove("hidden"); } }, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
   tick();
 }
