@@ -136,8 +136,8 @@ details.mas summary{color:var(--texto);font-size:15px}
       <label id="lEmp" class="hidden">Empresa y quién autoriza<input id="fEmp" maxlength="80" placeholder="Ej.: Empresa SA – Juan Pérez"></label>
       <label>Comentario para el chofer<input id="fCom" maxlength="120" placeholder="Ej.: timbre 3B, espero en la esquina"></label>
     </details>
-    <div class="datos"><div class="dTit">Tus datos <span class="opc">(opcional, así el chofer te puede avisar)</span></div>
-      <div class="dRow"><input id="fNom" maxlength="60" autocomplete="given-name" placeholder="Nombre"><input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Celular"></div></div>
+    <div class="datos"><div class="dTit">Tus datos <span class="opc">(el celular es para que el chofer te pueda avisar)</span></div>
+      <div class="dRow"><input id="fNom" maxlength="60" autocomplete="given-name" placeholder="Nombre"><input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Celular *"></div></div>
     <div class="pie"><button class="btn pri" id="bPedir">Pedir taxi</button></div>
     <div class="err" id="pErr"></div>
   </div>
@@ -246,7 +246,7 @@ async function libres(){
 
 $("bPedir").onclick = async () => {
   const nom = $("fNom").value.trim(), tel = $("fTel").value.trim(), dir = $("fDir").value.trim();
-  const td = tel.replace(/\D/g,"").length; if(td > 0 && td < 8){ $("pErr").textContent = "Revisá el celular (o dejalo vacío)."; return; }
+  const td = tel.replace(/\D/g,"").length; if(td < 8){ $("pErr").textContent = td ? "Revisá el celular: faltan números." : "Poné tu celular así el chofer te puede avisar."; $("fTel").focus(); return; }
   if(dir.length < 3){ $("pErr").textContent = "Escribí la dirección o una referencia."; return; }
   $("bPedir").disabled = true; $("pErr").textContent = "";
   const c = yo.getLatLng();
