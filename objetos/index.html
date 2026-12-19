@@ -175,6 +175,7 @@
         <div id="mpK2" style="border-color:#1e8449;color:#1e8449"><b>0</b><span>móviles que reciben viajes</span></div>
         <div id="mpK3" style="border-color:#9aa5b8;color:#5b6b85"><b>0</b><span>en servicio que NO reciben</span></div>
       </div>
+      <div id="mpBases" style="margin:8px 0 10px;font-size:14px;color:#1b5e20"></div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
         <div style="flex:1 1 420px;min-width:320px">
           <div class="mpsec" style="display:flex;justify-content:space-between;align-items:center">📋 Pedidos <button id="cvAbrir" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer">➕ Cargar viaje</button></div>
@@ -815,7 +816,7 @@ const mpTxt = {reserva:"📅 RESERVA · cargala en el sistema", buscando:"⏳ Bu
 async function mpCargar(){
   if(!clave) return;
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return;
-    const P = d.pedidos||[], T = d.taxis||[]; mpT = T; mpP = P; const _x = 0, cen = P.filter(p=>p.estado==="central"||p.estado==="reserva");
+    const P = d.pedidos||[], T = d.taxis||[]; mpT = T; mpP = P; { const B = d.bases||[]; $("mpBases").innerHTML = B.length ? "🅿️ <b>En base:</b> " + B.map(x => '<span style="display:inline-block;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:999px;padding:3px 10px;margin:2px">' + esc(x.nombre||"") + ": " + (x.moviles||[]).map((m,i) => (i+1) + "° " + esc(m)).join(" · ") + '</span>').join(" ") : ""; } const _x = 0, cen = P.filter(p=>p.estado==="central"||p.estado==="reserva");
     $("n8").textContent = cen.length || "";
     cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ try{ chicharra(); }catch(e){} } } }); mpPrimera = false;
     if(filtro!=="mapa" || !mpM) return;

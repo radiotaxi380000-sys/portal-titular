@@ -80,6 +80,11 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="estado no" id="est"><span class="punto"></span><span id="estT">No estás en servicio</span></div>
     <div class="auto"><div class="nm"><small>MÓVIL</small><b id="aMov"></b></div><div class="pat" id="aPat">—</div></div>
     <div class="aviso hidden" id="otro"></div>
+    <div id="baseC" class="hidden" style="margin-top:12px;border-radius:16px;padding:14px;background:#e8f5e9;border:2px solid #2e7d32">
+      <div style="font-size:14px;color:#1b5e20;font-weight:700">🅿️ EN BASE · <span id="bNom"></span></div>
+      <div style="font-size:30px;font-weight:900;color:#1b5e20;margin-top:2px" id="bPos"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;font-size:15px"><div style="flex:1;background:#fff;border-radius:10px;padding:8px;text-align:center">⬆️ Adelante<br><b id="bAde">—</b></div><div style="flex:1;background:#fff;border-radius:10px;padding:8px;text-align:center">⬇️ Atrás<br><b id="bAtr">—</b></div></div>
+    </div>
     <a id="appBan" class="hidden" href="/app/" style="display:block;text-decoration:none;margin-top:12px;background:linear-gradient(135deg,#0d47a1,#1565c0);color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 4px 14px rgba(13,71,161,.35)">
       <div style="font-size:19px;font-weight:800">📲 ¡Bajate la app 380 Pedidos Web!</div>
       <div style="font-size:15px;margin-top:4px;line-height:1.35">Te avisa los viajes <b>con voz</b>, aunque tengas el celu bloqueado, y manda tu ubicación sola. Así te llegan más viajes. <b>No borres la app que ya usás:</b> van las dos juntas.</div>
@@ -124,7 +129,10 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="dir" id="cDir"></div><div class="sub">No vayas a buscarlo. Ya quedaste libre para el próximo viaje.</div>
     <button class="btn grande pri" id="bCanOk" style="margin-top:14px">Entendido</button>
   </div></div>
-  <div class="ofe hidden" id="vOfe"><div class="card">
+  <div id="avM" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px"><div style="background:#fff;border-radius:18px;padding:20px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)">
+  <div id="avT" style="font-size:21px;font-weight:800;line-height:1.3;color:#111"></div>
+  <div id="avB" style="display:flex;gap:10px;margin-top:18px"></div></div></div>
+<div class="ofe hidden" id="vOfe"><div class="card">
     <div class="t">🚕 ¡Pasajero cerca!</div>
     <div class="dir" id="oDir"></div><div class="sub" id="oKm"></div><div id="oNota" style="font-size:15px;margin-top:6px;color:var(--texto)"></div>
     <div class="seg" id="oSeg">30</div>
@@ -242,6 +250,21 @@ function arrancar(){
 }
 window.appVolvio = () => { if(activo && navigator.geolocation){ if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } activo = false; arrancar(); } };
 function parar(){ if(activo) appMsg({action:"stop"}); activo = false; $("vDesp").classList.add("hidden"); $("vOfe").classList.add("hidden"); if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } clearTimeout(loopT); if(lock){ lock.release(); lock = null; } }
+
+// Avisos de la base (¿Seguís en base?, ¿Le cedés el viaje?, novedades)
+let avId = null;
+function mostrarAviso(a){
+  if(!a){ if(avId){ $("avM").classList.add("hidden"); avId = null; } return; }
+  if(avId === a.id) return; avId = a.id; beep(); appMsg && appMsg({action:"aviso", texto:a.texto});
+  $("avT").textContent = a.texto; const B = $("avB"); B.innerHTML = "";
+  const bt = (txt, resp, color) => { const b = document.createElement("button"); b.textContent = txt; b.style.cssText = "flex:1;border:0;border-radius:12px;padding:15px;font-size:18px;font-weight:800;color:#fff;background:" + color;
+    b.onclick = async () => { $("avM").classList.add("hidden"); try{ const r = await rpc("chofer_aviso", {p_movil:mov, p_dni:dni, p_id:a.id, p_resp:resp}); if(r && r.msg){ $("avT").textContent = r.msg; $("avB").innerHTML = '<button style="flex:1;border:0;border-radius:12px;padding:15px;font-size:18px;font-weight:800;color:#fff;background:#0b3d91" onclick="document.getElementById(\'avM\').classList.add(\'hidden\')">OK</button>'; $("avM").classList.remove("hidden"); } }catch(e){} tick(); };
+    B.appendChild(b); };
+  if(a.tipo === "seguis"){ bt("Sí, sigo", "si", "#2e7d32"); bt("No", "no", "#c62828"); }
+  else if(a.tipo === "ceder"){ bt("Sí, se lo cedo", "si", "#2e7d32"); bt("No", "no", "#c62828"); }
+  else { bt("OK", "ok", "#0b3d91"); }
+  $("avM").classList.remove("hidden");
+}
 async function tick(){
   clearTimeout(loopT); if(!activo) return;
   try{ const d = await rpc("chofer_pos", {p_movil:mov, p_dni:dni, p_lat:pos?pos.latitude:null, p_lng:pos?pos.longitude:null, p_libre:libre});
@@ -253,6 +276,9 @@ async function tick(){
         $("oNota").textContent = ""; $("oKm").textContent = "Si te queda lejos, tocá Rechazar. Aceptalo y te mostramos la dirección."; cuenta(o.seg); }
       else { $("vOfe").classList.add("hidden"); ofeId = null; }
       if(d.cancelado && st.get("ch_canc") !== d.cancelado.id){ st.set("ch_canc", d.cancelado.id); $("cDir").textContent = (d.cancelado.dir || "") + (d.cancelado.nombre ? " · " + d.cancelado.nombre : ""); $("vCan").classList.remove("hidden"); beep(); }
+      const bs = d.base; $("baseC").classList.toggle("hidden", !bs || !!d.viaje);
+      if(bs){ $("bNom").textContent = bs.nombre || ""; $("bPos").textContent = "Sos el " + bs.pos + "° de " + bs.total; $("bAde").textContent = bs.adelante ? "Móvil " + bs.adelante : "Nadie, sos el primero"; $("bAtr").textContent = bs.atras ? "Móvil " + bs.atras : "—"; }
+      mostrarAviso((d.avisos || [])[0]);
       viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
