@@ -143,6 +143,12 @@ const hora = t => new Date(t).toLocaleTimeString("es-AR", {hour:"2-digit", minut
 const ERR = {no_autorizado:"Ese DNI no figura como chofer de ese móvil.", demasiados_intentos:"Demasiados intentos. Esperá unos minutos."};
 let mov = st.get("ch_mov") || "", dni = st.get("ch_dni") || "";
 const APP = !!window.TaxiApp; if(APP) document.documentElement.classList.add("enapp");
+// App instalada pero vieja: pedir que actualice (una sola vez a mano; después se actualiza sola)
+{ const mv = navigator.userAgent.match(/Taxi380ChoferApp\/\d+(?: v(\d+))?/);
+  if(mv && (parseInt(mv[1]||"0",10) < 211)) document.addEventListener("DOMContentLoaded",()=>{ const d=document.createElement("a"); d.id="appVieja"; d.href="/app/";
+    d.style.cssText="display:block;text-decoration:none;margin:12px 0;background:#c62828;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 4px 14px rgba(198,40,40,.35)";
+    d.innerHTML='<div style="font-size:19px;font-weight:800">🔄 Actualizá la app</div><div style="font-size:15px;margin-top:4px;line-height:1.35">Hay una versión nueva con ícono nuevo. Tocá acá, descargala e instalala encima: <b>no perdés nada ni tenés que configurar los permisos de nuevo</b>. Es la última vez que lo hacés a mano: después se actualiza sola.</div><div style="margin-top:10px;background:#fff;color:#c62828;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:17px">⬇️ Actualizar ahora</div>';
+    const m=document.querySelector("main"); m && m.prepend(d); }); }
 
 // Banner de la app nueva (solo Android, solo si está en el navegador)
 if(!APP && /Android/i.test(navigator.userAgent)){ $("appBan").classList.remove("hidden");
