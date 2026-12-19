@@ -42,8 +42,9 @@ header small{opacity:.85;font-size:12px}
 <body>
 <header>
   <h1>💬 WhatsApp 380 · Mensajes</h1>
-  <small>Lo que escriben los pasajeros a los números 264-4444 y 731-1111, y lo que contesta el sistema. Solo lectura. <span id="est"></span></small>
-  <div class="fil" id="fil"><button data-f="" class="on">Todos</button><button data-f="264-4444">264-4444</button><button data-f="731-1111">731-1111</button></div>
+  <small>Lo que escriben los pasajeros a nuestros WhatsApp, y lo que contesta el sistema. Solo lectura. <span id="est"></span></small>
+  <div class="fil" id="fil"><button data-f="" class="on">Todos</button><button data-f="264-4444">264-4444</button><button data-f="731-1111">731-1111</button><button data-f="4-380.000">4-380.000</button></div>
+  <div id="sw" style="display:none;margin-top:10px;background:#ffffff1a;border-radius:10px;padding:8px 10px;font-size:14px"><span id="swTxt">…</span> <button id="swBtn" style="float:right;border:0;border-radius:8px;padding:6px 10px;font-weight:700"></button><div style="clear:both"></div></div>
 </header>
 <div id="login" style="display:none">
   <b>Ingresá la clave de la central</b>
@@ -87,8 +88,13 @@ function pintarChat(c){
 document.addEventListener("click",e=>{const c=e.target.closest(".c");if(c){abierto=c.dataset.k;pintar();scrollTo(0,document.body.scrollHeight)}
   const f=e.target.closest("#fil button");if(f){filtro=f.dataset.f;document.querySelectorAll("#fil button").forEach(b=>b.classList.toggle("on",b===f));abierto=null;$("chat").style.display="none";$("lista").style.display="block";pintar()}});
 $("volver").onclick=()=>{abierto=null;$("chat").style.display="none";$("lista").style.display="block";pintar()};
-$("entrar").onclick=()=>{clave=$("cl").value.trim();st.set("obj_clave",clave);$("lerr").textContent="";cargar()};
-cargar();setInterval(cargar,10000);
+$("entrar").onclick=()=>{clave=$("cl").value.trim();st.set("obj_clave",clave);$("lerr").textContent="";cargar();sw()};
+const FN=SB+"/functions/v1/wa-secundarios";let swNuestro=null,swBusy=false;
+async function sw(modo){try{const r=await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"principal",clave,modo})});const d=await r.json();if(d.error)return;swNuestro=d.nuestro;$("sw").style.display="block";
+ $("swTxt").innerHTML=swNuestro?"🟢 El <b>4-380.000</b> está en <b>lo nuestro</b>":"⚪ El 4-380.000 está en el despacho normal";
+ const b=$("swBtn");b.textContent=swNuestro?"Devolver al despacho normal":"Pasar a lo nuestro";b.style.background=swNuestro?"#c62828":"#1e8449";b.style.color="#fff"}catch(e){}}
+$("swBtn").onclick=async()=>{if(swBusy)return;const msg=swNuestro?"¿Devolver el 4-380.000 al despacho normal?":"¿Pasar el 4-380.000 a lo nuestro? Los pedidos por WhatsApp van a la app y a la Central nuestra.";if(!confirm(msg))return;swBusy=true;$("swBtn").textContent="Un momento…";await sw(swNuestro?"devolver":"nuestro");swBusy=false};
+cargar();setInterval(cargar,10000);setTimeout(()=>clave&&sw(),800);setInterval(()=>clave&&!swBusy&&sw(),30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cargar()});
 </script>
 </body>
