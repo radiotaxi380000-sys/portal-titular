@@ -811,7 +811,7 @@ $("mpVidB").onclick = () => { const v = $("mpVid"); v.classList.toggle("hidden")
 let mpMk = {}, mpT = [], mpP = [], mpExtra = null, mpCapaX = null, mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
 function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa").setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
 function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], iconAnchor:[15,15]}); }
-const mpTxt = {reserva:"📅 RESERVA · cargala en el sistema", buscando:"⏳ Buscando taxi…", aceptado:"✅ En camino", llego:"✅ Taxi en la puerta", central:"🔴 NADIE LO TOMÓ · atendelo"};
+const mpTxt = {reserva:"📅 RESERVA · cargala en el sistema", buscando:"⏳ Buscando taxi…", aceptado:"✅ En camino", llego:"✅ Taxi en la puerta", central:"🔴 DESPACHALO POR EL SISTEMA y tocá ✔ con el móvil"};
 async function mpCargar(){
   if(!clave) return;
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return;
@@ -844,7 +844,7 @@ document.addEventListener("click", async e => {
     const r = prompt("Móviles libres en la app (del más cerca al más lejos):\n" + L2.slice(0,8).map(t => "• " + t.m + " – " + (t.ch||"") + (t.km==null ? " – sin ubicación" : " – a " + t.km.toFixed(1).replace(".",",") + " km")).join("\n") + "\n\n¿A qué móvil se lo ofrecemos?", L2.length ? L2[0].m : "");
     if(!r) return; try{ const d = await rpc("sala_ofrecer",{p_clave:clave,p_id:o.dataset.mpofre,p_movil:r}); if(d && d.error === "no_libre") alert("Ese móvil ya no está libre en la app."); }catch(err){} mpCargar(); return; }
   const a = e.target.closest("[data-mpdesp]"), c = e.target.closest("[data-mpcanc]"); if(!a && !c) return;
-  let m = ""; if(a){ const r = prompt("Listo. Si ya sabés qué móvil va, ponelo (si no, dejalo vacío):",""); if(r===null) return; m = r.replace(/\D/g,""); } else { if(!confirm("¿Cancelar este pedido?")) return; m = "CANCELAR"; }
+  let m = ""; if(a){ const r = prompt("¿Qué móvil va? (al pasajero le aparece en su celu: \"va el móvil ...\")",""); if(r===null) return; m = r.replace(/\D/g,""); } else { if(!confirm("¿Cancelar este pedido?")) return; m = "CANCELAR"; }
   try{ await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"mpdesp":"mpcanc"],p_movil:m}); }catch(err){} mpCargar();
 });
 setInterval(mpCargar, 8000); $("mpZonas").addEventListener("change", mpCargar);

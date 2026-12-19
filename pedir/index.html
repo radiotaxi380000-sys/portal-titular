@@ -108,9 +108,9 @@ select{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12p
       <p class="sub" style="margin-top:6px" id="eResT"></p>
     </div>
     <div id="eCen" class="hidden">
-      <div class="est" id="eCenT">Ahora no hay un taxi libre en la app</div>
-      <p class="sub" style="margin-top:6px" id="eCenS">Pedilo por WhatsApp o por teléfono y te lo mandamos enseguida:</p>
-      <a class="btn ok" id="bWa" href="#" target="_blank" rel="noopener" style="background:#25d366;text-decoration:none">💬 Pedir por WhatsApp</a>
+      <div class="est" id="eCenT">✅ La central ya tiene tu pedido</div>
+      <p class="sub" style="margin-top:6px" id="eCenS">Te estamos mandando un taxi. Apenas sale, te avisamos acá el número de móvil.</p>
+      <a class="btn ok hidden" id="bWa" href="#" target="_blank" rel="noopener" style="background:#25d366;text-decoration:none">💬 Pedir por WhatsApp</a>
       <a class="btn pri" href="tel:+543414380000" style="text-decoration:none">📞 Llamar al 4-380.000</a>
     </div>
     <div id="eFin" class="hidden"><div class="est" id="eFinT"></div></div>
@@ -191,8 +191,8 @@ async function libres(){
   try{ const L2 = await rpc("mapa_libres"); capa.clearLayers();
     (L2||[]).forEach(t => L.marker([t.lat,t.lng], {icon:icTaxi}).bindPopup(`<div class="pop"><b>Móvil ${t.m}</b><br>Libre ahora<button onclick="elegir('${t.m}')">Pedir este taxi</button></div>`).addTo(capa));
     if(pref && !(L2||[]).some(t => t.m === pref)) elegir(null);
-    const n = (L2||[]).length; $("nLib").className = "libres" + (n ? "" : " cero");
-    $("nLib").textContent = n ? "🟢 " + n + (n===1 ? " taxi libre" : " taxis libres") + " de la 380 ahora" : "Ahora no vemos taxis libres en el mapa: igual pedilo, y si no hay ninguno te pasamos a WhatsApp";
+    const n = (L2||[]).length; $("nLib").className = "libres";
+    $("nLib").textContent = n >= 3 ? "🟢 " + n + " taxis libres de la 380 cerca" : "🚕 Pedí y te confirmamos el móvil en minutos";
   }catch(e){}
 }
 
@@ -224,8 +224,8 @@ async function seguir(){
     $("eCen").classList.toggle("hidden", d.estado !== "central");
     $("eRes").classList.toggle("hidden", d.estado !== "reserva");
     if(d.estado === "reserva"){ const r = new Date(d.reserva); $("eResT").innerHTML = "Para el <b>" + r.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"numeric"}) + " a las " + r.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}) + "</b>" + (d.cantidad>1 ? " · " + d.cantidad + " autos" : "") + ".<br>La central ya la tiene. Si necesitás cambiar algo, llamá al 4-380.000."; }
-    if(d.estado === "central"){ $("eCenT").textContent = d.cantidad>1 ? "La central ya tiene tu pedido de " + d.cantidad + " autos" : "Ahora no hay un taxi libre en la app"; $("eCenS").textContent = d.cantidad>1 ? "Te los mandamos enseguida. Si querés, seguí por WhatsApp o llamá:" : "Pedilo por WhatsApp o por teléfono y te lo mandamos enseguida:"; }
-    if(d.estado === "central"){ if(d.cantidad <= 1) $("bCanc").classList.add("hidden"); const nom = st.get("pd_nom") || "";
+    if(d.estado === "central"){ $("eCenT").textContent = d.cantidad>1 ? "✅ La central ya tiene tu pedido de " + d.cantidad + " autos" : "✅ La central ya tiene tu pedido"; $("eCenS").textContent = "Te estamos mandando " + (d.cantidad>1 ? "los taxis" : "un taxi") + ". Apenas sale, te avisamos acá el número de móvil. Si necesitás algo, llamá al 4-380.000."; }
+    if(d.estado === "central"){ const nom = st.get("pd_nom") || "";
       $("bWa").href = "https://wa.me/543414380000?text=" + encodeURIComponent("Hola, quiero pedir " + (d.cantidad>1 ? d.cantidad + " taxis" : "un taxi") + " en " + (d.dir||"") + (nom ? ". Soy " + nom : "") + "."); }
     $("eOk").classList.toggle("hidden", !(d.estado === "aceptado" || d.estado === "llego"));
     if(d.estado === "aceptado" || d.estado === "llego"){
@@ -239,7 +239,7 @@ async function seguir(){
       $("bCanc").classList.toggle("hidden", d.estado === "llego");
     } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
     if(d.estado === "terminado"){ fin("¡Gracias por viajar con la 380!"); return; }
-    if(d.estado === "despachado"){ fin("✔ La central ya tomó tu pedido" + (d.movil ? ": va el móvil " + d.movil : "") + "."); return; }
+    if(d.estado === "despachado"){ fin(d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); return; }
     if(d.estado === "cancelado"){ fin("El pedido se canceló."); return; }
     if(d.estado === "whatsapp"){ fin("Seguí el pedido por WhatsApp 💬"); return; }
     ultimo = d.estado;
