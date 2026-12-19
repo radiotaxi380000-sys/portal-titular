@@ -100,6 +100,7 @@ details.mas summary{color:var(--texto);font-size:15px}
 .est{letter-spacing:-.3px}
 .leaflet-control-attribution{font-size:9px!important;opacity:.7}
 .leaflet-control-zoom{display:none}
+.datos{margin-top:12px}.dTit{font-size:12px;font-weight:600;color:var(--suave);margin-bottom:4px}.dRow{display:flex;gap:8px}.dRow input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -121,11 +122,11 @@ details.mas summary{color:var(--texto);font-size:15px}
     <p class="sub hint">Si el punto azul no está justo donde estás, mové el mapa.</p>
     <div class="puntos" id="recDir"></div>
     <div class="puntos" id="recDes"></div>
-    <div style="display:flex;gap:8px;align-items:flex-end"><label style="flex:1">Tarifa<select id="fTar"><option value="1">Común</option><option value="2">Jubilados y fuerzas</option></select></label></div>
     <div id="precio" class="hidden" style="background:#eef4ff;border-radius:12px;padding:12px;margin-top:10px"></div>
         <div class="seg2"><button type="button" id="cAhora" class="on">Ahora</button><button type="button" id="cRes">📅 Reservar</button></div>
     <label id="lRes" class="hidden">Día y hora<input id="fRes" type="datetime-local"></label>
     <details class="mas"><summary>Más opciones (mascota, valijas, varios autos, pago…)</summary>
+      <label>Tarifa<select id="fTar"><option value="1">Común</option><option value="2">Jubilados, fuerzas y salud</option></select></label>
       <label>Cantidad de autos<select id="fCant"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
       <label class="chk"><input type="checkbox" id="oMas"> 🐕 Viajo con mascota</label>
       <label class="chk"><input type="checkbox" id="oVal"> 🧳 Llevo valijas o necesito el baúl</label>
@@ -135,8 +136,8 @@ details.mas summary{color:var(--texto);font-size:15px}
       <label id="lEmp" class="hidden">Empresa y quién autoriza<input id="fEmp" maxlength="80" placeholder="Ej.: Empresa SA – Juan Pérez"></label>
       <label>Comentario para el chofer<input id="fCom" maxlength="120" placeholder="Ej.: timbre 3B, espero en la esquina"></label>
     </details>
-    <label>Tu nombre<input id="fNom" maxlength="60" autocomplete="given-name"></label>
-    <label>Tu celular<input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Ej.: 341 555-1234"></label>
+    <div class="datos"><div class="dTit">Tus datos <span class="opc">(opcional, así el chofer te puede avisar)</span></div>
+      <div class="dRow"><input id="fNom" maxlength="60" autocomplete="given-name" placeholder="Nombre"><input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Celular"></div></div>
     <div class="pie"><button class="btn pri" id="bPedir">Pedir taxi</button></div>
     <div class="err" id="pErr"></div>
   </div>
@@ -244,7 +245,7 @@ async function libres(){
 
 $("bPedir").onclick = async () => {
   const nom = $("fNom").value.trim(), tel = $("fTel").value.trim(), dir = $("fDir").value.trim();
-  if(nom.length < 2 || tel.replace(/\D/g,"").length < 8){ $("pErr").textContent = "Completá tu nombre y tu celular."; return; }
+  const td = tel.replace(/\D/g,"").length; if(td > 0 && td < 8){ $("pErr").textContent = "Revisá el celular (o dejalo vacío)."; return; }
   if(dir.length < 3){ $("pErr").textContent = "Escribí la dirección o una referencia."; return; }
   $("bPedir").disabled = true; $("pErr").textContent = "";
   const c = yo.getLatLng();
