@@ -56,28 +56,74 @@ details.mas summary{font-weight:700;color:var(--azul);cursor:pointer;font-size:1
 .seg2 .on{background:var(--azul);border-color:var(--azul);color:#fff}
 select{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px;font:inherit;font-size:16px;margin-top:4px;background:#fbfdff;color:var(--texto)}
 .prueba{background:#fff4e5;border:1px solid #f0b46a;border-radius:10px;padding:8px 10px;font-size:12px;color:#6b3d00;margin-bottom:10px}
+
+/* ---- Estilo formal ---- */
+:root{--azul:#0a2f6e;--borde:#e4e8ef;--texto:#0f172a;--suave:#64748b;--gris:#f2f4f7}
+body{background:#fff;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+header{background:#fff;color:var(--texto);padding:10px 16px;border-bottom:1px solid var(--borde);box-shadow:0 1px 8px rgba(15,23,42,.06);z-index:500}
+header img{width:40px;height:40px;box-shadow:0 0 0 1px var(--borde)}
+header b{font-size:17px;letter-spacing:-.2px}header small{color:var(--suave);opacity:1}
+.hTel{margin-left:auto;width:40px;height:40px;border-radius:50%;background:var(--gris);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px}
+.panel{border-radius:24px 24px 0 0;box-shadow:0 -10px 30px rgba(15,23,42,.14);padding:8px 18px 0;margin-top:-18px;position:relative;z-index:500;max-height:66vh}
+.grip{width:42px;height:5px;border-radius:3px;background:#d5dae2;margin:2px auto 12px}
+h2{font-size:24px;font-weight:800;letter-spacing:-.4px;margin:2px 0 12px}
+label{font-weight:600;font-size:12px;color:var(--suave);text-transform:none}
+input,select{border:0;background:var(--gris);border-radius:10px;font-size:16px;padding:13px 12px}
+input:focus,select:focus{outline:2px solid var(--texto);background:#fff}
+.ruta{background:var(--gris);border-radius:14px;padding:4px 12px 6px;position:relative}
+.ruta .rl{display:flex;align-items:flex-end;gap:12px}
+.ruta .rl label{flex:1;margin-top:6px}
+.ruta input{background:transparent;padding:4px 0 8px;font-size:17px;font-weight:600;border-radius:0;margin-top:2px}
+.ruta input:focus{outline:0;background:transparent}
+.ruta .ico{flex:none;width:10px;height:10px;margin-bottom:16px}
+.ruta .ico.o{border-radius:50%;background:var(--azul);box-shadow:0 0 0 4px rgba(10,47,110,.18)}
+.ruta .ico.d{background:var(--texto)}
+.rsep{height:1px;background:#dde2ea;margin-left:22px}
+.puntos:empty{display:none}
+.dAuto{font-weight:500;color:var(--verde)}.opc{font-weight:400}
+.hint{font-size:12.5px;margin-top:6px}
+.libres{background:var(--gris);color:var(--texto);font-weight:600;font-size:13px;border-radius:999px}
+.puntos button{background:#fff;border:1px solid var(--borde);border-radius:999px;font-size:13px}
+.puntos button b{color:var(--texto)}
+#precio{background:#fff!important;border:2px solid var(--texto);border-radius:14px!important;padding:14px!important;margin-top:12px!important}
+.seg2{margin-top:12px;background:var(--gris);border-radius:12px;padding:4px;gap:4px}
+.seg2 button{border:0;background:transparent;border-radius:9px;padding:10px;color:var(--suave);font-weight:700}
+.seg2 .on{background:#fff;color:var(--texto);box-shadow:0 1px 4px rgba(15,23,42,.15)}
+details.mas{border:1px solid var(--borde);background:#fff;border-radius:14px}
+details.mas summary{color:var(--texto);font-size:15px}
+.pie{position:sticky;bottom:0;background:linear-gradient(rgba(255,255,255,0),#fff 22%);padding:16px 0 calc(14px + env(safe-area-inset-bottom));margin-top:4px}
+.pie .btn{margin-top:0}
+.btn{border-radius:12px;letter-spacing:-.2px}
+.pri{background:var(--texto)}
+.sec{background:var(--gris);color:var(--texto)}
+.nm{background:var(--texto)}
+.est{letter-spacing:-.3px}
+.leaflet-control-attribution{font-size:9px!important;opacity:.7}
+.leaflet-control-zoom{display:none}
 </style>
 </head>
 <body>
-<header><img src="../icono-192.png" alt=""><div><b>Taxi 380mil</b><small>Pedí tu taxi · Tarifa municipal</small></div></header>
+<header><img src="../icono-192.png" alt=""><div><b>Taxi 380mil</b><small>Rosario · Tarifa municipal · 24 hs</small></div><a class="hTel" href="tel:+543414380000" aria-label="Llamar">📞</a></header>
 <div id="mapa"></div>
-<div class="panel">
+<div class="panel"><div class="grip"></div>
   
 
   <div id="vPedir">
     <div class="libres" id="nLib">Buscando taxis cerca…</div>
     <div class="puntos" id="puntos"></div>
     <div class="pref hidden" id="prefBox"><span id="prefT"></span><button id="prefX" aria-label="Quitar">✕</button></div>
-    <h2>¿Dónde te buscamos?</h2>
-    <p class="sub">Mové el mapa si el punto no está justo donde estás.</p>
-    <label>Dirección o referencia <span id="dirAuto" style="font-weight:400;color:var(--verde)"></span><input id="fDir" maxlength="150" placeholder="Buscando tu dirección…"></label>
+    <h2>¿A dónde vamos?</h2>
+    <div class="ruta">
+      <div class="rl"><span class="ico o"></span><label>Te buscamos en <span id="dirAuto" class="dAuto"></span><input id="fDir" maxlength="150" placeholder="Buscando tu dirección…"></label></div>
+      <div class="rsep"></div>
+      <div class="rl"><span class="ico d"></span><label>Destino <span class="opc">(opcional, para ver el precio)</span><input id="fDes" maxlength="120" placeholder="¿A dónde vas?"></label></div>
+    </div>
+    <p class="sub hint">Si el punto azul no está justo donde estás, mové el mapa.</p>
     <div class="puntos" id="recDir"></div>
-    <label>¿A dónde vas? <span style="font-weight:400">(opcional, para ver el precio)</span><input id="fDes" maxlength="120" placeholder="Ej.: Oroño 1200"></label>
     <div class="puntos" id="recDes"></div>
-    <div style="display:flex;gap:8px;align-items:flex-end"><label style="flex:1">Tarifa<select id="fTar" style="width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12px;font:inherit;font-size:16px;margin-top:4px;background:#fbfdff"><option value="1">Común</option><option value="2">Jubilados y fuerzas</option></select></label></div>
+    <div style="display:flex;gap:8px;align-items:flex-end"><label style="flex:1">Tarifa<select id="fTar"><option value="1">Común</option><option value="2">Jubilados y fuerzas</option></select></label></div>
     <div id="precio" class="hidden" style="background:#eef4ff;border-radius:12px;padding:12px;margin-top:10px"></div>
-    <label>¿Para cuándo?</label>
-    <div class="seg2"><button type="button" id="cAhora" class="on">Ahora</button><button type="button" id="cRes">📅 Reservar</button></div>
+        <div class="seg2"><button type="button" id="cAhora" class="on">Ahora</button><button type="button" id="cRes">📅 Reservar</button></div>
     <label id="lRes" class="hidden">Día y hora<input id="fRes" type="datetime-local"></label>
     <details class="mas"><summary>Más opciones (mascota, valijas, varios autos, pago…)</summary>
       <label>Cantidad de autos<select id="fCant"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
@@ -91,7 +137,7 @@ select{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:12p
     </details>
     <label>Tu nombre<input id="fNom" maxlength="60" autocomplete="given-name"></label>
     <label>Tu celular<input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Ej.: 341 555-1234"></label>
-    <button class="btn pri" id="bPedir">🚕 Pedir taxi</button>
+    <div class="pie"><button class="btn pri" id="bPedir">Pedir taxi</button></div>
     <div class="err" id="pErr"></div>
   </div>
 
@@ -156,13 +202,13 @@ async function reversoLocal(lat, lng){
 async function reverso(){
   if(ped || dirManual) return; const c = yo.getLatLng(), n = ++revN;
   try{ const loc = await reversoLocal(c.lat, c.lng); if(n !== revN || dirManual) return;
-    if(loc){ $("fDir").value = loc; $("dirAuto").textContent = "📍 según tu ubicación — corregila si hace falta"; return; } }catch(e){}
+    if(loc){ $("fDir").value = loc; $("dirAuto").textContent = "· 📍 tu ubicación"; return; } }catch(e){}
   try{ const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${c.lat}&lon=${c.lng}&zoom=18&addressdetails=1&accept-language=es`).then(x => x.json());
     if(n !== revN || dirManual) return; const a = r.address || {};
     const calle = a.road || a.pedestrian || a.footway || a.square || "";
     let t = calle ? calle + (a.house_number ? " " + a.house_number.split(/[;,]/)[0] : "") : (r.name || "");
     if(!t) return; if(!a.house_number && a.neighbourhood) t += " (" + a.neighbourhood + ")";
-    $("fDir").value = t; $("dirAuto").textContent = "📍 según tu ubicación — corregila si hace falta";
+    $("fDir").value = t; $("dirAuto").textContent = "· 📍 tu ubicación";
   }catch(e){}
 }
 mapa.on("moveend", () => { clearTimeout(revT); revT = setTimeout(reverso, 700); });
@@ -183,7 +229,7 @@ let pref = null;
 function elegir(m){ pref = m; mapa.closePopup(); $("prefBox").classList.toggle("hidden", !m); if(m) $("prefT").innerHTML = "🚕 Elegiste el <b>móvil " + m + "</b>. Si no puede, va el más cercano."; }
 $("prefX").onclick = () => elegir(null);
 async function puntos(){ if(ped) return; try{ const P = await rpc("puntos_libres");
-  $("puntos").innerHTML = (P||[]).map((p,i) => `<button data-pi="${i}" class="${p.n?"":"cero"}">${p.emoji} ${p.nombre}: <b>${p.n}</b></button>`).join("");
+  $("puntos").innerHTML = (P||[]).map((p,i) => p.n ? `<button data-pi="${i}">${p.emoji} ${p.nombre} · <b>${p.n}</b> ${p.n==1?"taxi":"taxis"}</button>` : "").join("");
   $("puntos").querySelectorAll("button").forEach(b => b.onclick = () => { const p = P[+b.dataset.pi]; mapa.setView([p.lat,p.lng], 16); });
 }catch(e){} }
 async function libres(){
@@ -315,8 +361,8 @@ pintarRecientes(); libres(); setInterval(libres, 15000); puntos(); setInterval(p
 
 <div id="gdOv" style="display:none;position:fixed;inset:0;background:rgba(10,30,70,.55);z-index:9999;align-items:flex-end;justify-content:center">
  <div style="background:#fff;border-radius:18px 18px 0 0;max-width:480px;width:100%;padding:20px 18px 24px;font-size:16px;box-shadow:0 -6px 30px rgba(0,0,0,.25)">
-  <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><img src="../icono-192.png" style="width:52px;height:52px;border-radius:12px"><div><b style="font-size:19px;color:#0b3d91">Guardá Taxi 380mil en tu celu</b><div style="color:#555;font-size:14px">Para tu próximo viaje: lo abrís y pedís en 2 toques, sin instalar nada.</div></div></div>
-  <button id="gdInst" style="display:none;width:100%;background:#1e8449;color:#fff;border:0;border-radius:12px;padding:15px;font-size:18px;font-weight:700;margin-top:8px">📲 Agregar a mi pantalla de inicio</button>
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><img src="../icono-192.png" style="width:52px;height:52px;border-radius:12px"><div><b style="font-size:19px;color:#0b3d91">Instalá la app Taxi 380mil</b><div style="color:#555;font-size:14px">Para tu próximo viaje: lo abrís y pedís en 2 toques, sin instalar nada.</div></div></div>
+  <button id="gdInst" style="display:none;width:100%;background:#0f172a;color:#fff;border:0;border-radius:12px;padding:15px;font-size:18px;font-weight:700;margin-top:8px">⬇️ Instalar la app</button>
   <div id="gdIos" style="display:none;background:#eef4ff;border-radius:12px;padding:12px;margin-top:8px;line-height:1.5">En iPhone:<br>1️⃣ Tocá <b>Compartir</b> <span style="font-size:20px">⬆️</span> (abajo en Safari)<br>2️⃣ Elegí <b>“Agregar a inicio”</b><br>3️⃣ Tocá <b>Agregar</b>. ¡Listo! Te queda el ícono 🚕</div>
   <div id="gdAnd" style="display:none;background:#eef4ff;border-radius:12px;padding:12px;margin-top:8px;line-height:1.5">1️⃣ Tocá los <b>3 puntitos ⋮</b> arriba a la derecha<br>2️⃣ Elegí <b>“Agregar a pantalla de inicio”</b><br>3️⃣ Tocá <b>Agregar</b>. ¡Listo! Te queda el ícono 🚕</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
