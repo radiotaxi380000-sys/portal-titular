@@ -80,6 +80,11 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="estado no" id="est"><span class="punto"></span><span id="estT">No estás en servicio</span></div>
     <div class="auto"><div class="nm"><small>MÓVIL</small><b id="aMov"></b></div><div class="pat" id="aPat">—</div></div>
     <div class="aviso hidden" id="otro"></div>
+    <a id="appBan" class="hidden" href="/app/" style="display:block;text-decoration:none;margin-top:12px;background:linear-gradient(135deg,#0d47a1,#1565c0);color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 4px 14px rgba(13,71,161,.35)">
+      <div style="font-size:19px;font-weight:800">📲 ¡Bajate la app nueva de la 380!</div>
+      <div style="font-size:15px;margin-top:4px;line-height:1.35">Te avisa los viajes <b>con voz</b>, aunque tengas el celu bloqueado, y manda tu ubicación sola. Así te llegan más viajes.</div>
+      <div style="margin-top:10px;background:#fff;color:#0d47a1;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:17px">⬇️ Descargar la app</div>
+    </a>
   <div class="desp hidden" style="border:2px solid var(--azul);border-radius:16px;padding:12px;margin-top:12px" id="vDesp">
     <h2>📲 Viajes por la app</h2>
     <div class="sub">Dejá esta pantalla abierta: te llegan los pedidos de pasajeros que estén cerca.</div>
@@ -138,6 +143,11 @@ const hora = t => new Date(t).toLocaleTimeString("es-AR", {hour:"2-digit", minut
 const ERR = {no_autorizado:"Ese DNI no figura como chofer de ese móvil.", demasiados_intentos:"Demasiados intentos. Esperá unos minutos."};
 let mov = st.get("ch_mov") || "", dni = st.get("ch_dni") || "";
 const APP = !!window.TaxiApp; if(APP) document.documentElement.classList.add("enapp");
+
+// Banner de la app nueva (solo Android, solo si está en el navegador)
+if(!APP && /Android/i.test(navigator.userAgent)){ $("appBan").classList.remove("hidden");
+  $("appBan").onclick = () => { try{ rpc("app_evento",{p_ev:"chofer_bajar_app",p_origen:"chofer",p_movil:String(mov||""),p_disp:""}); }catch(e){} };
+  $("gpsAviso").insertAdjacentHTML("beforeend",'<a href="/app/" style="display:block;margin-top:10px;background:#0d47a1;color:#fff;border-radius:10px;padding:11px;text-align:center;font-weight:800;text-decoration:none">📲 Más fácil: bajate la app de la 380 y se activa sola</a>'); }
 function appMsg(o){ try{ if(window.TaxiApp) window.TaxiApp.postMessage(JSON.stringify(o)); }catch(e){} }
 const q = new URLSearchParams(location.search); if(q.get("m") && !mov) $("lMov").value = q.get("m").replace(/\D/g,"").slice(0,6);
 
