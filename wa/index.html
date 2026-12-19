@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WhatsApp 380 – Mensajes</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef1f6;color:#1c2333}
+header{background:#0b3d91;color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5;border-bottom:3px solid #c62828}
+header h1{margin:0;font-size:18px}
+header small{opacity:.85;font-size:12px}
+.fil{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.fil button{border:1px solid #ffffff66;background:transparent;color:#fff;border-radius:999px;padding:5px 12px;font-size:13px}
+.fil button.on{background:#fff;color:#0b3d91;font-weight:700}
+#lista .c{background:#fff;margin:8px 10px;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 1px 2px #0001;cursor:pointer}
+.av{width:40px;height:40px;border-radius:50%;background:#dfe7f5;color:#0b3d91;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.c .n{font-weight:700;font-size:15px}
+.c .u{font-size:13px;color:#5b6577;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .r{margin-left:auto;text-align:right;font-size:11px;color:#7a8396;flex:none}
+.tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 7px;background:#e8f0fe;color:#0b3d91;margin-left:4px}
+.tag.ped{background:#e8f5e9;color:#1e8449}
+#chat{display:none}
+#chat .top{background:#fff;padding:10px 12px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5;border-bottom:1px solid #dde3ee}
+#chat .top button{border:0;background:#eef1f6;border-radius:8px;padding:8px 12px;font-size:15px}
+#msgs{padding:10px 10px 40px;background:#e7ddd3}
+.m{max-width:85%;margin:6px 0;padding:7px 10px 4px;border-radius:10px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px #0002}
+.m.in{background:#fff;margin-right:auto}
+.m.out{background:#d9fdd3;margin-left:auto}
+.m .h{font-size:10px;color:#667;text-align:right;margin-top:2px}
+.m a{color:#0b57d0}
+.dia{text-align:center;margin:10px 0}
+.dia span{background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;color:#556}
+#login{max-width:360px;margin:40px auto;background:#fff;padding:20px;border-radius:12px}
+#login input{width:100%;font-size:17px;padding:10px;border:1px solid #ccd;border-radius:8px;margin:10px 0}
+#login button{width:100%;font-size:16px;padding:10px;border:0;border-radius:8px;background:#0b3d91;color:#fff}
+.vacio{text-align:center;color:#778;margin:40px 20px}
+#est{font-size:11px;opacity:.85}
+</style>
+</head>
+<body>
+<header>
+  <h1>💬 WhatsApp 380 · Mensajes</h1>
+  <small>Lo que escriben los pasajeros a los números 264-4444 y 731-1111, y lo que contesta el sistema. Solo lectura. <span id="est"></span></small>
+  <div class="fil" id="fil"><button data-f="" class="on">Todos</button><button data-f="264-4444">264-4444</button><button data-f="731-1111">731-1111</button></div>
+</header>
+<div id="login" style="display:none">
+  <b>Ingresá la clave de la central</b>
+  <input id="cl" type="password" autocomplete="current-password" placeholder="Clave">
+  <button id="entrar">Entrar</button>
+  <p id="lerr" style="color:#c0392b"></p>
+</div>
+<div id="lista"></div>
+<div id="chat"><div class="top"><button id="volver">← Volver</button><div><b id="cn"></b><div id="cs" style="font-size:12px;color:#667"></div></div></div><div id="msgs"></div></div>
+<script>
+const SB="https://muemdhlrsjlmxvfraljp.supabase.co", KEY="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $=id=>document.getElementById(id);
+const st={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let clave=st.get("obj_clave"), msgs=[], filtro="", abierto=null;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const link=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\*([^*\n]+)\*/g,"<b>$1</b>");
+const hora=t=>new Date(t).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false});
+const dia=t=>{const d=new Date(t),h=new Date();if(d.toDateString()===h.toDateString())return "Hoy";h.setDate(h.getDate()-1);if(d.toDateString()===h.toDateString())return "Ayer";return d.toLocaleDateString("es-AR",{weekday:"long",day:"2-digit",month:"2-digit"})};
+const tel=w=>{const s=String(w||"");if(s.startsWith("…"))return "termina en "+s.slice(1);const d=s.replace(/^549?/,"");return d.length>=10?d.slice(0,3)+" "+d.slice(3,6)+"-"+d.slice(6):s};
+async function rpc(fn,b){const r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",cache:"no-store",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);return r.json()}
+async function cargar(){
+  if(!clave){$("login").style.display="block";return}
+  try{const d=await rpc("wa_monitor",{p_clave:clave,p_horas:72});
+    if(d.error){clave="";$("login").style.display="block";$("lerr").textContent="Clave incorrecta.";return}
+    $("login").style.display="none";msgs=d.msgs||[];$("est").textContent="· actualizado "+hora(Date.now());pintar()}
+  catch(e){$("est").textContent="· sin conexión, reintentando…"}
+}
+function convs(){const m=new Map();msgs.filter(x=>!filtro||x.num===filtro).forEach(x=>{const k=x.num+"|"+x.wa;let c=m.get(k);if(!c){c={k,num:x.num,wa:x.wa,nombre:"",ms:[]};m.set(k,c)}if(x.nombre)c.nombre=x.nombre;c.ms.push(x)});return [...m.values()].sort((a,b)=>new Date(b.ms.at(-1).at)-new Date(a.ms.at(-1).at))}
+function pintar(){
+  const C=convs();
+  if(abierto){const c=C.find(x=>x.k===abierto)||convs().find(x=>x.k===abierto);if(c)pintarChat(c);return}
+  $("lista").innerHTML=C.length?C.map(c=>{const u=c.ms.at(-1),ped=c.ms.some(x=>x.dir==="out"&&/Recibimos tu pedido/.test(x.txt||""));
+    return `<div class="c" data-k="${esc(c.k)}"><div class="av">${esc((c.nombre||"?").trim().charAt(0).toUpperCase()||"?")}</div><div style="min-width:0"><div class="n">${esc(c.nombre||tel(c.wa))}${ped?'<span class="tag ped">pidió taxi</span>':""}</div><div class="u">${u.dir==="out"?"🤖 ":""}${esc((u.txt||"").replace(/\n/g," "))}</div></div><div class="r">${dia(u.at)==="Hoy"?hora(u.at):dia(u.at)}<br><span class="tag">${esc(c.num)}</span></div></div>`}).join(""):'<div class="vacio">Todavía no hay mensajes.</div>';
+}
+function pintarChat(c){
+  $("lista").style.display="none";$("chat").style.display="block";
+  $("cn").textContent=c.nombre||tel(c.wa);$("cs").textContent=tel(c.wa)+" · escribió al "+c.num;
+  let d0="";$("msgs").innerHTML=c.ms.map(x=>{const d=dia(x.at);const sep=d!==d0?`<div class="dia"><span>${esc(d)}</span></div>`:"";d0=d;
+    return sep+`<div class="m ${x.dir}">${x.dir==="out"?"<b style='font-size:11px;color:#1e8449'>🤖 Respuesta automática</b>\n":""}${link(x.txt)}<div class="h">${hora(x.at)}</div></div>`}).join("");
+}
+document.addEventListener("click",e=>{const c=e.target.closest(".c");if(c){abierto=c.dataset.k;pintar();scrollTo(0,document.body.scrollHeight)}
+  const f=e.target.closest("#fil button");if(f){filtro=f.dataset.f;document.querySelectorAll("#fil button").forEach(b=>b.classList.toggle("on",b===f));abierto=null;$("chat").style.display="none";$("lista").style.display="block";pintar()}});
+$("volver").onclick=()=>{abierto=null;$("chat").style.display="none";$("lista").style.display="block";pintar()};
+$("entrar").onclick=()=>{clave=$("cl").value.trim();st.set("obj_clave",clave);$("lerr").textContent="";cargar()};
+cargar();setInterval(cargar,10000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)cargar()});
+</script>
+</body>
+</html>
