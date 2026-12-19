@@ -53,6 +53,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
 .fila{display:flex;gap:8px}.fila .btn{margin-top:10px}
 .gris{background:#f3f5f9;color:var(--texto)}
 .pie{text-align:center;color:var(--suave);font-size:13px;line-height:1.6;margin-top:14px}
+.enapp #avBox,.enapp #gpsAviso{display:none!important}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -136,6 +137,8 @@ const fmtPat = p => { p = String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,""); 
 const hora = t => new Date(t).toLocaleTimeString("es-AR", {hour:"2-digit", minute:"2-digit"});
 const ERR = {no_autorizado:"Ese DNI no figura como chofer de ese móvil.", demasiados_intentos:"Demasiados intentos. Esperá unos minutos."};
 let mov = st.get("ch_mov") || "", dni = st.get("ch_dni") || "";
+const APP = !!window.TaxiApp; if(APP) document.documentElement.classList.add("enapp");
+function appMsg(o){ try{ if(window.TaxiApp) window.TaxiApp.postMessage(JSON.stringify(o)); }catch(e){} }
 const q = new URLSearchParams(location.search); if(q.get("m") && !mov) $("lMov").value = q.get("m").replace(/\D/g,"").slice(0,6);
 
 function pintar(d){
@@ -210,16 +213,17 @@ async function dmCargar(){
 /* ---------- Viajes por la app ---------- */
 let libre = st.get("ch_libre") !== "0", pos = null, watch = null, loopT = null, lock = null, ofeId = null, viaje = null, activo = false;
 function pintarLib(){ $("bLib").className = libre ? "sl" : ""; $("bOcu").className = libre ? "" : "so"; }
-$("bLib").onclick = () => { libre = true; st.set("ch_libre","1"); pintarLib(); tick(); };
-$("bOcu").onclick = () => { libre = false; st.set("ch_libre","0"); pintarLib(); tick(); };
+$("bLib").onclick = () => { libre = true; st.set("ch_libre","1"); appMsg({action:"libre", libre:true}); pintarLib(); tick(); };
+$("bOcu").onclick = () => { libre = false; st.set("ch_libre","0"); appMsg({action:"libre", libre:false}); pintarLib(); tick(); };
 function beep(){ try{ const c = new (window.AudioContext||window.webkitAudioContext)(); [0,.35,.7].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.4, c.currentTime+t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime+t+.3); o.start(c.currentTime+t); o.stop(c.currentTime+t+.3); }); }catch(e){} if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]); }
 async function despertar(){ try{ if("wakeLock" in navigator && !lock){ lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } }catch(e){} }
 function arrancar(){
-  if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); avisos(false); setTimeout(dmCargar, 800);
+  if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); if(APP) appMsg({action:"start", movil:mov, dni:dni, libre:libre}); else avisos(false); setTimeout(dmCargar, 800);
   if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }, e => { if(!pos || e.code === 1){ $("gps").textContent = "⚠️ Sin ubicación"; $("gpsAviso").classList.remove("hidden"); } }, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
   tick();
 }
-function parar(){ activo = false; $("vDesp").classList.add("hidden"); $("vOfe").classList.add("hidden"); if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } clearTimeout(loopT); if(lock){ lock.release(); lock = null; } }
+window.appVolvio = () => { if(activo && navigator.geolocation){ if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } activo = false; arrancar(); } };
+function parar(){ if(activo) appMsg({action:"stop"}); activo = false; $("vDesp").classList.add("hidden"); $("vOfe").classList.add("hidden"); if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } clearTimeout(loopT); if(lock){ lock.release(); lock = null; } }
 async function tick(){
   clearTimeout(loopT); if(!activo) return;
   try{ const d = await rpc("chofer_pos", {p_movil:mov, p_dni:dni, p_lat:pos?pos.latitude:null, p_lng:pos?pos.longitude:null, p_libre:libre});
@@ -243,8 +247,8 @@ let segT = null;
 function cuenta(s){ clearInterval(segT); let n = s; $("oSeg").textContent = n; segT = setInterval(() => { n--; $("oSeg").textContent = Math.max(0,n); if(n <= 0){ clearInterval(segT); $("vOfe").classList.add("hidden"); } }, 1000); }
 async function accion(a, id){ try{ const d = await rpc("chofer_pedido", {p_movil:mov, p_dni:dni, p_id:id, p_accion:a}); if(d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); }
 $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
-$("bAce").onclick = () => { $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
-$("bRec").onclick = () => { $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
+$("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
+$("bRec").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
 $("bLle").onclick = () => viaje && accion("llegue", viaje.id);
 $("bFin").onclick = () => { if(viaje && confirm("¿Terminaste el viaje?")) accion("terminar", viaje.id); };
 $("bVCan").onclick = () => { if(viaje && confirm("¿No podés ir? El pedido vuelve a la central.")) accion("cancelar", viaje.id); };
