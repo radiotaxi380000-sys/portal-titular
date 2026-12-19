@@ -248,7 +248,9 @@ async function tick(){
     if(d && d.ok && d.servicio === false){ parar(); return; }
     if(d && d.ok){
       const o = d.oferta;
-      if(o && !d.viaje){ if(ofeId !== o.id){ ofeId = o.id; beep(); } $("vOfe").classList.remove("hidden"); $("oDir").textContent = "Viaje de la 380 " + (o.km != null ? (o.km < 1 ? "a " + Math.max(100, Math.round(o.km*10)*100) + " m" : "a " + String(o.km).replace(".",",") + " km") : "cerca tuyo"); $("oNota").textContent = ""; $("oKm").textContent = "Aceptalo y te mostramos la dirección"; cuenta(o.seg); }
+      if(o && !d.viaje){ if(ofeId !== o.id){ ofeId = o.id; beep(); } $("vOfe").classList.remove("hidden"); const dTx = o.km != null ? (o.km < 1 ? Math.max(100, Math.round(o.km*10)*100) + " metros" : String(Math.round(o.km*10)/10).replace(".",",") + " km") : "?"; const mins = o.km != null ? Math.max(2, Math.round(o.km*1.3/20*60)) : null;
+        $("oDir").innerHTML = 'Viaje de la 380<div style="margin-top:8px;font-size:34px;font-weight:900;color:' + (o.km != null && o.km > 2 ? '#c62828' : '#1b5e20') + '">📍 a ' + dTx + '</div>' + (mins ? '<div style="font-size:17px;font-weight:700;color:var(--texto)">unos ' + mins + ' minutos hasta el pasajero</div>' : '');
+        $("oNota").textContent = ""; $("oKm").textContent = "Si te queda lejos, tocá Rechazar. Aceptalo y te mostramos la dirección."; cuenta(o.seg); }
       else { $("vOfe").classList.add("hidden"); ofeId = null; }
       if(d.cancelado && st.get("ch_canc") !== d.cancelado.id){ st.set("ch_canc", d.cancelado.id); $("cDir").textContent = (d.cancelado.dir || "") + (d.cancelado.nombre ? " · " + d.cancelado.nombre : ""); $("vCan").classList.remove("hidden"); beep(); }
       viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje);
