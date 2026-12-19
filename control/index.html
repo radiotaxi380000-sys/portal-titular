@@ -126,7 +126,7 @@ async function cargar(){
     $("sug").innerHTML = S.map(x => `<div style="padding:8px 0;border-bottom:1px solid #eee"><div class="muted" style="font-size:12px">${esc(x.autor||"Sala")} · ${new Date(x.creado).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>${esc(x.texto)}</div>`).join(""); }
   $("srv").innerHTML = r.en_servicio.length ? r.en_servicio.map(s => `<span>${esc(s.movil)} · ${esc(s.chofer)} · desde ${hora(s.desde)}</span>`).join("") : '<span class="muted" style="background:none">Ningún chofer tocó “Empiezo a trabajar” todavía.</span>';
   { const a = r.app || {}; const f = (n,t,c) => `<div class="fila"><div class="nm" style="background:${c||'#0b3d91'};color:#fff">${n||0}</div><div class="tx"><b>${t}</b></div></div>`;
-    $("appC").innerHTML = f(a.vieron_guardar,"Vieron el cartel “Guardá Taxi 380mil”") + f(a.instalaron,"La instalaron con el botón (Android)","#1e8449") + f(a.link_wa,"Se guardaron el link (WhatsApp o copiar)") + f(a.abren_icono,`Abrieron desde el ícono del celu <small class="muted">(${a.aperturas_icono||0} veces) · incluye iPhone</small>`,"#1e8449") + f(a.pedidos,`Pedidos por la web <small class="muted">(${a.pedidos_ok||0} con taxi)</small>`,"#b3261e"); }
+    $("appC").innerHTML = f(a.vieron_guardar,"Vieron el cartel “Guardá Taxi 380mil”") + f(a.instalaron,"La instalaron con el botón (Android)","#1e8449") + f(a.link_wa,"Se guardaron el link (WhatsApp o copiar)") + f(a.abren_icono,`Abrieron desde el ícono del celu <small class="muted">(${a.aperturas_icono||0} veces) · incluye iPhone</small>`,"#1e8449") + f(a.pedidos,`Pedidos por la web y WhatsApp <small class="muted">(${a.pedidos_ok||0} con taxi)</small>`,"#b3261e"); }
   pintarEsc();
   pintar();
 }
