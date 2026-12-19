@@ -171,7 +171,7 @@
         .mpbad{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700}
       </style>
       <div class="mpk">
-        <div id="mpK1" style="border-color:#c0392b;color:#c0392b"><b>0</b><span>pedidos para atender</span></div>
+        <div id="mpK1" style="border-color:#c0392b;color:#c0392b"><b>0</b><span>pedidos para atender</span><small id="mpAct" style="display:block;font-size:11px;color:#888;margin-top:2px"></small></div>
         <div id="mpK2" style="border-color:#1e8449;color:#1e8449"><b>0</b><span>móviles que reciben viajes</span></div>
         <div id="mpK3" style="border-color:#9aa5b8;color:#5b6b85"><b>0</b><span>en servicio que NO reciben</span></div>
       </div>
@@ -283,7 +283,7 @@ const st = { get(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return 
 let turnosV = [], notasT = []; let rol = st.get("obj_rol")||"operador"; const ofi = () => rol==="oficina";
 let clave = st.get("obj_clave"), yo = st.get("obj_yo"), items = [], filtro = "aut", ultimaN = 0;
 
-async function rpc(fn, body){ const r = await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)}); if(!r.ok) throw new Error("http "+r.status); return r.json(); }
+async function rpc(fn, body){ const r = await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",signal:(AbortSignal.timeout?AbortSignal.timeout(12000):undefined),cache:"no-store",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)}); if(!r.ok) throw new Error("http "+r.status); return r.json(); }
 const fecha = t => { const d = new Date(t); return d.toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false})+" hs"; };
 const waNum = t => { let d = String(t||"").replace(/\D/g,""); if(d.startsWith("0")) d = d.slice(1); if(d.startsWith("54")) return d; if(d.length===12) d = d.replace(/^(\d{2,4})15/, "$1"); if(d.length===10) return "549"+d; if(d.length===7) return "549341"+d; return d; };
 const STXT = {abierto:"Abierto",encontrado:"Encontrado",entregado:"Entregado",cerrado:"Cerrado"};
@@ -815,11 +815,11 @@ function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], ico
 const mpTxt = {reserva:"📅 RESERVA · cargala en el sistema", buscando:"⏳ Buscando taxi…", aceptado:"✅ En camino", llego:"✅ Taxi en la puerta", central:"🔴 DESPACHALO POR EL SISTEMA y tocá ✔ con el móvil"};
 async function mpCargar(){
   if(!clave) return;
-  try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return;
+  try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return; mpOkAt = Date.now(); { const u = document.getElementById("mpAct"); if(u){ u.textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); u.style.color = "#1e8449"; } }
     const P = d.pedidos||[], T = d.taxis||[]; mpT = T; mpP = P; { const B = d.bases||[]; $("mpBases").innerHTML = B.length ? "🅿️ <b>En base:</b> " + B.map(x => '<span style="display:inline-block;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:999px;padding:3px 10px;margin:2px">' + esc(x.nombre||"") + ": " + (x.moviles||[]).map((m,i) => (i+1) + "° " + esc(m)).join(" · ") + '</span>').join(" ") : ""; } const _x = 0, cen = P.filter(p=>p.estado==="central"||p.estado==="reserva");
     $("n8").textContent = cen.length || "";
     cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ try{ chicharra(); }catch(e){} } } }); mpPrimera = false;
-    if(filtro!=="mapa" || !mpM) return;
+    if(filtro==="mapa" && mpM){
     mpCapa.clearLayers();
     if(mpExtra && $("mpZonas").checked){ const mx = Math.max(1, ...(mpExtra.demanda||[]).map(z => z.p));
       (mpExtra.demanda||[]).forEach(z => L.circle([z.lat,z.lng],{radius:180+220*z.p/mx, weight:0, fillColor:"#e74c3c", fillOpacity:.12+.35*z.p/mx}).addTo(mpCapa));
@@ -828,6 +828,7 @@ async function mpCargar(){
     T.forEach(t => { const viejo = (t.min||0) > 10; const hace = (t.min||0) < 1 ? "recién" : (t.min < 60 ? "hace " + t.min + " min" : "hace " + Math.floor(t.min/60) + " h " + (t.min%60) + " min");
       mpMk[t.m] = L.marker([t.lat,t.lng],{zIndexOffset: viejo?0:500, icon:mpIc(`<div style="background:${viejo?"#9aa5b8":(t.libre?"#1e8449":"#e67e22")};color:#fff;border-radius:12px;padding:2px 6px;font:700 12px system-ui;white-space:nowrap;box-shadow:0 2px 4px #0005">🚕 ${esc(t.m)}${viejo?" · "+(t.min<60?t.min+"'":Math.floor(t.min/60)+"h"):""}</div>`)}).bindTooltip(`Móvil ${esc(t.m)} · ${esc(t.chofer||"")} · ${t.libre?"libre":"ocupado"} · ubicación ${hace}`).addTo(mpCapa); });
     P.filter(p => p.lat != null && p.lng != null).forEach(p => L.marker([p.lat,p.lng],{icon:mpIc(`<div style="font-size:26px;filter:drop-shadow(0 2px 2px #0006)">${p.estado==="central"?"🔴":"🙋"}</div>`)}).bindTooltip(`${esc(p.nombre)} · ${esc(p.dir)}`).addTo(mpCapa));
+    }
     { const at = P.filter(p=>p.estado==="central"||p.estado==="reserva").length; $("mpK1").querySelector("b").textContent = at; $("mpK1").style.background = at ? "#fdecea" : "#fff"; }
     $("mpRes").innerHTML = `🟢 Libres: <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados: <b>${T.filter(t=>!t.libre).length}</b> · Pedidos activos: <b>${P.length}</b>`;
     $("mpLista").innerHTML = P.length ? P.map(p => `<div class="it" style="border-left:5px solid ${p.estado==="central"?"#c0392b":p.estado==="buscando"?"#f0b46a":"#1e8449"}">
@@ -848,7 +849,16 @@ document.addEventListener("click", async e => {
   let m = ""; if(a){ const r = prompt("¿Qué móvil va? (al pasajero le aparece en su celu: \"va el móvil ...\")",""); if(r===null) return; m = r.replace(/\D/g,""); } else { if(!confirm("¿Cancelar este pedido?")) return; m = "CANCELAR"; }
   try{ await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"mpdesp":"mpcanc"],p_movil:m}); }catch(err){} mpCargar();
 });
-setInterval(mpCargar, 8000); $("mpZonas").addEventListener("change", mpCargar);
+setInterval(mpCargar, 8000);
+let mpOkAt = Date.now();
+// Si la pantalla dejó de actualizarse (PC suspendida, conexión trabada), avisa y se recarga sola
+setInterval(() => { if(!clave) return; const s = (Date.now() - mpOkAt) / 1000; const u = document.getElementById("mpAct");
+  if(s > 30 && u){ u.textContent = "⚠️ Sin actualizar hace " + Math.round(s) + " seg… reconectando"; u.style.color = "#c0392b"; }
+  if(s > 60){ const f = document.activeElement; if(f && /INPUT|SELECT|TEXTAREA/.test(f.tagName) && f.value) return; try{ sessionStorage.setItem("obj_volver", filtro); }catch(e){} location.reload(); } }, 5000);
+setTimeout(() => { let v = ""; try{ v = sessionStorage.getItem("obj_volver")||""; sessionStorage.removeItem("obj_volver"); }catch(e){} if(v){ const bt = document.querySelector('#tabs button[data-f="'+v+'"]'); if(bt) bt.click(); } }, 2500);
+document.addEventListener("visibilitychange", () => { if(!document.hidden){ mpCargar(); if(typeof cargar === "function" && clave) cargar(); } });
+window.addEventListener("focus", () => mpCargar());
+window.addEventListener("online", () => mpCargar()); $("mpZonas").addEventListener("change", mpCargar);
 let mpS = [];
 async function mpServCargar(){ if(!clave) return; try{ const d = await rpc("sala_servicio",{p_clave:clave}); if(Array.isArray(d)) mpS = d; pintarServ(); }catch(e){} }
 function pintarServ(){ const el = $("mpServ"); if(!el) return;
