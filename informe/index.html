@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Informe de viajes – 380mil</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef1f6;color:#1c2333}
+header{background:#0b3d91;color:#fff;padding:12px 14px;border-bottom:3px solid #c62828}
+header h1{margin:0;font-size:19px}
+.mes{display:flex;align-items:center;gap:8px;margin-top:8px}
+.mes button{border:0;border-radius:8px;padding:6px 12px;font-size:16px;background:#ffffff22;color:#fff}
+.mes b{font-size:17px;min-width:150px;text-align:center;text-transform:capitalize}
+main{padding:10px;max-width:720px;margin:auto}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px #0001}
+.big{font-size:42px;font-weight:800;color:#0b3d91;line-height:1}
+.sub{color:#5b6577;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:7px 6px;border-bottom:1px solid #eef0f4;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{font-size:12px;color:#5b6577;font-weight:600}
+tr.t td{font-weight:800;border-top:2px solid #0b3d91}
+.nota{font-size:13px;color:#5b6577;line-height:1.4}
+#login{max-width:360px;margin:40px auto;background:#fff;padding:20px;border-radius:12px}
+#login input{width:100%;font-size:17px;padding:10px;border:1px solid #ccd;border-radius:8px;margin:10px 0}
+#login button,.imp{width:100%;font-size:16px;padding:10px;border:0;border-radius:8px;background:#0b3d91;color:#fff}
+@media print{header .mes button,.imp{display:none}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Viajes por la app, web y WhatsApp</h1>
+  <div class="mes"><button id="ant">‹</button><b id="mesTxt"></b><button id="sig">›</button></div>
+</header>
+<div id="login" style="display:none"><b>Clave de la central</b><input id="cl" type="password"><button id="entrar">Entrar</button><p id="lerr" style="color:#c0392b"></p></div>
+<main id="out"></main>
+<script>
+const SB="https://muemdhlrsjlmxvfraljp.supabase.co",KEY="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $=id=>document.getElementById(id);
+const st={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let clave=st.get("obj_clave"),hoy=new Date(),mes=new Date(hoy.getFullYear(),hoy.getMonth(),1);
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
+async function cargar(){
+  $("mesTxt").textContent=mes.toLocaleDateString("es-AR",{month:"long",year:"numeric"});
+  if(!clave){$("login").style.display="block";return}
+  const r=await fetch(SB+"/rest/v1/rpc/informe_viajes",{method:"POST",cache:"no-store",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_clave:clave,p_mes:iso(mes)})});
+  const d=await r.json();
+  if(d.error){clave="";$("login").style.display="block";$("lerr").textContent="Clave incorrecta.";$("out").innerHTML="";return}
+  $("login").style.display="none";
+  const t=d.tot||{},g=k=>t[k]||0;
+  const app=g("wa_app")+g("web_app"),cen=g("wa_central")+g("web_central"),no=g("wa_no")+g("web_no");
+  const fila=(n,a,b)=>`<tr><td>${n}</td><td>${a}</td><td>${b}</td><td><b>${a+b}</b></td></tr>`;
+  $("out").innerHTML=`
+  <div class="card"><div class="sub">Viajes que hicieron los móviles con la app</div><div class="big">${app}</div>
+   <div class="nota">Estos <b>no figuran en iTrack</b>: se suman al total del mes.</div></div>
+  <div class="card"><table>
+   <tr><th></th><th>WhatsApp</th><th>Web / QR</th><th>Total</th></tr>
+   ${fila("✅ Hechos con la app",g("wa_app"),g("web_app"))}
+   ${fila("📻 Pasados por la central",g("wa_central"),g("web_central"))}
+   ${fila("❌ Cancelados / sin auto",g("wa_no"),g("web_no"))}
+   <tr class="t"><td>Pedidos recibidos</td><td>${g("wa_app")+g("wa_central")+g("wa_no")}</td><td>${g("web_app")+g("web_central")+g("web_no")}</td><td>${app+cen+no}</td></tr>
+  </table>
+  <p class="nota">📻 Los "pasados por la central" los despachó un operador por el sistema de siempre, así que ya entran en el conteo de iTrack. Se muestran aparte para no contarlos dos veces.</p></div>
+  <div class="card"><b>Día por día</b><table><tr><th>Día</th><th>App</th><th>Central</th><th>Cancel.</th></tr>
+   ${(d.dias||[]).map(x=>`<tr><td>${new Date(x.dia+"T12:00").toLocaleDateString("es-AR",{weekday:"short",day:"2-digit"})}</td><td>${x.app}</td><td>${x.central}</td><td>${x.no}</td></tr>`).join("")||'<tr><td colspan="4">Sin pedidos</td></tr>'}</table></div>
+  <div class="card"><b>Móviles que hicieron viajes con la app</b><table><tr><th>Móvil</th><th>Viajes</th></tr>
+   ${(d.moviles||[]).map(x=>`<tr><td>${x.movil}</td><td>${x.n}</td></tr>`).join("")||'<tr><td colspan="2">Ninguno</td></tr>'}</table></div>
+  <button class="imp" onclick="print()">🖨️ Imprimir / guardar PDF</button>`;
+}
+$("ant").onclick=()=>{mes.setMonth(mes.getMonth()-1);cargar()};
+$("sig").onclick=()=>{mes.setMonth(mes.getMonth()+1);cargar()};
+$("entrar").onclick=()=>{clave=$("cl").value.trim();st.set("obj_clave",clave);$("lerr").textContent="";cargar()};
+cargar();
+</script>
+</body>
+</html>
