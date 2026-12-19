@@ -114,6 +114,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <div id="viaNom" style="font-size:16px"></div>
       <div class="fila"><a class="btn gris" id="viaTel" href="#">📞 Llamar</a><a class="btn gris" id="viaMap" href="#" target="_blank">🧭 Cómo llegar</a></div>
       <button class="btn pri" id="bLle">✅ Llegué</button>
+      <button class="btn pri" id="bAbo">🧍 Subió el pasajero</button>
       <button class="btn on" id="bFin">🏁 Terminé el viaje</button>
       <button class="btn sec" id="bVCan">No puedo ir (vuelve a la central)</button>
     </div>
@@ -280,10 +281,10 @@ async function tick(){
       if(bs){ $("bNom").textContent = bs.nombre || ""; $("bPos").textContent = "Sos el " + bs.pos + "° de " + bs.total; $("bAde").textContent = bs.adelante ? "Móvil " + bs.adelante : "Nadie, sos el primero"; $("bAtr").textContent = bs.atras ? "Móvil " + bs.atras : "—"; }
       mostrarAviso((d.avisos || [])[0]);
       viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje);
-      if(viaje){ $("viaEst").textContent = viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
+      if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
         $("viaTel").href = "tel:" + (viaje.tel||""); $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
-        $("bLle").classList.toggle("hidden", viaje.estado === "llego"); $("bVCan").classList.toggle("hidden", viaje.estado === "llego"); }
+        $("bLle").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bVCan").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bAbo").classList.toggle("hidden", viaje.estado === "abordo"); }
       $("gps").textContent = pos ? "📍 Ubicación activa · " + (viaje ? "en viaje" : libre ? "te pueden llegar pedidos" : "no te llegan pedidos") : $("gps").textContent;
     }
   }catch(e){}
@@ -296,6 +297,7 @@ $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bRec").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
 $("bLle").onclick = () => viaje && accion("llegue", viaje.id);
+$("bAbo").onclick = () => viaje && accion("abordo", viaje.id);
 $("bFin").onclick = () => { if(viaje && confirm("¿Terminaste el viaje?")) accion("terminar", viaje.id); };
 $("bVCan").onclick = () => { if(viaje && confirm("¿No podés ir? El pedido vuelve a la central.")) accion("cancelar", viaje.id); };
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && activo){ despertar(); tick(); dmCargar(); } });

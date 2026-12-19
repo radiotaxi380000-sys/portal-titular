@@ -286,6 +286,7 @@ async function seguir(){
       if(ultimo !== d.estado && navigator.vibrate) navigator.vibrate([200,100,200]);
       $("bCanc").classList.toggle("hidden", d.estado === "llego");
     } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
+    if(d.estado === "abordo"){ fin("🚕 ¡Buen viaje!" + (d.movil ? " Vas en el móvil " + d.movil + "." : "")); return; }
     if(d.estado === "terminado"){ fin("¡Gracias por viajar con la 380!"); return; }
     if(d.estado === "despachado"){ fin(d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); return; }
     if(d.estado === "cancelado"){ fin("El pedido se canceló."); return; }
