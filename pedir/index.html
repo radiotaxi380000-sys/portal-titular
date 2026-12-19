@@ -181,6 +181,7 @@ const icTaxi = L.divIcon({className:"", html:'<div class="taxi-ic">🚕</div>', 
 const icYo = L.divIcon({className:"", html:'<div class="yo-ic"></div>', iconSize:[22,22], iconAnchor:[11,11]});
 let yo = L.marker(mapa.getCenter(), {icon:icYo, draggable:true}).addTo(mapa), capa = L.layerGroup().addTo(mapa), miTaxi = null;
 let ped = null; try{ ped = JSON.parse(st.get("pd_actual")||"null"); }catch(e){}
+{ const q = new URLSearchParams(location.search); if(q.get("p") && q.get("t")){ ped = {id:q.get("p"), token:q.get("t")}; st.set("pd_actual", JSON.stringify(ped)); } }
 $("fNom").value = st.get("pd_nom") || ""; $("fTel").value = st.get("pd_tel") || "";
 
 mapa.on("move", () => { if(!ped) yo.setLatLng(mapa.getCenter()); });

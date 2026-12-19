@@ -826,7 +826,7 @@ async function mpCargar(){
     mpMk = {};
     T.forEach(t => { const viejo = (t.min||0) > 10; const hace = (t.min||0) < 1 ? "recién" : (t.min < 60 ? "hace " + t.min + " min" : "hace " + Math.floor(t.min/60) + " h " + (t.min%60) + " min");
       mpMk[t.m] = L.marker([t.lat,t.lng],{zIndexOffset: viejo?0:500, icon:mpIc(`<div style="background:${viejo?"#9aa5b8":(t.libre?"#1e8449":"#e67e22")};color:#fff;border-radius:12px;padding:2px 6px;font:700 12px system-ui;white-space:nowrap;box-shadow:0 2px 4px #0005">🚕 ${esc(t.m)}${viejo?" · "+(t.min<60?t.min+"'":Math.floor(t.min/60)+"h"):""}</div>`)}).bindTooltip(`Móvil ${esc(t.m)} · ${esc(t.chofer||"")} · ${t.libre?"libre":"ocupado"} · ubicación ${hace}`).addTo(mpCapa); });
-    P.forEach(p => L.marker([p.lat,p.lng],{icon:mpIc(`<div style="font-size:26px;filter:drop-shadow(0 2px 2px #0006)">${p.estado==="central"?"🔴":"🙋"}</div>`)}).bindTooltip(`${esc(p.nombre)} · ${esc(p.dir)}`).addTo(mpCapa));
+    P.filter(p => p.lat != null && p.lng != null).forEach(p => L.marker([p.lat,p.lng],{icon:mpIc(`<div style="font-size:26px;filter:drop-shadow(0 2px 2px #0006)">${p.estado==="central"?"🔴":"🙋"}</div>`)}).bindTooltip(`${esc(p.nombre)} · ${esc(p.dir)}`).addTo(mpCapa));
     { const at = P.filter(p=>p.estado==="central"||p.estado==="reserva").length; $("mpK1").querySelector("b").textContent = at; $("mpK1").style.background = at ? "#fdecea" : "#fff"; }
     $("mpRes").innerHTML = `🟢 Libres: <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados: <b>${T.filter(t=>!t.libre).length}</b> · Pedidos activos: <b>${P.length}</b>`;
     $("mpLista").innerHTML = P.length ? P.map(p => `<div class="it" style="border-left:5px solid ${p.estado==="central"?"#c0392b":p.estado==="buscando"?"#f0b46a":"#1e8449"}">
