@@ -105,7 +105,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div id="dmBox" style="margin-top:12px;border-top:1px solid var(--borde);padding-top:12px">
       <b>🗺️ Dónde hay pasajeros</b> <span class="sub" id="dmRes"></span>
       <div id="dmMapa" style="height:300px;border-radius:12px;margin-top:8px;border:1px solid var(--borde)"></div>
-      <div class="sub" style="font-size:12px;margin-top:6px">🔴 Zonas con pedidos (última hora y este horario otros días) · 🚕 compañeros libres · los números son autos libres en cada punto.</div>
+      <div class="sub" style="font-size:12px;margin-top:6px">🔴 Zonas con pedidos (última hora y este horario otros días) · 🚕 compañeros libres · 🅿️ bases con los autos que hay en la fila (en blanco, vacías) · los demás números son autos libres en cada punto.</div>
       <div class="puntosCh" id="dmPts" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
       <div id="espL" style="margin-top:10px"></div>
     </div>
@@ -228,6 +228,7 @@ async function dmCargar(){
       if(d && !d.error){ dmCapa.clearLayers();
         const mx = Math.max(1, ...(d.demanda||[]).map(z => z.p));
         (d.demanda||[]).forEach(z => L.circle([z.lat,z.lng], {radius:180 + 220*z.p/mx, color:"#c0392b", weight:0, fillColor:"#e74c3c", fillOpacity:.15 + .4*z.p/mx}).addTo(dmCapa));
+        (d.bases||[]).forEach(([nb,la,ln,n]) => L.marker([la,ln], {zIndexOffset:-500, icon:L.divIcon({className:"", html:`<div style="background:${n?"#1565c0":"#fff"};color:${n?"#fff":"#1565c0"};border:2px solid #1565c0;border-radius:10px;padding:0 5px;font:800 12px system-ui;white-space:nowrap;opacity:${n?1:.85}">🅿️ ${n}</div>`, iconSize:[38,20], iconAnchor:[19,10]})}).bindTooltip(esc(nb) + ": " + (n ? n + (n===1 ? " auto" : " autos") + " en la fila" : "vacía")).addTo(dmCapa));
         (d.libres||[]).forEach(t => L.marker([t.lat,t.lng], {icon:L.divIcon({className:"", html:'<div style="font-size:20px">🚕</div>', iconSize:[22,22], iconAnchor:[11,11]})}).bindTooltip("Móvil " + t.m).addTo(dmCapa));
         (d.puntos||[]).forEach(p => L.marker([p.lat,p.lng], {icon:L.divIcon({className:"", html:`<div style="background:#fff;border:2px solid #0b3d91;border-radius:12px;padding:1px 5px;font:700 12px system-ui;white-space:nowrap">${p.emoji} ${p.n}</div>`, iconSize:[40,20], iconAnchor:[20,10]})}).bindTooltip(p.nombre + ": " + p.n + " libres").addTo(dmCapa));
         if(pos){ if(!dmYo) dmYo = L.circleMarker([pos.latitude,pos.longitude], {radius:8, color:"#fff", weight:3, fillColor:"#0b3d91", fillOpacity:1}).addTo(dmM); else dmYo.setLatLng([pos.latitude,pos.longitude]); if(!dmCentrado){ dmM.setView([pos.latitude,pos.longitude], 14); dmCentrado = true; } }
