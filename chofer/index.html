@@ -150,7 +150,7 @@ const rpc = (fn, b) => fetch(SB + fn, {method:"POST", headers:{apikey:KEY, Autho
 const st = { get:k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} } };
 const fmtPat = p => { p = String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,""); return /^[A-Z]{2}\d{3}[A-Z]{2}$/.test(p) ? p.slice(0,2)+" "+p.slice(2,5)+" "+p.slice(5) : /^[A-Z]{3}\d{3}$/.test(p) ? p.slice(0,3)+" "+p.slice(3) : p; };
 const hora = t => new Date(t).toLocaleTimeString("es-AR", {hour:"2-digit", minute:"2-digit"});
-const ERR = {no_autorizado:"Ese DNI no figura como chofer de ese móvil.", demasiados_intentos:"Demasiados intentos. Esperá unos minutos."};
+const ERR = {viaje_en_curso:"Tenés un viaje en curso: terminalo antes de cerrar el turno.", no_autorizado:"Ese DNI no figura como chofer de ese móvil.", demasiados_intentos:"Demasiados intentos. Esperá unos minutos."};
 let mov = st.get("ch_mov") || "", dni = st.get("ch_dni") || "";
 const APP = !!window.TaxiApp; if(APP) document.documentElement.classList.add("enapp");
 // App instalada pero vieja: pedir que actualice (una sola vez a mano; después se actualiza sola)
@@ -198,7 +198,7 @@ $("lBtn").onclick = async () => {
   $("lBtn").disabled = false;
 };
 $("bOn").onclick = async () => { $("bOn").disabled = true; await llamar("prender", "aErr"); $("bOn").disabled = false; };
-$("bOff").onclick = async () => { if(!confirm("¿Terminaste de trabajar?")) return; $("bOff").disabled = true; await llamar("apagar", "aErr"); $("bOff").disabled = false; };
+$("bOff").onclick = async () => { if(viaje){ alert("Tenés un viaje en curso: terminalo antes de cerrar el turno."); return; } if(!confirm("¿Terminaste de trabajar?")) return; $("bOff").disabled = true; await llamar("apagar", "aErr"); $("bOff").disabled = false; };
 $("bSalir").onclick = salir;
 
 
@@ -296,7 +296,7 @@ async function tick(){
       const bs = d.base; $("baseC").classList.toggle("hidden", !bs || !!d.viaje);
       if(bs){ $("bNom").textContent = bs.nombre || ""; $("bPos").textContent = "Sos el " + bs.pos + "° de " + bs.total; $("bAde").textContent = bs.adelante ? "Móvil " + bs.adelante : "Nadie, sos el primero"; $("bAtr").textContent = bs.atras ? "Móvil " + bs.atras : "—"; }
       mostrarAviso((d.avisos || [])[0]);
-      viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje);
+      viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje); $("bOff").classList.toggle("hidden", !activo || !!viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
         $("viaTel").href = "tel:" + (viaje.tel||""); $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
