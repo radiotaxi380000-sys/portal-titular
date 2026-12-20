@@ -194,6 +194,7 @@
             <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button id="cvEnviar" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer">🚕 Enviar a los choferes</button><button id="cvCerrar" type="button" style="background:none;border:0;color:#5b6b85;text-decoration:underline;cursor:pointer">Cancelar</button><span id="cvMsg" style="font-size:14px;font-weight:600"></span></div>
           </div>
           <div id="mpLista" style="margin-bottom:16px"></div>
+          <details id="mpCerr" class="hidden" style="margin-bottom:16px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700"><span id="mpCerrT"></span></summary><div id="mpCerrL"></div></details>
           <div class="mpsec">🚕 Móviles en servicio</div>
           <div id="mpServ"></div>
         </div>
@@ -817,6 +818,8 @@ let mpMk = {}, mpT = [], mpP = [], mpExtra = null, mpCapaX = null, mpM = null, m
 function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa").setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
 function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], iconAnchor:[15,15]}); }
 const mpTxt = {reserva:"📅 RESERVA · cargala en el sistema", buscando:"⏳ Buscando taxi…", aceptado:"✅ En camino", llego:"✅ Taxi en la puerta", abordo:"🟢 OCUPADO · pasajero a bordo", central:"🔴 DESPACHALO POR EL SISTEMA y tocá ✔ con el móvil"};
+const mpFue = p => p.estado==="llego" && !!p.se_alejo;
+const wcBoton = p => `<button class="b" data-wc="${esc(p.id)}" style="flex:none${p.contesto?";background:#c0392b;color:#fff":""}">${p.contesto?"💬 ¡Contestó! Ver mensaje":"💬 Escribirle al pasajero"}</button>`;
 async function mpCargar(){
   if(!clave) return;
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return; mpOkAt = Date.now(); { const u = document.getElementById("mpAct"); if(u){ u.textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); u.style.color = "#1e8449"; } }
@@ -837,15 +840,17 @@ async function mpCargar(){
     $("mpRes").innerHTML = `🟢 Libres: <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados: <b>${T.filter(t=>!t.libre).length}</b> · Pedidos activos: <b>${P.length}</b>`;
     const mpViejo = p => p.estado==="central" && (Date.now()-new Date(p.creado).getTime()) > 3*60000;
     { const V = P.filter(mpViejo); if(V.length && Date.now()-(window.__mpBeep||0) > 20000){ window.__mpBeep = Date.now(); const a = audio(); if(a && a.state!=="suspended") [988,784,988,784].forEach((f,i)=>tono(f,i*.2,.18)); } }
-    $("mpLista").innerHTML = P.length ? P.map(p => `<div class="it${mpViejo(p)?" mpAlerta":""}" style="border-left:5px solid ${p.estado==="central"?"#c0392b":p.estado==="buscando"?"#f0b46a":"#1e8449"}">${mpViejo(p)?`<div style="background:#c0392b;color:#fff;font-weight:800;padding:4px 8px;border-radius:6px;margin-bottom:4px">⏰ ESPERANDO HACE ${Math.floor((Date.now()-new Date(p.creado).getTime())/60000)} MIN · ¡PASALO YA!</div>`:""}
-      <div style="font-weight:700;color:${p.estado==="central"?"#c0392b":"inherit"}">${mpTxt[p.estado]||esc(p.estado)}${p.movil?" · móvil "+esc(p.movil):p.ofrecido?" · ofrecido al "+esc(p.ofrecido):""}</div>
+    $("mpLista").innerHTML = P.length ? P.map(p => `<div class="it${mpViejo(p)?" mpAlerta":""}" style="border-left:5px solid ${p.estado==="central"?"#c0392b":p.estado==="buscando"||mpFue(p)?"#f0b46a":"#1e8449"}">${mpViejo(p)?`<div style="background:#c0392b;color:#fff;font-weight:800;padding:4px 8px;border-radius:6px;margin-bottom:4px">⏰ ESPERANDO HACE ${Math.floor((Date.now()-new Date(p.creado).getTime())/60000)} MIN · ¡PASALO YA!</div>`:""}
+      <div style="font-weight:700;color:${p.estado==="central"?"#c0392b":"inherit"}">${mpFue(p)?"⚠️ SE FUE DEL LUGAR · confirmar si subió":(mpTxt[p.estado]||esc(p.estado))}${p.movil?" · móvil "+esc(p.movil):p.ofrecido?" · ofrecido al "+esc(p.ofrecido):""}</div>
       ${p.reserva?`<div style="font-size:17px;font-weight:800;color:#0b3d91">📅 ${new Date(p.reserva).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>`:""}
       <div style="font-size:16px;margin-top:2px"><b>${esc(p.dir)}</b>${p.cantidad>1?` · <b style="color:#c0392b">${p.cantidad} AUTOS</b>`:""}</div>
       ${p.nota?`<div style="font-size:13px;margin-top:3px">${esc(p.nota)}</div>`:""}
       ${(p.quieren||[]).length && p.estado==="central" ? `<div style="background:#eaf7ef;border:2px solid #1e8449;border-radius:8px;padding:6px 8px;margin:4px 0">${p.quieren.map(q => `<div style="display:flex;align-items:center;gap:8px;margin:2px 0"><b style="flex:1">🙋 El móvil ${esc(q.m)} lo quiere${q.km!=null?" (a "+String(q.km).replace(".",",")+" km)":""}</b><button class="b" style="background:#1e8449;color:#fff" data-darselo="${p.id}|${esc(q.m)}">Dárselo</button></div>`).join("")}</div>` : ""}
       ${p.tomado_por && p.tomado_por !== mpPC() && (p.estado==="central"||p.estado==="reserva") ? `<div style="background:#fff4d6;border:2px solid #e0a800;border-radius:8px;padding:5px 8px;margin:4px 0;font-weight:800">🖐️ Lo está pasando ${esc(p.tomado_por)}</div>` : ""}
       <div class="m">${esc(p.nombre)} · ${esc(p.tel)} · ${new Date(p.creado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</div>
-      ${p.estado==="central"||p.estado==="reserva"?`<div class="acc"><button class="b" data-copiar="${esc(String(p.tel||"").replace(/\D/g,""))}" data-tomar="${p.id}">📋 Copiar teléfono</button><button class="b" data-copiar="${esc(mpDirLimpia(p.dir))}" data-tomar="${p.id}">📋 Copiar dirección</button></div><div class="acc">${mpS.some(x=>x.recibe&&x.libre)?`<button class="b" style="background:#1e8449;color:#fff" data-mpofre="${p.id}">🚕 Ofrecer a un móvil de la app</button>`:""}<button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:`${p.estado==="llego"&&p.llego_km>0.2?`<div style="color:#c0392b;font-weight:700;font-size:13px">⚠️ Tocó "Llegué" a ${String(p.llego_km).replace(".",",")} km del lugar</div>`:""}<div class="acc">${p.estado==="abordo"?`<button class="b" style="background:#1e8449;color:#fff" data-mpterm="${p.id}">✔ Ya terminó el viaje</button>`:""}${["aceptado","llego","abordo"].includes(p.estado)?`<button class="b" data-mpvolver="${p.id}">↩ No fue: volver a la central</button>`:""}<button class="b" data-mpcanc="${p.id}">✖ Cancelar pedido</button></div>`}</div>`).join("") : '<div class="vacio" style="padding:14px">✅ No hay pedidos esperando.</div>';
+      ${p.estado==="central"||p.estado==="reserva"?`<div class="acc"><button class="b" data-copiar="${esc(String(p.tel||"").replace(/\D/g,""))}" data-tomar="${p.id}">📋 Copiar teléfono</button><button class="b" data-copiar="${esc(mpDirLimpia(p.dir))}" data-tomar="${p.id}">📋 Copiar dirección</button></div><div class="acc">${mpS.some(x=>x.recibe&&x.libre)?`<button class="b" style="background:#1e8449;color:#fff" data-mpofre="${p.id}">🚕 Ofrecer a un móvil de la app</button>`:""}<button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:`${p.estado==="llego"&&p.llego_km>0.2?`<div style="color:#c0392b;font-weight:700;font-size:13px">⚠️ Tocó "Llegué" a ${String(p.llego_km).replace(".",",")} km del lugar</div>`:""}<div class="acc">${mpFue(p)?`<button class="b" style="background:#1e8449;color:#fff" data-mpsubio="${p.id}">✔ Sí, subió</button>`:""}${p.estado==="abordo"?`<button class="b" style="background:#1e8449;color:#fff" data-mpterm="${p.id}">✔ Ya terminó el viaje</button>`:""}${["aceptado","llego","abordo"].includes(p.estado)?`<button class="b" data-mpvolver="${p.id}">↩ No fue: volver a la central</button>`:""}<button class="b" data-mpcanc="${p.id}">✖ Cancelar pedido</button></div>`}${p.wa?`<div class="acc">${wcBoton(p)}</div>`:""}</div>`).join("") : '<div class="vacio" style="padding:14px">✅ No hay pedidos esperando.</div>';
+    { const C = d.cerrados||[], nv = C.filter(x=>x.contesto).length; $("mpCerr").classList.toggle("hidden", !C.length); $("mpCerrT").innerHTML = "🕘 Pedidos de las últimas 2 horas, para escribirle al pasajero (" + C.length + ")" + (nv ? ' · <b style="color:#c0392b">💬 ' + nv + " contestó</b>" : "");
+      $("mpCerrL").innerHTML = C.map(x => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--borde);padding:8px 0;margin-top:6px"><div style="min-width:0"><b>${esc(mpDirLimpia(x.dir))}</b><div class="m">${esc(x.nombre)}${x.movil?" · móvil "+esc(x.movil):""} · ${new Date(x.creado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</div></div>${wcBoton(x)}</div>`).join(""); }
   }catch(e){}
 }
 function mpDirLimpia(d){ return String(d||"").replace(/^(✍️|📍)\s*/u,"").replace(/\s*·\s*antes:.*$/,"").replace(/\s*\(aprox\.\)/,"").trim(); }
@@ -864,6 +869,8 @@ document.addEventListener("click", async e => {
   if(ds){ const [pid, mv] = ds.dataset.darselo.split("|"); try{ const d = await rpc("sala_ofrecer",{p_clave:clave,p_id:pid,p_movil:mv}); if(d && d.error === "no_libre") alert("El móvil " + mv + " ya no está libre en la app."); }catch(err){} mpCargar(); return; }
   const tm = e.target.closest("[data-mpterm]");
   if(tm){ try{ await rpc("sala_terminar",{p_clave:clave,p_id:tm.dataset.mpterm}); }catch(err){} mpCargar(); return; }
+  const su = e.target.closest("[data-mpsubio]");
+  if(su){ try{ await rpc("sala_abordo",{p_clave:clave,p_id:su.dataset.mpsubio}); }catch(err){} mpCargar(); return; }
   const vu = e.target.closest("[data-mpvolver]");
   if(vu){ if(!confirm("¿El móvil no fue? El pedido vuelve a la central para despacharlo de nuevo.")) return; try{ await rpc("sala_volver",{p_clave:clave,p_id:vu.dataset.mpvolver}); }catch(err){} mpCargar(); return; }
   const a = e.target.closest("[data-mpdesp]"), c = e.target.closest("[data-mpcanc]"); if(!a && !c) return;
@@ -871,6 +878,37 @@ document.addEventListener("click", async e => {
   try{ await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"mpdesp":"mpcanc"],p_movil:m}); }catch(err){} mpCargar();
 });
 setInterval(mpCargar, 8000);
+/* ---------- Escribirle al pasajero (sale por el WhatsApp donde pidió) ---------- */
+let wcId = null, wcPend = [], wcT = null;
+const wcCaja = document.createElement("div"); wcCaja.id = "wcCaja"; wcCaja.className = "hidden";
+wcCaja.style.cssText = "position:fixed;inset:0;background:#0007;z-index:9000;display:flex;align-items:center;justify-content:center;padding:14px";
+wcCaja.innerHTML = `<div style="background:#fff;border-radius:14px;width:100%;max-width:520px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden">
+  <div style="background:#0b3d91;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b id="wcNom"></b><div id="wcDir" style="font-size:13px;opacity:.9"></div></div><button id="wcX" type="button" style="border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer">✖ Cerrar</button></div>
+  <div id="wcMs" style="flex:1 1 auto;min-height:160px;overflow:auto;background:#e7ddd3;padding:10px"></div>
+  <div style="padding:10px 12px"><div id="wcRap" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+  <textarea id="wcTx" maxlength="600" rows="2" placeholder="Escribí el mensaje para el pasajero" style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:16px system-ui"></textarea>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button id="wcEnv" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:11px 18px;font-weight:700;font-size:16px;cursor:pointer">Enviar</button><span id="wcMsg" style="font-size:13px;color:#5b6b85"></span></div></div></div>`;
+document.body.appendChild(wcCaja);
+const wcRap = ["¿Pudiste subir al taxi?", "El móvil está en la puerta, ¿podés salir?", "¿Nos confirmás la dirección exacta, por favor?", "Disculpá la demora, ya te mandamos otro móvil."];
+$("wcRap").innerHTML = wcRap.map((t,i) => `<button type="button" class="b" data-wcrap="${i}" style="font-size:13px">${esc(t)}</button>`).join("");
+function wcCerrar(){ wcId = null; clearInterval(wcT); wcCaja.classList.add("hidden"); $("wcTx").value = ""; mpCargar(); }
+async function wcVer(){ const id = wcId; if(!id) return; try{ const d = await rpc("sala_chat",{p_clave:clave,p_id:id}); if(id !== wcId) return; if(!d || d.error){ $("wcMsg").textContent = "No se pudo abrir la conversación."; return; }
+    $("wcNom").textContent = d.nombre || "Pasajero"; $("wcDir").textContent = mpDirLimpia(d.dir) + (d.movil ? " · móvil " + d.movil : "");
+    const M = d.msgs || []; wcPend = wcPend.filter(x => !M.some(m => m.dir === "out" && m.txt === x.txt && new Date(m.at).getTime() > x.srv - 60000));
+    const burb = (t, h, out, col) => `<div style="max-width:85%;width:fit-content;margin:6px 0 6px ${out?"auto":"0"};background:${col||(out?"#d9fdd3":"#fff")};border-radius:10px;padding:7px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(t)}<div style="font-size:11px;color:#667;text-align:right">${h}</div></div>`;
+    const caja = $("wcMs"), abajo = caja.scrollHeight - caja.scrollTop - caja.clientHeight < 60;
+    const html = M.map(m => burb(m.txt, new Date(m.at).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}), m.dir === "out")).join("") + wcPend.map(x => Date.now()-x.at > 20000 ? burb(x.txt, "⚠️ No se pudo confirmar que salió. Probá llamarlo.", true, "#fdecea") : burb(x.txt, "⏳ enviando…", true)).join("");
+    if(caja._h !== html){ caja._h = html; caja.innerHTML = html; if(abajo) caja.scrollTop = caja.scrollHeight; }
+  }catch(e){ $("wcMsg").textContent = "Sin conexión, reintentando…"; } }
+document.addEventListener("click", e => { const b = e.target.closest("[data-wc]"); if(b){ wcId = b.dataset.wc; wcPend = []; $("wcNom").textContent = "Cargando…"; $("wcDir").textContent = ""; $("wcMs").innerHTML = ""; $("wcMs")._h = null; $("wcMsg").textContent = "Le llega al WhatsApp donde pidió el taxi."; wcCaja.classList.remove("hidden"); $("wcTx").focus(); wcVer(); clearInterval(wcT); wcT = setInterval(wcVer, 3000); return; }
+  const q = e.target.closest("[data-wcrap]"); if(q){ $("wcTx").value = wcRap[+q.dataset.wcrap]; $("wcTx").focus(); } });
+$("wcX").onclick = wcCerrar;
+$("wcEnv").onclick = async () => { const t = $("wcTx").value.trim(), id = wcId; if(t.length < 2 || !id) return; $("wcEnv").disabled = true; $("wcMsg").textContent = "";
+  try{ const d = await rpc("sala_escribir",{p_clave:clave,p_id:id,p_texto:t,p_pc:mpPC()});
+    if(d && d.ok){ if(id === wcId){ wcPend.push({txt:d.texto, at:Date.now(), srv:d.at ? new Date(d.at).getTime() : Date.now()}); $("wcTx").value = ""; wcVer(); } }
+    else $("wcMsg").textContent = d && d.error === "muchos" ? "Ya le mandaron muchos mensajes. Esperá unos minutos." : d && d.error === "viejo" ? "El pedido es viejo: WhatsApp ya no deja escribirle." : "No se pudo enviar.";
+  }catch(e){ $("wcMsg").textContent = "Sin conexión: fijate si salió antes de repetirlo."; } $("wcEnv").disabled = false; };
+$("wcTx").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); if(!$("wcEnv").disabled) $("wcEnv").click(); } });
 let mpOkAt = Date.now();
 // Si la pantalla dejó de actualizarse (PC suspendida, conexión trabada), avisa y se recarga sola
 setInterval(() => { if(!clave) return; const s = (Date.now() - mpOkAt) / 1000; const u = document.getElementById("mpAct");
