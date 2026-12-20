@@ -147,7 +147,7 @@ details.mas summary{color:var(--texto);font-size:15px}
     <div id="eOk" class="hidden">
       <div class="est" id="eTit">¡Tu taxi está en camino!</div>
       <div class="sub" id="eMin"></div>
-      <div class="auto"><div class="nm"><small>MÓVIL</small><b id="eMov"></b></div><div class="pat" id="ePat">—</div></div>
+      <div class="auto"><div class="nm"><small id="eMovL">TAXI R.A.</small><b id="eMov"></b></div><div class="pat" id="ePat">—</div></div>
       <div class="sub" id="eCho"></div>
     </div>
     <div id="eRes" class="hidden">
@@ -277,7 +277,7 @@ async function seguir(){
       $("bWa").href = "https://wa.me/543414380000?text=" + encodeURIComponent("Hola, quiero pedir " + (d.cantidad>1 ? d.cantidad + " taxis" : "un taxi") + " en " + (d.dir||"") + (nom ? ". Soy " + nom : "") + "."); }
     $("eOk").classList.toggle("hidden", !(d.estado === "aceptado" || d.estado === "llego"));
     if(d.estado === "aceptado" || d.estado === "llego"){
-      $("eMov").textContent = d.movil; $("ePat").textContent = d.patente ? fmtPat(d.patente) : "—";
+      $("eMov").textContent = d.ra || d.movil; $("eMovL").textContent = d.ra ? "TAXI R.A." : "MÓVIL"; $("ePat").textContent = d.patente ? fmtPat(d.patente) : "—";
       $("eCho").textContent = d.chofer ? "Chofer: " + d.chofer + (d.modelo ? " · " + d.modelo : "") : "";
       $("eTit").textContent = d.estado === "llego" ? "🚕 ¡Tu taxi llegó!" : "¡Tu taxi está en camino!";
       $("eMin").textContent = d.estado === "llego" ? "Te está esperando en " + (d.dir||"el lugar") + "." : d.min ? "Llega en aprox. " + d.min + " min" : "";
@@ -286,9 +286,9 @@ async function seguir(){
       if(ultimo !== d.estado && navigator.vibrate) navigator.vibrate([200,100,200]);
       $("bCanc").classList.toggle("hidden", d.estado === "llego");
     } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
-    if(d.estado === "abordo"){ fin("🚕 ¡Buen viaje!" + (d.movil ? " Vas en el móvil " + d.movil + "." : "")); return; }
+    if(d.estado === "abordo"){ fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); return; }
     if(d.estado === "terminado"){ fin("¡Gracias por viajar con la 380!"); return; }
-    if(d.estado === "despachado"){ fin(d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); return; }
+    if(d.estado === "despachado"){ fin(d.ra ? "🚕 ¡Ya sale tu taxi! Va el taxi R.A. " + d.ra + (d.patente ? " (patente " + fmtPat(d.patente) + ")" : "") + "." : d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); return; }
     if(d.estado === "cancelado"){ fin("El pedido se canceló."); return; }
     if(d.estado === "whatsapp"){ fin("Seguí el pedido por WhatsApp 💬"); return; }
     ultimo = d.estado;
