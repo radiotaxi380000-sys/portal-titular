@@ -23,7 +23,7 @@ function mGeo(M,txt){let t=String(txt||'').replace(/,?\s*rosario.*$/i,'').trim()
     let best=null,bd=1e18,ka='',kb='';for(const ka0 of A.slice(0,4))for(const kb0 of B.slice(0,4)){const a=M.R.s[ka0],b=M.R.s[kb0];for(const x of a)for(const y of b){const dy=M.lat[x]-M.lat[y],dx=(M.lon[x]-M.lon[y])*0.84,d=dx*dx+dy*dy;if(d<bd){bd=d;best=x;ka=ka0;kb=kb0}}}
     if(best!=null&&bd<60*60)return {i:best,txt:M.R.n[ka]+' y '+M.R.n[kb]};throw new Error('Esas dos calles no se cruzan: "'+esq[0]+'" y "'+esq[1]+'".')}
   const mn=q.match(/^(.*?) (\d+)$/);
-  if(mn){const nro=+mn[2],C=mCands(M.ak,mn[1]);if(!C.length)throw new Error('No encontré la calle "'+mn[1]+'".');
+  if(mn){const nro=+mn[2],C=mCands(M.ak,mn[1]);if(!mCands0(M.ak,mn[1]).length&&mCands0(M.sk,mn[1]).length)throw new Error('No tengo las alturas de "'+(M.R.n[mCands0(M.sk,mn[1])[0]]||mn[1])+'". Probá con la esquina.');if(!C.length)throw new Error('No encontré la calle "'+mn[1]+'".');
     for(const k of C.slice(0,3)){const P=M.R.a[k];if(!P||!P.length)continue;let lo=null,hi=null;for(const p of P){if(p[0]<=nro)lo=p;if(p[0]>=nro&&!hi)hi=p}
       let la,ln;if(lo&&hi&&hi[0]!==lo[0]){const f=(nro-lo[0])/(hi[0]-lo[0]);la=lo[1]+(hi[1]-lo[1])*f;ln=lo[2]+(hi[2]-lo[2])*f}else{const p=lo||hi;if(Math.abs(p[0]-nro)>400)continue;la=p[1];ln=p[2]}
       return {i:mCerca(M,la/1e5,ln/1e5),txt:M.R.n[k]+' '+nro}}
