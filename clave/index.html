@@ -1,0 +1,28 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Clave privada · Taxi 380.000</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;background:#eef2f8;margin:0;padding:24px;color:#13254a}
+.c{max-width:460px;margin:30px auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 4px 18px #0001}
+h1{font-size:20px;margin:0 0 6px;color:#123a8c}p{font-size:15px;line-height:1.45}
+input{width:100%;box-sizing:border-box;font-size:16px;padding:12px;border:1px solid #b9c4da;border-radius:10px}
+button{margin-top:14px;width:100%;padding:13px;font-size:16px;border:0;border-radius:10px;background:#123a8c;color:#fff;font-weight:600}
+.ok{color:#137a2e;font-weight:600}.er{color:#b3261e;font-weight:600}
+</style></head><body><div class="c">
+<h1>Clave de SMS Masivos</h1>
+<p>Pegá acá la <b>APIKEY</b> que figura en SMS Masivos, en <b>Mi cuenta → Seguridad</b>. Copiala tal cual, <b>no generes una nueva</b>.</p>
+<div id="f"><input id="k" type="password" autocomplete="off" placeholder="Pegá la clave acá">
+<button id="b">Guardar</button></div>
+<p id="m"></p>
+<p style="font-size:13px;color:#667">La clave queda guardada en el sistema y no se puede volver a ver desde acá. Este link sirve una sola vez.</p>
+</div><script>
+const U='https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/',K='sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l';
+const t=(location.hash.match(/t=([0-9a-f]+)/)||[])[1]||'';
+const m=document.getElementById('m');
+function rpc(n,b){return fetch(U+n,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json())}
+rpc('config_token_ok',{p_token:t}).then(ok=>{if(ok!==true){document.getElementById('f').style.display='none';m.className='er';m.textContent='Este link ya se usó o venció. Pedile uno nuevo a Daniel.'}});
+document.getElementById('b').onclick=()=>{const v=document.getElementById('k').value.trim();if(!v){m.className='er';m.textContent='Pegá la clave primero.';return}
+m.className='';m.textContent='Guardando…';
+rpc('config_guardar',{p_token:t,p_valor:v}).then(r=>{if(r&&r.ok){document.getElementById('f').style.display='none';document.getElementById('k').value='';m.className='ok';m.textContent='✅ Listo, clave guardada. Ya podés cerrar esta página.'}else{m.className='er';m.textContent=r&&r.error==='clave_invalida'?'Esa clave no parece completa, fijate de copiarla entera.':'Este link ya se usó o venció.'}}).catch(()=>{m.className='er';m.textContent='No se pudo guardar, probá de nuevo.'})};
+</script></body></html>
