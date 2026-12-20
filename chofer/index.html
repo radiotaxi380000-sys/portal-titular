@@ -107,6 +107,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <div id="dmMapa" style="height:300px;border-radius:12px;margin-top:8px;border:1px solid var(--borde)"></div>
       <div class="sub" style="font-size:12px;margin-top:6px">🔴 Zonas con pedidos (última hora y este horario otros días) · 🚕 compañeros libres · los números son autos libres en cada punto.</div>
       <div class="puntosCh" id="dmPts" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+      <div id="espL" style="margin-top:10px"></div>
     </div>
     <div class="via hidden" id="vVia" style="margin-top:12px;border-top:1px solid var(--borde);padding-top:12px">
       <div class="sub" id="viaEst">Pasajero esperando</div>
@@ -235,8 +236,22 @@ async function dmCargar(){
         setTimeout(() => dmM.invalidateSize(), 50);
       } }catch(e){}
   }
+  espCargar();
   dmT = setTimeout(dmCargar, 30000);
 }
+/* ---------- Pasajeros esperando: el chofer puede pedir el viaje ---------- */
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function espCargar(){
+  if(!activo) return;
+  try{ const d = await rpc("chofer_esperando", {p_movil:mov, p_dni:dni}); const L2 = (d && d.lista) || [];
+    $("espL").innerHTML = L2.length && !viaje ? `<div style="font-weight:800;margin-bottom:6px">🙋 Pasajeros esperando auto</div>` + L2.slice(0,6).map(x => `<div style="display:flex;align-items:center;gap:8px;border:1px solid var(--borde);border-radius:12px;padding:8px 10px;margin-bottom:6px;background:#fff">
+      <div style="flex:1"><b>📍 ${esc(x.dir)}</b><br><small style="color:#5b6577">${x.km!=null ? "a " + String(x.km).replace(".",",") + " km · " : ""}esperando hace ${x.min} min</small></div>
+      ${x.pedido ? '<span style="color:#1e8449;font-weight:700;font-size:13px">✔ Pedido<br>a la central</span>' : `<button class="btn pri" style="width:auto;margin:0;padding:10px 12px;font-size:15px" data-quiero="${x.id}">🙋 Lo quiero</button>`}</div>`).join("") + '<small style="color:#5b6577">Tocá "Lo quiero" y la central te lo pasa. Te llega como un viaje más.</small>' : "";
+  }catch(e){}
+}
+document.addEventListener("click", async e => { const b = e.target.closest("[data-quiero]"); if(!b) return; b.disabled = true; b.textContent = "Enviando…";
+  try{ const r = await rpc("chofer_quiero", {p_movil:mov, p_dni:dni, p_id:b.dataset.quiero}); if(r && r.error === "ya_no") alert("Ese viaje ya lo tomó otro móvil."); }catch(err){ alert("Sin conexión. Probá de nuevo."); }
+  espCargar(); });
 /* ---------- Viajes por la app ---------- */
 let libre = st.get("ch_libre") !== "0", pos = null, watch = null, loopT = null, lock = null, ofeId = null, viaje = null, activo = false;
 function pintarLib(){ $("bLib").className = libre ? "sl" : ""; $("bOcu").className = libre ? "" : "so"; }

@@ -722,7 +722,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-19e";
+const VERSION = "2026-12-19f";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -839,6 +839,7 @@ async function mpCargar(){
       ${p.reserva?`<div style="font-size:17px;font-weight:800;color:#0b3d91">📅 ${new Date(p.reserva).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>`:""}
       <div style="font-size:16px;margin-top:2px"><b>${esc(p.dir)}</b>${p.cantidad>1?` · <b style="color:#c0392b">${p.cantidad} AUTOS</b>`:""}</div>
       ${p.nota?`<div style="font-size:13px;margin-top:3px">${esc(p.nota)}</div>`:""}
+      ${(p.quieren||[]).length && p.estado==="central" ? `<div style="background:#eaf7ef;border:2px solid #1e8449;border-radius:8px;padding:6px 8px;margin:4px 0">${p.quieren.map(q => `<div style="display:flex;align-items:center;gap:8px;margin:2px 0"><b style="flex:1">🙋 El móvil ${esc(q.m)} lo quiere${q.km!=null?" (a "+String(q.km).replace(".",",")+" km)":""}</b><button class="b" style="background:#1e8449;color:#fff" data-darselo="${p.id}|${esc(q.m)}">Dárselo</button></div>`).join("")}</div>` : ""}
       <div class="m">${esc(p.nombre)} · ${esc(p.tel)} · ${new Date(p.creado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</div>
       ${p.estado==="central"||p.estado==="reserva"?`<div class="acc"><button class="b" data-copiar="${esc(String(p.tel||"").replace(/\D/g,""))}">📋 Copiar teléfono</button><button class="b" data-copiar="${esc(mpDirLimpia(p.dir))}">📋 Copiar dirección</button></div><div class="acc">${mpS.some(x=>x.recibe&&x.libre)?`<button class="b" style="background:#1e8449;color:#fff" data-mpofre="${p.id}">🚕 Ofrecer a un móvil de la app</button>`:""}<button class="b pri" data-mpdesp="${p.id}">✔ Lo cargué en el sistema</button><button class="b" data-mpcanc="${p.id}">Cancelar</button></div>`:`${p.estado==="llego"&&p.llego_km>0.2?`<div style="color:#c0392b;font-weight:700;font-size:13px">⚠️ Tocó "Llegué" a ${String(p.llego_km).replace(".",",")} km del lugar</div>`:""}<div class="acc">${p.estado==="abordo"?`<button class="b" style="background:#1e8449;color:#fff" data-mpterm="${p.id}">✔ Ya terminó el viaje</button>`:""}${["aceptado","llego","abordo"].includes(p.estado)?`<button class="b" data-mpvolver="${p.id}">↩ No fue: volver a la central</button>`:""}<button class="b" data-mpcanc="${p.id}">✖ Cancelar pedido</button></div>`}</div>`).join("") : '<div class="vacio" style="padding:14px">✅ No hay pedidos esperando.</div>';
   }catch(e){}
@@ -852,6 +853,8 @@ document.addEventListener("click", async e => {
   if(o){ const p = mpP.find(x => x.id === o.dataset.mpofre); const L2 = mpS.filter(x => x.recibe && x.libre).map(x => { const t = mpT.find(y => y.m === x.m); return {m:x.m, ch:x.chofer, km: (p && t) ? Math.hypot((t.lat-p.lat)*111, (t.lng-p.lng)*93) : null}; }).sort((a,b) => (a.km==null) - (b.km==null) || (a.km||0) - (b.km||0));
     const r = prompt("Móviles libres en la app (del más cerca al más lejos):\n" + L2.slice(0,8).map(t => "• " + t.m + " – " + (t.ch||"") + (t.km==null ? " – sin ubicación" : " – a " + t.km.toFixed(1).replace(".",",") + " km")).join("\n") + "\n\n¿A qué móvil se lo ofrecemos?", L2.length ? L2[0].m : "");
     if(!r) return; try{ const d = await rpc("sala_ofrecer",{p_clave:clave,p_id:o.dataset.mpofre,p_movil:r}); if(d && d.error === "no_libre") alert("Ese móvil ya no está libre en la app."); }catch(err){} mpCargar(); return; }
+  const ds = e.target.closest("[data-darselo]");
+  if(ds){ const [pid, mv] = ds.dataset.darselo.split("|"); try{ const d = await rpc("sala_ofrecer",{p_clave:clave,p_id:pid,p_movil:mv}); if(d && d.error === "no_libre") alert("El móvil " + mv + " ya no está libre en la app."); }catch(err){} mpCargar(); return; }
   const tm = e.target.closest("[data-mpterm]");
   if(tm){ try{ await rpc("sala_terminar",{p_clave:clave,p_id:tm.dataset.mpterm}); }catch(err){} mpCargar(); return; }
   const vu = e.target.closest("[data-mpvolver]");
