@@ -67,9 +67,10 @@ const tel=w=>{const s=String(w||"");if(s.startsWith("…"))return "termina en "+
 async function rpc(fn,b){const r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",cache:"no-store",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);return r.json()}
 async function cargar(){
   if(!clave){$("login").style.display="block";return}
-  try{const d=await rpc("wa_monitor",{p_clave:clave,p_horas:72});
+  try{const d=await rpc("wa_monitor",{p_clave:clave,p_horas:24,p_hash:window.__hM||null});
+    if(d.igual){$("est").textContent="· actualizado "+hora(Date.now());return}
     if(d.error){clave="";$("login").style.display="block";$("lerr").textContent="Clave incorrecta.";return}
-    $("login").style.display="none";msgs=d.msgs||[];$("est").textContent="· actualizado "+hora(Date.now());pintar()}
+    $("login").style.display="none";window.__hM=d.hash||"";msgs=d.msgs||[];$("est").textContent="· actualizado "+hora(Date.now());pintar()}
   catch(e){$("est").textContent="· sin conexión, reintentando…"}
 }
 function convs(){const m=new Map();msgs.filter(x=>!filtro||x.num===filtro).forEach(x=>{const k=x.num+"|"+x.wa;let c=m.get(k);if(!c){c={k,num:x.num,wa:x.wa,nombre:"",ms:[]};m.set(k,c)}if(x.nombre)c.nombre=x.nombre;c.ms.push(x)});return [...m.values()].sort((a,b)=>new Date(b.ms.at(-1).at)-new Date(a.ms.at(-1).at))}
