@@ -275,19 +275,23 @@ async function seguir(){
     if(d.estado === "central"){ $("eCenT").textContent = d.cantidad>1 ? "✅ La central ya tiene tu pedido de " + d.cantidad + " autos" : "✅ La central ya tiene tu pedido"; $("eCenS").textContent = "Te estamos mandando " + (d.cantidad>1 ? "los taxis" : "un taxi") + ". Apenas sale, te avisamos acá el número de móvil. Si necesitás algo, llamá al 4-380.000."; }
     if(d.estado === "central"){ const nom = st.get("pd_nom") || "";
       $("bWa").href = "https://wa.me/543414380000?text=" + encodeURIComponent("Hola, quiero pedir " + (d.cantidad>1 ? d.cantidad + " taxis" : "un taxi") + " en " + (d.dir||"") + (nom ? ". Soy " + nom : "") + "."); }
-    $("eOk").classList.toggle("hidden", !(d.estado === "aceptado" || d.estado === "llego"));
-    if(d.estado === "aceptado" || d.estado === "llego"){
+    // Despachado por la central: si ese taxi tiene la app abierta, se sigue en el mapa igual
+    const enVivo = d.estado === "despachado" && d.tlat && (Date.now() - new Date(d.creado).getTime() < 60*60000) && !(d.km != null && d.km < 0.08 && ultimo === "despachado_llega");
+    $("eOk").classList.toggle("hidden", !(d.estado === "aceptado" || d.estado === "llego" || enVivo));
+    if(d.estado === "aceptado" || d.estado === "llego" || enVivo){
       $("eMov").textContent = d.ra || d.movil; $("eMovL").textContent = d.ra ? "TAXI R.A." : "MÓVIL"; $("ePat").textContent = d.patente ? fmtPat(d.patente) : "—";
       $("eCho").textContent = d.chofer ? "Chofer: " + d.chofer + (d.modelo ? " · " + d.modelo : "") : "";
-      $("eTit").textContent = d.estado === "llego" ? "🚕 ¡Tu taxi llegó!" : "¡Tu taxi está en camino!";
-      $("eMin").textContent = d.estado === "llego" ? "Te está esperando en " + (d.dir||"el lugar") + "." : d.min ? "Llega en aprox. " + d.min + " min" : "";
+      const llegaYa = d.estado === "llego" || (enVivo && d.km != null && d.km < 0.08);
+      $("eTit").textContent = llegaYa ? "🚕 ¡Tu taxi llegó!" : "¡Tu taxi está en camino!";
+      $("eMin").textContent = llegaYa ? "Te está esperando en " + (d.dir||"el lugar") + "." : d.min ? "Llega en aprox. " + d.min + " min" : "";
       if(d.tlat){ if(!miTaxi) miTaxi = L.marker([d.tlat,d.tlng], {icon:icTaxi}).addTo(mapa); else miTaxi.setLatLng([d.tlat,d.tlng]);
         if(ultimo !== d.estado) mapa.fitBounds([[d.lat,d.lng],[d.tlat,d.tlng]], {padding:[60,60], maxZoom:16}); }
       if(ultimo !== d.estado && navigator.vibrate) navigator.vibrate([200,100,200]);
-      $("bCanc").classList.toggle("hidden", d.estado === "llego");
+      $("bCanc").classList.toggle("hidden", d.estado === "llego" || enVivo);
     } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
     if(d.estado === "abordo"){ fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); return; }
     if(d.estado === "terminado"){ fin("¡Gracias por viajar con la 380!"); return; }
+    if(enVivo){ ultimo = d.estado; setTimeout(seguir, 5000); return; }
     if(d.estado === "despachado"){ fin(d.ra ? "🚕 ¡Ya sale tu taxi! Va el taxi R.A. " + d.ra + (d.patente ? " (patente " + fmtPat(d.patente) + ")" : "") + "." : d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); return; }
     if(d.estado === "cancelado"){ fin("El pedido se canceló."); return; }
     if(d.estado === "whatsapp"){ fin("Seguí el pedido por WhatsApp 💬"); return; }
