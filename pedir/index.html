@@ -101,6 +101,11 @@ details.mas summary{color:var(--texto);font-size:15px}
 .leaflet-control-attribution{font-size:9px!important;opacity:.7}
 .leaflet-control-zoom{display:none}
 .datos{margin-top:12px}.dTit{font-size:12px;font-weight:600;color:var(--suave);margin-bottom:4px}.dRow{display:flex;gap:8px}.dRow input{flex:1;min-width:0}
+#ver{position:fixed;inset:0;background:#0008;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px}
+#ver .vc{background:#fff;border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 8px 30px #0004}
+#ver h3{margin:0 0 6px;font-size:19px;color:#123a8c}#ver p{margin:6px 0;font-size:15px;line-height:1.4}
+#vCod{width:100%;box-sizing:border-box;font-size:30px;letter-spacing:12px;text-align:center;padding:12px;border:2px solid #b9c4da;border-radius:12px;margin-top:8px}
+#ver .vl{display:flex;justify-content:space-between;margin-top:12px;font-size:14px}#ver .vl a{color:#123a8c;cursor:pointer;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -167,6 +172,13 @@ details.mas summary{color:var(--texto);font-size:15px}
     <button class="btn sec hidden" id="bOtro">Pedir otro taxi</button>
   </div>
 </div>
+<div id="ver"><div class="vc"><h3>Confirmá tu celular</h3>
+<p id="vTxt">Te mandamos un SMS con un código de 4 números.</p>
+<input id="vCod" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="····">
+<div class="err" id="vErr"></div>
+<button class="btn pri" id="vOk">Confirmar</button>
+<div class="vl"><a id="vRe">Reenviar código</a><a id="vNo">Cambiar número</a></div>
+<p style="font-size:12px;color:#667;margin-top:10px">Se pide una sola vez por celular.</p></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
@@ -244,6 +256,29 @@ async function libres(){
   }catch(e){}
 }
 
+
+function tel10(t){ t=(t||"").replace(/\D/g,""); if(t.length>=12&&t.startsWith("549")) t=t.slice(3); else if(t.length>=11&&t.startsWith("54")) t=t.slice(2); if(t.startsWith("0")) t=t.slice(1); if(t.length===12) t=t.replace(/^(\d{2,4})15(\d{6,8})$/,"$1$2"); if(/^15\d{7}$/.test(t)) t="341"+t.slice(2); else if(/^\d{7}$/.test(t)) t="341"+t; return t.length===10?t:null; }
+let vRes=null, vTel=null, vAbort=null;
+function vCerrar(ok){ $("ver").style.display="none"; try{ vAbort&&vAbort.abort(); }catch(e){} if(vRes){ const r=vRes; vRes=null; r(ok); } }
+async function vMandar(){ $("vErr").textContent=""; try{ const d=await rpc("sms_pedir_codigo",{p_tel:vTel});
+  if(d.ok){ $("vTxt").innerHTML="Te mandamos un SMS al <b>"+vTel.replace(/(\d{3})(\d{3})(\d{4})/,"$1 $2-$3")+"</b> con un código de 4 números. Escribilo acá:"; vOtp(); return true; }
+  $("vErr").textContent = d.error==="espera" ? "Esperá "+d.seg+" segundos para pedir otro código." : d.error==="tel" ? "Ese celular no parece válido. Poné código de área, ej: 341 555-1234." : d.error==="muchos" ? "Pediste muchos códigos. Probá más tarde o llamanos al 4-380.000." : "No pudimos mandar el SMS. Llamanos al 4-380.000.";
+  return d.error==="espera"; }catch(e){ $("vErr").textContent="Sin conexión. Probá de nuevo."; return false; } }
+function vOtp(){ if(!("OTPCredential" in window)) return; try{ vAbort&&vAbort.abort(); }catch(e){} vAbort=new AbortController();
+  navigator.credentials.get({otp:{transport:["sms"]},signal:vAbort.signal}).then(o=>{ if(o&&o.code){ $("vCod").value=o.code; vConf(); } }).catch(()=>{}); }
+async function vConf(){ const c=$("vCod").value.replace(/\D/g,""); if(c.length!==4){ $("vErr").textContent="Son 4 números."; return; }
+  $("vOk").disabled=true; $("vErr").textContent="";
+  try{ const d=await rpc("sms_verificar",{p_tel:vTel,p_codigo:c});
+    if(d.ok){ st.set("pd_vtok",d.vtok); st.set("pd_vtel",d.tel); $("vOk").disabled=false; vCerrar(true); return; }
+    $("vErr").textContent = d.error==="codigo" ? "Código incorrecto, fijate de nuevo." : d.error==="intentos" ? "Muchos intentos. Tocá Reenviar código." : "El código venció. Tocá Reenviar código."; $("vCod").value="";
+  }catch(e){ $("vErr").textContent="Sin conexión. Probá de nuevo."; }
+  $("vOk").disabled=false; }
+function verificarTel(tel){ const t=tel10(tel); if(!t){ $("pErr").textContent="Poné el celular con código de área, ej: 341 555-1234."; return Promise.resolve(false); }
+  if(st.get("pd_vtok") && st.get("pd_vtel")===t) return Promise.resolve(true);
+  vTel=t; $("vCod").value=""; $("vErr").textContent=""; $("vTxt").textContent="Mandando el código…"; $("ver").style.display="flex";
+  return new Promise(res=>{ vRes=res; vMandar().then(ok=>{ if(ok) setTimeout(()=>$("vCod").focus(),300); }); }); }
+$("vOk").onclick=vConf; $("vCod").addEventListener("input",()=>{ if($("vCod").value.replace(/\D/g,"").length===4) vConf(); });
+$("vRe").onclick=()=>vMandar(); $("vNo").onclick=()=>{ vCerrar(false); $("fTel").focus(); };
 $("bPedir").onclick = async () => {
   const nom = $("fNom").value.trim(), tel = $("fTel").value.trim(), dir = $("fDir").value.trim();
   const td = tel.replace(/\D/g,"").length; if(td < 8){ $("pErr").textContent = td ? "Revisá el celular: faltan números." : "Poné tu celular así el chofer te puede avisar."; $("fTel").focus(); return; }
@@ -253,8 +288,9 @@ $("bPedir").onclick = async () => {
   const des = $("fDes").value.trim(), nota = [...opcionesTxt(), des ? "Va a: " + des : "", $("fTar").value === "2" ? "Tarifa 2" : "", precioTxt].filter(Boolean).join(" · ");
   let res = null; if(reservar){ const v = $("fRes").value; if(!v || new Date(v) < new Date(Date.now()+15*60000)){ $("pErr").textContent = "Para reservar elegí un horario con al menos 15 minutos de anticipación."; $("bPedir").disabled = false; return; } res = new Date(v).toISOString(); }
   if(/Cuenta/.test($("fPago").value) && $("fEmp").value.trim().length < 3){ $("pErr").textContent = "Poné la empresa de la cuenta corriente."; $("bPedir").disabled = false; return; }
-  try{ const d = await rpc("pedido_crear3", {p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res, p_movil:pref});
-    if(d.error){ $("pErr").textContent = d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="fecha" ? "Las reservas son hasta 30 días antes." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : "Revisá los datos."; }
+  if(!(await verificarTel(tel))){ $("bPedir").disabled = false; return; }
+  try{ const d = await rpc("pedido_crear4", {p_vtok:st.get("pd_vtok"), p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res, p_movil:pref});
+    if(d.error){ $("pErr").textContent = d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="fecha" ? "Las reservas son hasta 30 días antes." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : d.error==="verificar" ? (st.set("pd_vtok",null), st.set("pd_vtel",null), "Tenemos que confirmar tu celular. Tocá Pedir taxi de nuevo.") : "Revisá los datos."; }
     else { st.set("pd_nom", nom); st.set("pd_tel", tel); guardarReciente("pd_dirs", dir); if($("fDes").value.trim()) guardarReciente("pd_dess", $("fDes").value); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); mostrarEstado(); seguir(); }
   }catch(e){ $("pErr").textContent = "Sin conexión. Probá de nuevo."; }
   $("bPedir").disabled = false;
