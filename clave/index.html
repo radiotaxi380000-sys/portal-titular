@@ -12,7 +12,7 @@ button{margin-top:14px;width:100%;padding:13px;font-size:16px;border:0;border-ra
 </style></head><body><div class="c">
 <h1>Clave de SMS Masivos</h1>
 <p>Pegá acá la <b>APIKEY</b> que figura en SMS Masivos, en <b>Mi cuenta → Seguridad</b>. Copiala tal cual, <b>no generes una nueva</b>.</p>
-<div id="f"><input id="k" type="password" autocomplete="off" placeholder="Pegá la clave acá">
+<div id="f"><input id="k" type="text" spellcheck="false" autocomplete="off" placeholder="Pegá la clave acá">
 <button id="b">Guardar</button></div>
 <p id="m"></p>
 <p style="font-size:13px;color:#667">La clave queda guardada en el sistema y no se puede volver a ver desde acá. Este link sirve una sola vez.</p>
@@ -24,5 +24,5 @@ function rpc(n,b){return fetch(U+n,{method:'POST',headers:{apikey:K,'Content-Typ
 rpc('config_token_ok',{p_token:t}).then(ok=>{if(ok!==true){document.getElementById('f').style.display='none';m.className='er';m.textContent='Este link ya se usó o venció. Pedile uno nuevo a Daniel.'}});
 document.getElementById('b').onclick=()=>{const v=document.getElementById('k').value.trim();if(!v){m.className='er';m.textContent='Pegá la clave primero.';return}
 m.className='';m.textContent='Guardando…';
-rpc('config_guardar',{p_token:t,p_valor:v}).then(r=>{if(r&&r.ok){document.getElementById('f').style.display='none';document.getElementById('k').value='';m.className='ok';m.textContent='✅ Listo, clave guardada. Ya podés cerrar esta página.'}else{m.className='er';m.textContent=r&&r.error==='clave_invalida'?'Esa clave no parece completa, fijate de copiarla entera.':'Este link ya se usó o venció.'}}).catch(()=>{m.className='er';m.textContent='No se pudo guardar, probá de nuevo.'})};
+rpc('config_guardar',{p_token:t,p_valor:v}).then(r=>{if(r&&r.ok){document.getElementById('f').style.display='none';document.getElementById('k').value='';m.className='ok';m.textContent='✅ Listo, clave guardada. Ya podés cerrar esta página.'}else{m.className='er';m.textContent=r&&r.error==='clave_invalida'?(v.includes('/')?'Eso que pegaste es el link de esta página, no la clave. Volvé a copiar la clave en SMS Masivos.':'Esa clave no parece completa, fijate de copiarla entera.'):'Este link ya se usó o venció.'}}).catch(()=>{m.className='er';m.textContent='No se pudo guardar, probá de nuevo.'})};
 </script></body></html>
