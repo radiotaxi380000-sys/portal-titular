@@ -54,6 +54,7 @@
   @keyframes lat{from{box-shadow:0 0 0 0 rgba(192,57,43,.5)}to{box-shadow:0 0 0 10px rgba(192,57,43,0)}}
   #alarma .b{background:#fff;color:#c0392b;border-color:#fff;font-size:15px;padding:10px 16px}
   @media(max-width:600px){.g2{grid-template-columns:1fr}}
+@keyframes mpTit{0%,100%{background:#fff}50%{background:#fde2df}}.mpAlerta{animation:mpTit 1s infinite}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -721,7 +722,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-19d";
+const VERSION = "2026-12-19e";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -831,7 +832,9 @@ async function mpCargar(){
     }
     { const at = P.filter(p=>p.estado==="central"||p.estado==="reserva").length; $("mpK1").querySelector("b").textContent = at; $("mpK1").style.background = at ? "#fdecea" : "#fff"; }
     $("mpRes").innerHTML = `🟢 Libres: <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados: <b>${T.filter(t=>!t.libre).length}</b> · Pedidos activos: <b>${P.length}</b>`;
-    $("mpLista").innerHTML = P.length ? P.map(p => `<div class="it" style="border-left:5px solid ${p.estado==="central"?"#c0392b":p.estado==="buscando"?"#f0b46a":"#1e8449"}">
+    const mpViejo = p => p.estado==="central" && (Date.now()-new Date(p.creado).getTime()) > 3*60000;
+    { const V = P.filter(mpViejo); if(V.length && Date.now()-(window.__mpBeep||0) > 20000){ window.__mpBeep = Date.now(); const a = audio(); if(a && a.state!=="suspended") [988,784,988,784].forEach((f,i)=>tono(f,i*.2,.18)); } }
+    $("mpLista").innerHTML = P.length ? P.map(p => `<div class="it${mpViejo(p)?" mpAlerta":""}" style="border-left:5px solid ${p.estado==="central"?"#c0392b":p.estado==="buscando"?"#f0b46a":"#1e8449"}">${mpViejo(p)?`<div style="background:#c0392b;color:#fff;font-weight:800;padding:4px 8px;border-radius:6px;margin-bottom:4px">⏰ ESPERANDO HACE ${Math.floor((Date.now()-new Date(p.creado).getTime())/60000)} MIN · ¡PASALO YA!</div>`:""}
       <div style="font-weight:700;color:${p.estado==="central"?"#c0392b":"inherit"}">${mpTxt[p.estado]||esc(p.estado)}${p.movil?" · móvil "+esc(p.movil):p.ofrecido?" · ofrecido al "+esc(p.ofrecido):""}</div>
       ${p.reserva?`<div style="font-size:17px;font-weight:800;color:#0b3d91">📅 ${new Date(p.reserva).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>`:""}
       <div style="font-size:16px;margin-top:2px"><b>${esc(p.dir)}</b>${p.cantidad>1?` · <b style="color:#c0392b">${p.cantidad} AUTOS</b>`:""}</div>
