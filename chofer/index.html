@@ -54,6 +54,8 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
 .gris{background:#f3f5f9;color:var(--texto)}
 .pie{text-align:center;color:var(--suave);font-size:13px;line-height:1.6;margin-top:14px}
 .enapp #avBox,.enapp #gpsAviso{display:none!important}
+.tb{flex:1;border:2px solid var(--azul);background:#fff;color:var(--azul);border-radius:12px;padding:12px 8px;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.tb.on{background:var(--azul);color:#fff}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -91,6 +93,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <div style="margin-top:10px;background:#fff;color:#0d47a1;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:17px">⬇️ Descargar la app</div>
     </a>
   <div class="desp hidden" style="border:2px solid var(--azul);border-radius:16px;padding:12px;margin-top:12px" id="vDesp">
+    <div id="tabs" style="display:flex;gap:6px;margin-bottom:10px"><button type="button" data-t="t" class="tb on">🚕 Trabajo</button><button type="button" data-t="m" class="tb">🗺️ Mapa</button></div>
     <h2>📲 Viajes por la app</h2>
     <div class="sub">Dejá esta pantalla abierta: te llegan los pedidos de pasajeros que estén cerca.</div>
     <div class="lib"><button id="bLib">🟢 Libre</button><button id="bOcu">🟠 Ocupado</button></div>
@@ -104,7 +107,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <button class="btn pri" id="bAv" style="margin-top:8px;padding:12px">🔔 Activar avisos</button></div>
     <div id="dmBox" style="margin-top:12px;border-top:1px solid var(--borde);padding-top:12px">
       <b>🗺️ Dónde hay pasajeros</b> <span class="sub" id="dmRes"></span>
-      <div id="dmMapa" style="height:300px;border-radius:12px;margin-top:8px;border:1px solid var(--borde)"></div>
+      <div id="dmMapa" style="height:calc(100vh - 230px);min-height:380px;border-radius:12px;margin-top:8px;border:1px solid var(--borde)"></div>
       <div class="sub" style="font-size:12px;margin-top:6px">🔴 Zonas con pedidos (última hora y este horario otros días) · 🚕 compañeros libres · 🅿️ bases con los autos que hay en la fila, contando solo los que tienen esta app abierta (en blanco: ninguno con la app) · los demás números son autos libres en cada punto.</div>
       <div class="puntosCh" id="dmPts" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
       <div id="espL" style="margin-top:10px"></div>
@@ -304,7 +307,7 @@ async function tick(){
       const bs = d.base; $("baseC").classList.toggle("hidden", !bs || !!d.viaje);
       if(bs){ $("bNom").textContent = bs.nombre || ""; $("bPos").textContent = "Sos el " + bs.pos + "° de " + bs.total; $("bAde").textContent = bs.adelante ? "Móvil " + bs.adelante : "Nadie, sos el primero"; $("bAtr").textContent = bs.atras ? "Móvil " + bs.atras : "—"; }
       mostrarAviso((d.avisos || [])[0]);
-      viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje); $("bOff").classList.toggle("hidden", !activo || !!viaje);
+      viaje = d.viaje; if(viaje && tabAct==="m") tab("t"); $("vVia").classList.toggle("hidden", !viaje); $("bOff").classList.toggle("hidden", !activo || !!viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
         pintarMsgs(viaje); $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
@@ -345,6 +348,13 @@ $("viaFrases").addEventListener("click", async e=>{ const c=e.target.dataset.c; 
     $("viaMsgErr").textContent = d.ok ? "" : d.error==="espera" ? "Esperá unos segundos antes de mandar otro." : d.error==="muchos" ? "Ya mandaste muchos mensajes en este viaje." : "No se pudo mandar."; if(d.ok) tick(); }
   catch(x){ $("viaMsgErr").textContent="Sin conexión. Probá de nuevo."; }
   setTimeout(()=>e.target.disabled=false,1500); });
+
+let tabAct="t";
+function tab(t){ tabAct=t; document.querySelectorAll(".tb").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  [...$("vDesp").children].forEach(el=>{ if(el.id==="tabs") return; if(el.id==="dmBox") el.style.display = t==="m" ? "" : "none"; else el.style.display = t==="m" ? "none" : ""; });
+  if(t==="m"){ window.scrollTo({top:$("vDesp").offsetTop-8,behavior:"smooth"}); dmCargar(); setTimeout(()=>{ if(dmM) dmM.invalidateSize(); },120); } }
+$("tabs").addEventListener("click",e=>{ const t=e.target.dataset.t; if(t) tab(t); });
+tab("t");
 $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bRec").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
