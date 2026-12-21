@@ -206,7 +206,7 @@
           <div class="m" style="margin-top:4px">Solo aparecen en el mapa los autos que mandan su ubicación.</div>
           <div style="margin-top:12px;border:2px solid #0b3d91;border-radius:14px;padding:12px;background:#f5f8ff">
             <div style="font-weight:800;color:#0b3d91">📢 Mensaje a un móvil <span style="font-weight:500;font-size:13px;color:#5b6b85">(le suena en la app del chofer)</span></div>
-            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><input id="smMov" placeholder="Móvil (ej.: 872 o A105)" style="width:150px;padding:8px;border:1px solid #c9d3e3;border-radius:8px"><input id="smTxt" maxlength="300" placeholder="Escribí el mensaje" style="flex:1;min-width:180px;padding:8px;border:1px solid #c9d3e3;border-radius:8px"><button id="smEnv" type="button" style="padding:8px 14px;border:0;border-radius:8px;background:#0b3d91;color:#fff;font-weight:700;cursor:pointer">Enviar</button></div>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><input id="smMov" placeholder="Móvil (ej.: 872 o A105)" style="width:150px;padding:8px;border:1px solid #c9d3e3;border-radius:8px"><input id="smTxt" maxlength="300" placeholder="Escribí el mensaje" style="flex:1;min-width:180px;padding:8px;border:1px solid #c9d3e3;border-radius:8px"><button id="smEnv" type="button" style="padding:8px 14px;border:0;border-radius:8px;background:#0b3d91;color:#fff;font-weight:700;cursor:pointer">Enviar</button><button id="smTodos" type="button" style="padding:8px 12px;border:2px solid #c0392b;border-radius:8px;background:#fff;color:#c0392b;font-weight:700;cursor:pointer">📢 A todos</button></div>
             <div id="smFr" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
             <div id="smRes" style="font-size:13px;margin-top:6px;min-height:16px"></div>
             <div id="smList" style="font-size:13px;margin-top:6px"></div>
@@ -736,7 +736,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-21a";
+const VERSION = "2026-12-21b";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1000,13 +1000,21 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
   if(g("smFr")) g("smFr").innerHTML=FR.map(f=>`<button type="button" data-f="${escS(f)}" style="border:1px solid #c9d3e3;background:#fff;border-radius:14px;padding:4px 10px;font-size:13px;cursor:pointer">${escS(f)}</button>`).join("");
   const mvT=m=>+m>=1000?"A"+(+m-1000):m;
   async function smLista(){ if(!g("smList")||!clave) return; try{ const d=await rpc("sala_msgs_movil",{p_clave:clave}); const M=(d&&d.msgs)||[];
-    g("smList").innerHTML=M.length?'<div style="color:#5b6b85;margin-bottom:2px">Enviados hoy:</div>'+M.map(x=>`<div>${escS(x.hora)} · <b>Móvil ${escS(mvT(x.movil))}</b>: ${escS(x.texto)} ${x.leido?'<span style="color:#1e8449;font-weight:700">✔ leído '+escS(x.leido_hora||"")+'</span>':'<span style="color:#b9770e">⏳ sin leer</span>'}${x.quien?' <span style="color:#8a96aa">('+escS(x.quien)+')</span>':""}</div>`).join(""):""; }catch(e){} }
+    g("smList").innerHTML=M.length?'<div style="color:#5b6b85;margin-bottom:2px">Enviados hoy:</div>'+M.map(x=>`<div>${escS(x.hora)} · <b>${x.movil==="TODOS"?"📢 A todos":"Móvil "+escS(mvT(x.movil))}</b>: ${escS(x.texto)} ${x.movil==="TODOS"?'<span style="color:#1e8449;font-weight:700">✔ leído por '+(+x.leidos||0)+' de '+(+x.total||0)+'</span>':x.leido?'<span style="color:#1e8449;font-weight:700">✔ leído '+escS(x.leido_hora||"")+'</span>':'<span style="color:#b9770e">⏳ sin leer</span>'}${x.quien?' <span style="color:#8a96aa">('+escS(x.quien)+')</span>':""}</div>`).join(""):""; }catch(e){} }
   if(g("smFr")) g("smFr").addEventListener("click",e=>{ const f=e.target.dataset.f; if(f){ g("smTxt").value=f; g("smTxt").focus(); } });
   async function smEnviar(){ const m=g("smMov").value.trim(), t=g("smTxt").value.trim(); if(!m||t.length<2){ g("smRes").innerHTML='<span style="color:#c0392b">Poné el móvil y el mensaje.</span>'; return; }
     g("smEnv").disabled=true; try{ const d=await rpc("sala_msg_movil",{p_clave:clave,p_movil:m,p_texto:t,p_quien:yo||mpPC()});
       if(d.ok){ g("smRes").innerHTML=d.online?'<span style="color:#1e8449;font-weight:700">✅ Enviado al móvil '+escS(mvT(d.movil))+'. Tiene la app abierta: le está sonando.</span>':'<span style="color:#b9770e;font-weight:700">Enviado al móvil '+escS(mvT(d.movil))+', pero ahora no tiene la app abierta: lo va a ver cuando la abra (hasta 30 min) o si tiene los avisos activados.</span>'; g("smTxt").value=""; smLista(); }
       else g("smRes").innerHTML='<span style="color:#c0392b">'+({movil:"Ese móvil no existe.",texto:"Escribí el mensaje.",espera:"Esperá unos segundos.",clave:"Clave vencida, volvé a entrar."}[d.error]||"No se pudo enviar.")+'</span>';
     }catch(e){ g("smRes").innerHTML='<span style="color:#c0392b">Sin conexión.</span>'; } g("smEnv").disabled=false; }
+  async function smTodos(){ const t=g("smTxt").value.trim(); if(t.length<2){ g("smRes").innerHTML='<span style="color:#c0392b">Escribí el mensaje para todos.</span>'; return; }
+    const b=g("smTodos"); if(b.dataset.ok!=="1"){ b.dataset.ok="1"; b.textContent="¿Seguro? Tocá de nuevo"; setTimeout(()=>{ b.dataset.ok=""; b.textContent="📢 A todos"; },5000); return; }
+    b.dataset.ok=""; b.textContent="📢 A todos"; b.disabled=true;
+    try{ const d=await rpc("sala_msg_todos",{p_clave:clave,p_texto:t,p_quien:yo||mpPC()});
+      if(d.ok){ g("smRes").innerHTML='<span style="color:#1e8449;font-weight:700">✅ Enviado a '+(+d.n||0)+' móviles en servicio con la app.</span>'; g("smTxt").value=""; smLista(); }
+      else g("smRes").innerHTML='<span style="color:#c0392b">'+({texto:"Escribí el mensaje.",espera:"Ya mandaste uno a todos hace menos de un minuto.",clave:"Clave vencida, volvé a entrar."}[d.error]||"No se pudo enviar.")+'</span>';
+    }catch(e){ g("smRes").innerHTML='<span style="color:#c0392b">Sin conexión.</span>'; } b.disabled=false; }
+  if(g("smTodos")) g("smTodos").addEventListener("click",smTodos);
   if(g("smEnv")){ g("smEnv").addEventListener("click",smEnviar); g("smTxt").addEventListener("keydown",e=>{ if(e.key==="Enter") smEnviar(); }); smLista(); setInterval(smLista,20000); }
 }
 </script>
