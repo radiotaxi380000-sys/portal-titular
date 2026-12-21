@@ -322,7 +322,7 @@ $("bPedir").onclick = async () => {
 };
 
 function mostrarEstado(){ if("PushManager" in window && "Notification" in window && Notification.permission !== "denied"){ $("avP").classList.remove("hidden"); if(Notification.permission === "granted") setTimeout(() => avisosP(false), 300); } setTimeout(() => mapa.invalidateSize(), 60); $("vPedir").classList.add("hidden"); $("vEst").classList.remove("hidden"); capa.clearLayers(); yo.dragging.disable(); }
-function fin(txt){ $("avP").classList.add("hidden"); setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); st.set("pd_actual", null); ped = null; }
+function fin(txt){ $("avP").classList.add("hidden"); setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen","eRes"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); st.set("pd_actual", null); ped = null; }
 let ultimo = "";
 async function seguir(){
   if(!ped) return;
@@ -376,7 +376,7 @@ $("eFr").addEventListener("click", async e=>{ const c=e.target.dataset.c; if(!c|
     if(d.ok){ const v=await rpc("pedido_ver",{p_id:ped.id,p_token:ped.token}); pintarMsgP(v.msgs||[]); } }
   catch(x){ $("eMsgErr").textContent="Sin conexión. Probá de nuevo."; }
   setTimeout(()=>e.target.disabled=false,1500); });
-$("bCanc").onclick = async () => { if(!ped || !confirm("¿Cancelar el pedido?")) return; try{ await rpc("pedido_cancelar", {p_id:ped.id, p_token:ped.token}); }catch(e){} fin("Pediste cancelar el viaje."); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } };
+$("bCanc").onclick = async () => { if(!ped || !confirm("¿Cancelar el pedido?")) return; try{ await rpc("pedido_cancelar", {p_id:ped.id, p_token:ped.token}); }catch(e){} fin(ped && ped.reserva ? "Cancelaste la reserva." : "Pediste cancelar el viaje."); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } };
 $("bWa").addEventListener("click", () => { if(ped) rpc("pedido_whatsapp", {p_id:ped.id, p_token:ped.token}).catch(()=>{}); setTimeout(() => fin("Seguí el pedido por WhatsApp 💬"), 400); });
 $("bOtro").onclick = () => { location.reload(); };
 
