@@ -315,7 +315,7 @@ $("bPedir").onclick = async () => {
   if(/Cuenta/.test($("fPago").value) && $("fEmp").value.trim().length < 3){ $("pErr").textContent = "Poné la empresa de la cuenta corriente."; $("bPedir").disabled = false; return; }
   if(!(await verificarTel(tel))){ $("bPedir").disabled = false; return; }
   try{ const d = await rpc("pedido_crear4", {p_vtok:st.get("pd_vtok"), p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res, p_movil:pref});
-    if(d.error){ $("pErr").textContent = d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="fecha" ? "Las reservas son hasta 30 días antes." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : d.error==="verificar" ? (st.set("pd_vtok",null), st.set("pd_vtel",null), "Tenemos que confirmar tu celular. Tocá Pedir taxi de nuevo.") : "Revisá los datos."; }
+    if(d.error){ $("pErr").textContent = d.error==="cerrado" ? (d.msg || "En este momento no tenemos autos disponibles.") : d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="fecha" ? "Las reservas son hasta 30 días antes." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : d.error==="verificar" ? (st.set("pd_vtok",null), st.set("pd_vtel",null), "Tenemos que confirmar tu celular. Tocá Pedir taxi de nuevo.") : "Revisá los datos."; }
     else { st.set("pd_nom", nom); st.set("pd_tel", tel); guardarReciente("pd_dirs", dir); if($("fDes").value.trim()) guardarReciente("pd_dess", $("fDes").value); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); mostrarEstado(); seguir(); }
   }catch(e){ $("pErr").textContent = "Sin conexión. Probá de nuevo."; }
   $("bPedir").disabled = false;
