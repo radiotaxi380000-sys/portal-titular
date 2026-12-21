@@ -123,6 +123,8 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <button class="btn grande on" id="bOn">▶ Empiezo a trabajar</button>
     <button class="btn grande off hidden" id="bOff">■ Terminé de trabajar</button>
     <div class="err" id="aErr"></div>
+    <button class="btn sec" id="bMis">🧾 Mis viajes (últimas 48 hs)</button>
+    <div id="misV" class="hidden" style="margin-top:8px"></div>
     <div class="info">Mientras estás en servicio, el pasajero que escanea el QR del auto ve tu nombre y que el auto está trabajando. Si te olvidás de terminar, se apaga solo a las 14 horas.</div>
     <button class="btn sec" id="bSalir">Cambiar de móvil o de chofer</button>
   </div>
@@ -309,6 +311,21 @@ async function tick(){
 let segT = null;
 function cuenta(s){ clearInterval(segT); let n = s; $("oSeg").textContent = n; segT = setInterval(() => { n--; $("oSeg").textContent = Math.max(0,n); if(n <= 0){ clearInterval(segT); $("vOfe").classList.add("hidden"); } }, 1000); }
 async function accion(a, id){ try{ const d = await rpc("chofer_pedido", {p_movil:mov, p_dni:dni, p_id:id, p_accion:a}); if(d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); }
+
+const EST={aceptado:"Aceptado",llego:"Llegaste",abordo:"A bordo",terminado:"Terminado",cancelado:"Cancelado",despachado:"Pasó a la central",central:"Volvió a la central"};
+const escH=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("bMis").onclick = async () => { const box=$("misV"); if(!box.classList.contains("hidden")){ box.classList.add("hidden"); return; }
+  box.classList.remove("hidden"); box.innerHTML='<div class="info">Cargando…</div>';
+  try{ const d = await rpc("chofer_mis_viajes", {p_movil:mov, p_dni:dni});
+    if(d.error){ box.innerHTML='<div class="err">No se pudo cargar.</div>'; return; }
+    const V=d.viajes||[]; if(!V.length){ box.innerHTML='<div class="info">No tomaste viajes con la app en las últimas 48 horas.</div>'; return; }
+    box.innerHTML = V.map(v=>`<div style="border:1px solid var(--borde);border-radius:14px;padding:12px;margin-top:8px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${escH(v.hora)}</b><small>${escH(EST[v.estado]||v.estado)}</small></div>
+      <div style="font-size:17px;font-weight:700;margin-top:4px">📍 ${escH(v.dir)}</div>
+      <div style="color:#4a5a78;margin-top:2px">👤 ${escH(v.nombre||"")}${v.nota?" · "+escH(v.nota):""}</div>
+      <div class="fila">${v.tel?`<a class="btn sec" style="text-decoration:none" href="tel:${escH(v.tel)}">📞 Llamar</a>`:""}<a class="btn sec" style="text-decoration:none" href="https://www.google.com/maps/dir/?api=1&destination=${+v.lat},${+v.lng}">🗺️ Mapa</a></div></div>`).join("")
+      + '<div class="info" style="margin-top:8px">El teléfono del pasajero se ve hasta 2 horas después del viaje.</div>';
+  }catch(e){ box.innerHTML='<div class="err">Sin conexión. Probá de nuevo.</div>'; } };
 $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bRec").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
