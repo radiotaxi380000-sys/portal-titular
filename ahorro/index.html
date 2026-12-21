@@ -38,7 +38,7 @@ async function cargar(){try{
  const d=await (await fetch(U,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:"{}"})).json();
  const N=d.numeros||[],s=(k)=>N.reduce((a,x)=>a+(+x[k]||0),0);
  const cd=s("c_desde"),ca=s("c_desde_ant"),ah=ca-cd;
- $("big").textContent=(ah>=0?"−":"+")+u(Math.abs(ah));
+ $("big").textContent=u(Math.abs(ah));
  $("bigSub").textContent=ah>=0?`ahorrados desde el sábado (${Math.abs(pct(cd,ca))}% menos que la semana anterior)`:`gastados de más desde el sábado (${pct(cd,ca)}% más que la semana anterior)`;
  const fila=(x,a,b,va,vb)=>`<tr><td>${NOM[x.tel]||x.tel}</td><td>${va!=null?va+" msj · ":""}${u(b)}</td><td>${vb!=null?vb+" msj · ":""}${u(a)}</td><td>${dif(a,b)}</td></tr>`;
  $("hoy").innerHTML=`<table><tr><th>Número</th><th>Semana pasada</th><th>Hoy</th><th></th></tr>${N.map(x=>fila(x,x.c_hoy,x.c_ant,x.v_ant,x.v_hoy)).join("")}<tr><td><b>Total</b></td><td><b>${u(s("c_ant"))}</b></td><td><b>${u(s("c_hoy"))}</b></td><td>${dif(s("c_hoy"),s("c_ant"))}</td></tr></table>`;
