@@ -290,6 +290,7 @@ function mostrarAviso(a){
     B.appendChild(b); };
   if(a.tipo === "seguis"){ bt("Sí, sigo", "si", "#2e7d32"); bt("No", "no", "#c62828"); }
   else if(a.tipo === "ceder"){ bt("Sí, se lo cedo", "si", "#2e7d32"); bt("No", "no", "#c62828"); }
+  else if(a.tipo === "sala"){ bt("✔ Entendido", "ok", "#2e7d32"); setTimeout(beep, 900); setTimeout(beep, 1800); }
   else { bt("OK", "ok", "#0b3d91"); }
   $("avM").classList.remove("hidden");
 }
