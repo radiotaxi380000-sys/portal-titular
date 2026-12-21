@@ -279,8 +279,17 @@ function beep(){ try{ const c = new (window.AudioContext||window.webkitAudioCont
 async function despertar(){ try{ if("wakeLock" in navigator && !lock){ lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } }catch(e){} }
 function arrancar(){
   if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); if(APP) appMsg({action:"start", movil:mov, dni:dni, libre:libre, nombre:window.choferNombre||""}); else avisos(false); setTimeout(dmCargar, 800);
-  if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }, e => { if(!pos || e.code === 1){ $("gps").textContent = "⚠️ Sin ubicación"; $("gpsAviso").classList.remove("hidden"); } }, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
-  tick();
+  if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }, e => { if((!pos || e.code === 1) && !ubicApp){ $("gps").textContent = "⚠️ Sin ubicación"; $("gpsAviso").classList.remove("hidden"); } }, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
+  tick(); if(APP) ubicRevisar();
+}
+let ubicApp = false, ubicT = null;
+async function ubicRevisar(){
+  clearTimeout(ubicT); if(!activo) return;
+  try{ const seg = await rpc("chofer_ubic", {p_movil:String(mov), p_dni:String(dni)});
+    ubicApp = typeof seg === "number" && seg < 120;
+    if(ubicApp){ $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }
+  }catch(e){}
+  ubicT = setTimeout(ubicRevisar, 20000);
 }
 window.appVolvio = () => { if(activo && navigator.geolocation){ if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } activo = false; arrancar(); } };
 function parar(){ if(activo) appMsg({action:"stop"}); activo = false; $("vDesp").classList.add("hidden"); $("vOfe").classList.add("hidden"); if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } clearTimeout(loopT); if(lock){ lock.release(); lock = null; } }
