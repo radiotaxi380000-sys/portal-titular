@@ -1,0 +1,73 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Choferes por móvil · Oficina</title>
+<style>
+:root{--az:#123a8c;--gr:#5b6678;--ma:#b3261e;--ok:#137a2e}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f4f6fa;color:#13254a}
+header{background:var(--az);color:#fff;padding:16px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;opacity:.85;font-size:14px}
+main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+.card{background:#fff;border-radius:14px;padding:14px 16px;margin-top:12px;box-shadow:0 1px 4px #0001}
+label{display:block;font-size:13px;color:var(--gr);margin:10px 0 4px}
+input{width:100%;box-sizing:border-box;font-size:17px;padding:11px;border:1px solid #c4cde0;border-radius:10px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 14px;cursor:pointer}
+.pri{background:var(--az);color:#fff;width:100%;margin-top:12px;font-size:17px}
+.fila{display:flex;gap:8px}.fila input{flex:1}.fila button{background:var(--az);color:#fff}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #e6eaf2}
+.ch small{color:var(--gr)}.q{background:#fdecea;color:var(--ma);padding:8px 10px;font-size:14px}
+.err{color:var(--ma);font-weight:600;margin-top:8px;min-height:18px}.ok{color:var(--ok);font-weight:600;margin-top:8px}
+.tit{font-size:18px;font-weight:700}.sub{color:var(--gr);font-size:14px}
+.hidden{display:none}
+</style></head><body>
+<header><h1>Choferes por móvil</h1><p>Uso interno de la oficina · Taxi 380.000</p></header>
+<main>
+<div class="card" id="cClave"><label for="clave">Clave de la oficina</label><input id="clave" type="password" autocomplete="off">
+<button class="pri" id="bClave">Entrar</button><div class="err" id="eClave"></div></div>
+<div id="app" class="hidden">
+<div class="card"><label for="mov">Número de móvil</label><div class="fila"><input id="mov" inputmode="numeric" placeholder="Ej: 72"><button id="bBus">Buscar</button></div><div class="err" id="eBus"></div></div>
+<div class="card hidden" id="cMov">
+<div class="tit" id="mTit"></div><div class="sub" id="mSub"></div><div class="sub" id="mAct" style="margin-top:4px"></div>
+<div id="lista" style="margin-top:8px"></div>
+<h3 style="margin:16px 0 0;font-size:16px">Agregar chofer</h3>
+<label for="nom">Nombre y apellido</label><input id="nom" autocomplete="off">
+<label for="dni">DNI</label><input id="dni" inputmode="numeric" autocomplete="off">
+<label for="tel">Teléfono (opcional)</label><input id="tel" inputmode="tel" autocomplete="off">
+<button class="pri" id="bAdd">Agregar chofer</button><div id="eAdd"></div>
+<p class="sub" style="margin-top:12px">Con eso el chofer entra a la app con el número de móvil y su propio DNI.</p>
+</div>
+</div>
+</main>
+<script>
+{
+const U="https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/",K="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $=i=>document.getElementById(i);
+const rpc=(f,b)=>fetch(U+f,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mvTxt=m=>+m>=1000?"A"+(+m-1000):m;
+let clave="";try{clave=localStorage.getItem("of_clave")||""}catch(e){}
+let movil="";
+async function entrar(c){const d=await rpc("oficina_choferes",{p_clave:c,p_movil:"0"});if(d.error==="clave"){$("eClave").textContent="Clave incorrecta.";return false}
+ clave=c;try{localStorage.setItem("of_clave",c)}catch(e){} $("cClave").classList.add("hidden");$("app").classList.remove("hidden");$("mov").focus();return true}
+$("bClave").onclick=()=>entrar($("clave").value.trim());
+$("clave").addEventListener("keydown",e=>{if(e.key==="Enter")$("bClave").click()});
+async function buscar(){const m=$("mov").value.replace(/\D/g,"");if(!m){$("eBus").textContent="Poné el número de móvil.";return}
+ $("eBus").textContent="Buscando…";const d=await rpc("oficina_choferes",{p_clave:clave,p_movil:m});
+ if(d.error==="clave"){location.reload();return}
+ if(d.error==="movil"){$("eBus").textContent="Ese móvil no figura.";$("cMov").classList.add("hidden");return}
+ $("eBus").textContent="";movil=d.movil;$("cMov").classList.remove("hidden");
+ $("mTit").textContent="Móvil "+mvTxt(d.movil)+(d.patente?" · "+d.patente:"");
+ $("mSub").textContent="Titular: "+(d.titular||"—");
+ $("mAct").textContent=d.activo?"🟢 Ahora trabajando con la app: "+d.activo.nombre+" (desde "+d.activo.desde+")":"";
+ const C=d.choferes||[];
+ $("lista").innerHTML=C.length?C.map(c=>`<div class="ch"><div><b>${esc(c.nombre)}</b><br><small>DNI ${esc(c.dni)}${c.tel?" · "+esc(c.tel):""}${c.por?" · cargado por "+esc(c.por):""}</small></div><button class="q" data-id="${esc(c.id)}" data-n="${esc(c.nombre)}">Quitar</button></div>`).join(""):'<div class="sub">No tiene choferes cargados. Solo entra el titular con su DNI.</div>'}
+$("bBus").onclick=buscar;$("mov").addEventListener("keydown",e=>{if(e.key==="Enter")buscar()});
+$("lista").addEventListener("click",async e=>{const id=e.target.dataset.id;if(!id)return;
+ if(e.target.dataset.c!=="1"){e.target.dataset.c="1";e.target.textContent="¿Seguro? Tocá de nuevo";return}
+ await rpc("oficina_chofer_quitar",{p_clave:clave,p_id:id});buscar()});
+$("bAdd").onclick=async()=>{const n=$("nom").value.trim(),dn=$("dni").value.replace(/\D/g,""),t=$("tel").value.trim();
+ const d=await rpc("oficina_chofer_agregar",{p_clave:clave,p_movil:movil,p_nombre:n,p_dni:dn,p_tel:t});
+ const E={nombre:"Poné el nombre y apellido.",dni:"Revisá el DNI.",repetido:"Ese DNI ya está cargado en este móvil.",movil:"Ese móvil no figura."};
+ if(d.ok){$("eAdd").className="ok";$("eAdd").textContent="✅ Listo, "+n.toUpperCase()+" ya puede entrar a la app con el móvil "+mvTxt(movil)+" y su DNI.";$("nom").value=$("dni").value=$("tel").value="";buscar()}
+ else{$("eAdd").className="err";$("eAdd").textContent=E[d.error]||"No se pudo guardar."}};
+if(clave)entrar(clave).then(ok=>{if(!ok){clave="";$("eClave").textContent=""}});
+}
+</script></body></html>
