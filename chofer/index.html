@@ -302,9 +302,11 @@ function avAudio(a){ if(!a||avAudioDe===a.id) return; avAudioDe=a.id;
   if(a.audio){ setTimeout(()=>avSonar(a.audio), 2000); return; }
   let n=0; const id=a.id; const t=setInterval(async()=>{ n++; if(n>15){ clearInterval(t); return; }
     try{ const d=await rpc("chofer_aviso_audio",{p_movil:mov,p_dni:dni,p_id:id}); if(d&&d.audio){ clearInterval(t); avSonar(d.audio); } }catch(e){} },2000); }
+function avClips(l){ let i = 0; const sig = () => { if(i >= l.length) return; const au = new Audio("/app/voz2/" + l[i++] + ".mp3"); au.onended = sig; au.onerror = sig; au.play().catch(() => {}); }; setTimeout(sig, 600); }
 function mostrarAviso(a){
   if(!a){ if(avId){ $("avM").classList.add("hidden"); avId = null; } return; }
   if(a.tipo==="sala") avAudio(a);
+  if(a.tipo==="base" && avId !== a.id){ if(!APP && a.clips) avClips(a.clips); setTimeout(async () => { if(avId === a.id){ $("avM").classList.add("hidden"); } try{ await rpc("chofer_aviso", {p_movil:mov, p_dni:dni, p_id:a.id, p_resp:"ok"}); }catch(e){} }, 7000); }
   if(avId === a.id) return; avId = a.id; beep(); appMsg && appMsg({action:"aviso", texto:a.texto});
   $("avT").textContent = a.texto; const B = $("avB"); B.innerHTML = "";
   const bt = (txt, resp, color) => { const b = document.createElement("button"); b.textContent = txt; b.style.cssText = "flex:1;border:0;border-radius:12px;padding:15px;font-size:18px;font-weight:800;color:#fff;background:" + color;
