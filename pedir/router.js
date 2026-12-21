@@ -16,9 +16,9 @@ function mCands0(keys,q){if(!q)return [];const ex=keys.filter(k=>k===q);const pa
   const by=a=>a.sort((x,y)=>x.length-y.length);return [...ex,...by(pal),...by(sub)]}
 function mPunto(M,i){return {la:M.lat[i]/1e5,lo:M.lon[i]/1e5,i}}
 function mCerca(M,la,lo){let b=-1,bd=1e18;const cl=Math.cos(la*Math.PI/180);for(let i=0;i<M.n;i++){if(M.off[i+1]===M.off[i])continue;const dy=M.lat[i]/1e5-la,dx=(M.lon[i]/1e5-lo)*cl,d=dx*dx+dy*dy;if(d<bd){bd=d;b=i}}return b}
-function mGeo(M,txt){let t=String(txt||'').replace(/,?\s*rosario.*$/i,'').trim();const q=mNorm(t);if(!q)throw new Error('Falta la dirección.');
+function mGeo(M,txt){let t=String(txt||'').replace(/,\s*rosario\b.*$/i,'').replace(/(^|[^\s,])\s+rosario\s*$/i,(m,a,i,e)=>/\b(del|alto|portal|de)$/i.test(e.slice(0,i+a.length))?m:a).replace(/(\d)\s+rosario\b.*$/i,'$1').trim();let q=mNorm(t);if(/^moreno \d+$/.test(q))q='mariano '+q;if(!q)throw new Error('Falta la dirección.');
   let esq=q.split(/ (?:y|e|esquina|esq|al|con) /);if(esq.length!==2){const raw=t.split(/\s*[,\/&]\s*|\s+-\s+/).map(mNorm).filter(Boolean);if(raw.length===2&&!/\d/.test(raw[0])&&!/\d/.test(raw[1]))esq=raw}
-  if(esq.length===2){const A=mCands(M.sk,esq[0]),B=mCands(M.sk,esq[1]);if(!A.length)throw new Error('No encontré la calle "'+esq[0]+'".');if(!B.length)throw new Error('No encontré la calle "'+esq[1]+'".');
+  if(esq.length===2){esq=esq.map(x=>x==='moreno'?'mariano moreno':x);const A=mCands(M.sk,esq[0]),B=mCands(M.sk,esq[1]);if(!A.length)throw new Error('No encontré la calle "'+esq[0]+'".');if(!B.length)throw new Error('No encontré la calle "'+esq[1]+'".');
     for(const a of A.slice(0,4))for(const b of B.slice(0,4)){const sa=new Set(M.R.s[a]);const c=M.R.s[b].find(x=>sa.has(x));if(c!=null)return {i:c,txt:M.R.n[a]+' y '+M.R.n[b]}}
     let best=null,bd=1e18,ka='',kb='';for(const ka0 of A.slice(0,4))for(const kb0 of B.slice(0,4)){const a=M.R.s[ka0],b=M.R.s[kb0];for(const x of a)for(const y of b){const dy=M.lat[x]-M.lat[y],dx=(M.lon[x]-M.lon[y])*0.84,d=dx*dx+dy*dy;if(d<bd){bd=d;best=x;ka=ka0;kb=kb0}}}
     if(best!=null&&bd<60*60)return {i:best,txt:M.R.n[ka]+' y '+M.R.n[kb]};throw new Error('Esas dos calles no se cruzan: "'+esq[0]+'" y "'+esq[1]+'".')}

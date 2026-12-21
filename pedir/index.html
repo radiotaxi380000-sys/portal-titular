@@ -226,6 +226,16 @@ async function reverso(){
   }catch(e){}
 }
 mapa.on("moveend", () => { clearTimeout(revT); revT = setTimeout(reverso, 700); });
+/* si escribió la dirección a mano y el punto del mapa quedó lejos, vale la dirección escrita */
+async function puntoPedido(dir){
+  const c = yo.getLatLng(); if(!dirManual || !/\d{2,}/.test(dir)) return c;
+  try{ await cargarRouter(); const M = await mapaCargar(), g = mGeo(M, dir);
+    const nom = mNorm(g.txt), pal = mNorm(dir).split(" ");
+    if(/a mitad de la calle/.test(g.txt) || !pal.every(w => (" "+nom+" ").includes(" "+w+" "))) return c;
+    const p = L.latLng(M.lat[g.i]/1e5, M.lon[g.i]/1e5);
+    return mapa.distance(c, p) > 250 ? p : c;
+  }catch(e){ return c; }
+}
 /* direcciones usadas antes */
 function recientes(k){ try{ return JSON.parse(st.get(k) || "[]"); }catch(e){ return []; } }
 function guardarReciente(k, v){ v = (v||"").trim(); if(v.length < 3) return; const L2 = recientes(k).filter(x => x.t.toLowerCase() !== v.toLowerCase()); const c = yo.getLatLng(); L2.unshift({t:v, lat:c.lat, lng:c.lng}); st.set(k, JSON.stringify(L2.slice(0,4))); }
@@ -284,7 +294,7 @@ $("bPedir").onclick = async () => {
   const td = tel.replace(/\D/g,"").length; if(td < 8){ $("pErr").textContent = td ? "Revisá el celular: faltan números." : "Poné tu celular así el chofer te puede avisar."; $("fTel").focus(); return; }
   if(dir.length < 3){ $("pErr").textContent = "Escribí la dirección o una referencia."; return; }
   $("bPedir").disabled = true; $("pErr").textContent = "";
-  const c = yo.getLatLng();
+  const c = await puntoPedido(dir);
   const des = $("fDes").value.trim(), nota = [...opcionesTxt(), des ? "Va a: " + des : "", $("fTar").value === "2" ? "Tarifa 2" : "", precioTxt].filter(Boolean).join(" · ");
   let res = null; if(reservar){ const v = $("fRes").value; if(!v || new Date(v) < new Date(Date.now()+15*60000)){ $("pErr").textContent = "Para reservar elegí un horario con al menos 15 minutos de anticipación."; $("bPedir").disabled = false; return; } res = new Date(v).toISOString(); }
   if(/Cuenta/.test($("fPago").value) && $("fEmp").value.trim().length < 3){ $("pErr").textContent = "Poné la empresa de la cuenta corriente."; $("bPedir").disabled = false; return; }
@@ -388,7 +398,7 @@ async function calcular(){
   const d = $("fDes").value.trim(); kmRuta = 0; if(rutaCapa){ mapa.removeLayer(rutaCapa); rutaCapa = null; }
   if(d.length < 4){ pintarPrecio(); return; }
   $("precio").classList.remove("hidden"); $("precio").innerHTML = '<span class="sub">Calculando el precio…</span>';
-  try{ await cargarRouter(); const M = await mapaCargar(), c = yo.getLatLng();
+  try{ await cargarRouter(); const M = await mapaCargar(), c = await puntoPedido($("fDir").value.trim());
     const A = mCerca(M, c.lat, c.lng), B = mGeo(M, d), r = mRutaP(M, A, B.i);
     if(!r) throw new Error("No encontré el camino.");
     kmRuta = r.d/1000; rutaCapa = L.polyline(r.path.map(i => [M.lat[i]/1e5, M.lon[i]/1e5]), {color:"#1a56c8", weight:5, opacity:.8}).addTo(mapa);
