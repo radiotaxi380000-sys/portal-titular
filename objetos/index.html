@@ -210,6 +210,8 @@
             <div id="smFr" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
             <div id="smRes" style="font-size:13px;margin-top:6px;min-height:16px"></div>
             <div id="smList" style="font-size:13px;margin-top:6px"></div>
+            <div style="font-weight:800;color:#c0392b;margin-top:12px">📨 Mensajes de los choferes</div>
+            <div id="smRx" style="font-size:14px;margin-top:4px"><span style="color:#5b6b85">Todavía no hay mensajes.</span></div>
           </div>
           <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;color:#0b3d91">ℹ️ ¿Cómo funciona? (y video de 1 minuto)</summary>
             <div style="font-size:14px;margin:8px 0">El pasajero pide desde el QR o la página. El pedido le suena al móvil libre más cercano que tenga la página abierta o los avisos activados. Si nadie lo toma, o es una <b>reserva</b> o de <b>varios autos</b>, aparece arriba en <b style="color:#c0392b">rojo</b> con la chicharra: ofrecéselo a un móvil de la lista, o cargalo en el sistema y tocá <b>"Lo cargué en el sistema"</b>.</div>
@@ -736,7 +738,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-21b";
+const VERSION = "2026-12-21c";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1014,6 +1016,12 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
       if(d.ok){ g("smRes").innerHTML='<span style="color:#1e8449;font-weight:700">✅ Enviado a '+(+d.n||0)+' móviles en servicio con la app.</span>'; g("smTxt").value=""; smLista(); }
       else g("smRes").innerHTML='<span style="color:#c0392b">'+({texto:"Escribí el mensaje.",espera:"Ya mandaste uno a todos hace menos de un minuto.",clave:"Clave vencida, volvé a entrar."}[d.error]||"No se pudo enviar.")+'</span>';
     }catch(e){ g("smRes").innerHTML='<span style="color:#c0392b">Sin conexión.</span>'; } b.disabled=false; }
+  let rxUlt=null;
+  function rxBeep(){ try{ const c=new (window.AudioContext||window.webkitAudioContext)(); [0,0.35,0.7].forEach(t=>{ const o=c.createOscillator(),gg=c.createGain(); o.frequency.value=880; o.connect(gg); gg.connect(c.destination); gg.gain.setValueAtTime(0.25,c.currentTime+t); o.start(c.currentTime+t); o.stop(c.currentTime+t+0.25); }); }catch(e){} }
+  async function rxLista(){ if(!g("smRx")||!clave) return; try{ const d=await rpc("sala_rx",{p_clave:clave}); const R=(d&&d.rx)||[];
+    const nuevo=R.find(x=>!x.visto); if(nuevo && rxUlt!==null && nuevo.id!==rxUlt) rxBeep(); rxUlt = nuevo ? nuevo.id : (rxUlt||0);
+    g("smRx").innerHTML=R.length?R.map(x=>`<div style="padding:6px 8px;margin:4px 0;border-radius:8px;${x.visto?"background:#f1f4f9":"background:#fdecea;border:1px solid #c0392b"}">${escS(x.hora)} · <b>Móvil ${escS(mvT(x.movil))}</b>${x.nombre?" ("+escS(x.nombre)+")":""}: ${escS(x.texto)} ${x.visto?'<span style="color:#1e8449">✔ visto'+(x.visto_por?" por "+escS(x.visto_por):"")+'</span>':`<button type="button" data-rxv="${+x.id}" style="margin-left:6px;border:0;background:#c0392b;color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer">Visto</button>`}</div>`).join(""):'<span style="color:#5b6b85">Todavía no hay mensajes.</span>'; }catch(e){} }
+  if(g("smRx")){ g("smRx").addEventListener("click",async e=>{ const id=e.target.dataset.rxv; if(!id) return; e.target.disabled=true; try{ await rpc("sala_rx_visto",{p_clave:clave,p_id:+id,p_quien:yo||mpPC()}); }catch(x){} rxLista(); }); rxLista(); setInterval(rxLista,10000); }
   if(g("smTodos")) g("smTodos").addEventListener("click",smTodos);
   if(g("smEnv")){ g("smEnv").addEventListener("click",smEnviar); g("smTxt").addEventListener("keydown",e=>{ if(e.key==="Enter") smEnviar(); }); smLista(); setInterval(smLista,20000); }
 }

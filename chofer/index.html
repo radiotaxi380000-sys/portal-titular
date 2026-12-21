@@ -132,6 +132,12 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <button class="btn grande on" id="bOn">▶ Empiezo a trabajar</button>
     <button class="btn grande off hidden" id="bOff">■ Terminé de trabajar</button>
     <div class="err" id="aErr"></div>
+    <div id="aCen" style="margin-top:12px;border:2px solid #0b3d91;border-radius:16px;padding:12px">
+      <b>📨 Mensaje a la central</b>
+      <div id="aCenFr" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+      <div class="fila" style="margin-top:8px"><input id="aCenTxt" maxlength="200" placeholder="O escribí tu mensaje" style="flex:1;font-size:16px;padding:12px;border:1px solid var(--borde);border-radius:12px"><button class="btn pri" id="aCenEnv" style="width:auto;margin:0;padding:12px 16px">Enviar</button></div>
+      <div class="sub" id="aCenRes" style="margin-top:6px"></div>
+    </div>
     <button class="btn sec" id="bMis">🧾 Mis viajes (últimas 48 hs)</button>
     <div id="misV" class="hidden" style="margin-top:8px"></div>
     <div class="info">Mientras estás en servicio, el pasajero que escanea el QR del auto ve tu nombre y que el auto está trabajando. Si te olvidás de terminar, se apaga solo a las 14 horas.</div>
@@ -281,8 +287,11 @@ function parar(){ if(activo) appMsg({action:"stop"}); activo = false; $("vDesp")
 
 // Avisos de la base (¿Seguís en base?, ¿Le cedés el viaje?, novedades)
 let avId = null;
+let avAudioDe=null;
+function avAudio(a){ if(!a||!a.audio||avAudioDe===a.id) return; avAudioDe=a.id; try{ const au=new Audio(a.audio); au.volume=1; setTimeout(()=>au.play().catch(()=>{}), 2200); }catch(e){} }
 function mostrarAviso(a){
   if(!a){ if(avId){ $("avM").classList.add("hidden"); avId = null; } return; }
+  if(a.tipo==="sala") avAudio(a);
   if(avId === a.id) return; avId = a.id; beep(); appMsg && appMsg({action:"aviso", texto:a.texto});
   $("avT").textContent = a.texto; const B = $("avB"); B.innerHTML = "";
   const bt = (txt, resp, color) => { const b = document.createElement("button"); b.textContent = txt; b.style.cssText = "flex:1;border:0;border-radius:12px;padding:15px;font-size:18px;font-weight:800;color:#fff;background:" + color;
@@ -356,6 +365,15 @@ function tab(t){ tabAct=t; document.querySelectorAll(".tb").forEach(b=>b.classLi
   if(t==="m"){ window.scrollTo({top:$("vDesp").offsetTop-8,behavior:"smooth"}); dmCargar(); setTimeout(()=>{ if(dmM) dmM.invalidateSize(); },120); } }
 $("tabs").addEventListener("click",e=>{ const t=e.target.dataset.t; if(t) tab(t); });
 tab("t");
+
+const CFR=["Comunicate conmigo","Estoy libre","Problema con el pasajero","Problema con el auto","🚨 Necesito ayuda urgente"];
+$("aCenFr").innerHTML=CFR.map(f=>`<button type="button" class="btn sec" data-f="${f}" style="width:auto;margin:0;padding:10px 12px;font-size:15px">${f}</button>`).join("");
+async function cenEnviar(t){ t=(t||"").trim(); if(t.length<2){ $("aCenRes").textContent="Escribí el mensaje."; return; }
+  try{ const d=await rpc("chofer_msg_central",{p_movil:mov,p_dni:dni,p_texto:t});
+    $("aCenRes").textContent = d.ok ? "✅ Enviado a la central." : d.error==="espera" ? "Esperá unos segundos antes de mandar otro." : d.error==="muchos" ? "Mandaste muchos mensajes. Si es urgente, llamá a la central." : "No se pudo enviar.";
+    if(d.ok) $("aCenTxt").value=""; }catch(e){ $("aCenRes").textContent="Sin conexión. Probá de nuevo."; } }
+$("aCenFr").addEventListener("click",e=>{ const f=e.target.dataset.f; if(f) cenEnviar(f); });
+$("aCenEnv").onclick=()=>cenEnviar($("aCenTxt").value);
 $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bRec").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
