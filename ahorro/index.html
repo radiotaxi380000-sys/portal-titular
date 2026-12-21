@@ -1,0 +1,51 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Ahorro WhatsApp · Taxi 380.000</title>
+<style>
+:root{--az:#123a8c;--ce:#e8eef9;--ok:#137a2e;--ma:#b3261e;--gr:#5b6678}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f4f6fa;color:#13254a}
+header{background:var(--az);color:#fff;padding:18px 16px 22px}
+header h1{margin:0;font-size:20px;font-weight:600}
+.big{font-size:44px;font-weight:700;line-height:1.05;margin-top:10px}
+.sub{opacity:.85;font-size:14px;margin-top:4px}
+main{max-width:720px;margin:0 auto;padding:12px 14px 40px}
+.card{background:#fff;border-radius:14px;padding:14px 16px;margin-top:12px;box-shadow:0 1px 4px #0001}
+.card h2{font-size:16px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 4px;border-bottom:1px solid #e6eaf2;text-align:right}th{color:var(--gr);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+.ok{color:var(--ok);font-weight:600}.ma{color:var(--ma);font-weight:600}
+.bar{display:grid;grid-template-columns:70px 1fr 70px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:#b9c4da}.bar i.n{background:var(--az)}
+.pie{font-size:12px;color:var(--gr);margin-top:14px}
+</style></head><body>
+<header><h1>Ahorro en WhatsApp · Taxi 380.000</h1>
+<div class="big" id="big">…</div><div class="sub" id="bigSub">Cargando…</div></header>
+<main>
+<div class="card"><h2>Hoy hasta ahora, contra el mismo día de la semana pasada a la misma hora</h2><div id="hoy"></div></div>
+<div class="card"><h2>Desde que arrancó nuestro sistema (sáb 19/12 11:30)</h2><div id="desde"></div></div>
+<div class="card"><h2>Gasto por día (u$s)</h2><div id="dias"></div><div class="pie">En azul, los días con nuestro sistema.</div></div>
+<div class="pie" id="act"></div>
+</main>
+<script>
+const U="https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/ahorro_resumen",K="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const NOM={"4380000":"4-380.000","2644444":"264-4444","7311111":"731-1111"};
+const $=i=>document.getElementById(i),u=n=>"u$s "+(+n).toFixed(2).replace(".",",");
+const pct=(a,b)=>b>0?Math.round((a-b)/b*100):0;
+const dif=(a,b)=>{const p=pct(a,b);return `<span class="${p<=0?"ok":"ma"}">${p>0?"+":""}${p}%</span>`};
+const DIAS=["dom","lun","mar","mié","jue","vie","sáb"];
+async function cargar(){try{
+ const d=await (await fetch(U,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:"{}"})).json();
+ const N=d.numeros||[],s=(k)=>N.reduce((a,x)=>a+(+x[k]||0),0);
+ const cd=s("c_desde"),ca=s("c_desde_ant"),ah=ca-cd;
+ $("big").textContent=(ah>=0?"−":"+")+u(Math.abs(ah));
+ $("bigSub").textContent=ah>=0?`ahorrados desde el sábado (${Math.abs(pct(cd,ca))}% menos que la semana anterior)`:`gastados de más desde el sábado (${pct(cd,ca)}% más que la semana anterior)`;
+ const fila=(x,a,b,va,vb)=>`<tr><td>${NOM[x.tel]||x.tel}</td><td>${va!=null?va+" msj · ":""}${u(b)}</td><td>${vb!=null?vb+" msj · ":""}${u(a)}</td><td>${dif(a,b)}</td></tr>`;
+ $("hoy").innerHTML=`<table><tr><th>Número</th><th>Semana pasada</th><th>Hoy</th><th></th></tr>${N.map(x=>fila(x,x.c_hoy,x.c_ant,x.v_ant,x.v_hoy)).join("")}<tr><td><b>Total</b></td><td><b>${u(s("c_ant"))}</b></td><td><b>${u(s("c_hoy"))}</b></td><td>${dif(s("c_hoy"),s("c_ant"))}</td></tr></table>`;
+ $("desde").innerHTML=`<table><tr><th>Número</th><th>Semana pasada</th><th>Ahora</th><th></th></tr>${N.map(x=>fila(x,x.c_desde,x.c_desde_ant)).join("")}<tr><td><b>Total</b></td><td><b>${u(ca)}</b></td><td><b>${u(cd)}</b></td><td>${dif(cd,ca)}</td></tr></table>`;
+ const D=(d.dias||[]).slice(-9),mx=Math.max(...D.map(x=>+x.c),1);
+ $("dias").innerHTML=D.map(x=>{const f=new Date(x.dia+"T12:00:00");return `<div class="bar"><span>${DIAS[f.getDay()]} ${x.dia.slice(8)}/${x.dia.slice(5,7)}</span><i class="${x.dia>="2026-12-19"?"n":""}" style="width:${Math.round(+x.c/mx*100)}%"></i><span>${u(x.c)}</span></div>`}).join("");
+ if(d.actualizado){const t=new Date(d.actualizado);$("act").textContent="Datos de Meta hasta las "+t.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})+" · Meta informa con media hora de demora · se actualiza solo."}
+}catch(e){$("bigSub").textContent="No se pudo cargar. Probá de nuevo en un rato."}}
+cargar();setInterval(cargar,5*60000);
+</script></body></html>
