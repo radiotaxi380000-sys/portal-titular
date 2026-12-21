@@ -186,13 +186,13 @@ function pintar(d){
   $("est").className = "estado " + (d.activo ? "si" : "no");
   $("estT").textContent = d.activo ? "En servicio desde las " + hora(d.desde) : "No estás en servicio";
   $("bOn").classList.toggle("hidden", !!d.activo); $("bOff").classList.toggle("hidden", !d.activo);
-  $("otro").textContent = d.otro ? "Ahora figura " + d.otro + " manejando este móvil. Si tocás Empiezo a trabajar, quedás vos." : "";
+  $("otro").textContent = d.otro ? "Ahora figura " + d.otro + " manejando este móvil. Para que empieces vos, primero tiene que tocar \"Terminé de trabajar\" en su celular." : "";
   $("otro").classList.toggle("hidden", !d.otro);
   if(d.activo) arrancar(); else parar();
 }
 async function llamar(accion, errEl){
   try{ const d = await rpc("chofer_turno", {p_movil:mov, p_dni:dni, p_accion:accion});
-    if(d.error){ $(errEl).textContent = ERR[d.error] || "No se pudo. Probá de nuevo."; if(d.error === "no_autorizado" && errEl === "aErr"){ salir(); $("lErr").textContent = "Ya no figurás como chofer de ese móvil."; } return null; }
+    if(d.error){ $(errEl).textContent = d.error === "otro_activo" ? "No podés empezar: " + (d.otro || "otro chofer") + " ya tiene la app abierta en este móvil. Tiene que tocar \"Terminé de trabajar\" en su celular. Si se olvidó, a los 15 minutos sin usarla ya podés entrar vos." : (ERR[d.error] || "No se pudo. Probá de nuevo."); if(d.error === "no_autorizado" && errEl === "aErr"){ salir(); $("lErr").textContent = "Ya no figurás como chofer de ese móvil."; } return null; }
     $(errEl).textContent = ""; pintar(d); return d;
   }catch(e){ $(errEl).textContent = "Sin conexión. Probá de nuevo."; return null; }
 }
