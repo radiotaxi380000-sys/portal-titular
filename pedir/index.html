@@ -154,6 +154,12 @@ details.mas summary{color:var(--texto);font-size:15px}
       <div class="sub" id="eMin"></div>
       <div class="auto"><div class="nm"><small id="eMovL">TAXI R.A.</small><b id="eMov"></b></div><div class="pat" id="ePat">—</div></div>
       <div class="sub" id="eCho"></div>
+      <div id="eMsg" style="margin-top:10px;border:1px solid #d6deeb;border-radius:12px;padding:10px">
+        <b style="font-size:14px">💬 Mensajes con el chofer</b>
+        <div id="eMsgs" style="font-size:15px;margin-top:4px"></div>
+        <div id="eFr" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+        <div class="err" id="eMsgErr"></div>
+      </div>
     </div>
     <div id="eRes" class="hidden">
       <div class="est">📅 ¡Reserva recibida!</div>
@@ -334,6 +340,7 @@ async function seguir(){
         if(ultimo !== d.estado) mapa.fitBounds([[d.lat,d.lng],[d.tlat,d.tlng]], {padding:[60,60], maxZoom:16}); }
       if(ultimo !== d.estado && navigator.vibrate) navigator.vibrate([200,100,200]);
       $("bCanc").classList.toggle("hidden", d.estado === "llego" || enVivo);
+      $("eMsg").classList.toggle("hidden", enVivo && d.estado === "despachado"); pintarMsgP(d.msgs||[]);
     } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
     if(d.estado === "abordo"){ fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); return; }
     if(d.estado === "terminado"){ fin("¡Gracias por viajar con la 380!"); return; }
@@ -345,6 +352,21 @@ async function seguir(){
   }catch(e){}
   setTimeout(seguir, 5000);
 }
+
+const FRP=[["salgo","Ya salgo"],["cinco","Dame 5 minutos"],["puerta","Estoy en la puerta"],["esquina","Estoy en la esquina"]];
+let msgPV=null;
+function escP(t){return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function pintarMsgP(M){
+  $("eMsgs").innerHTML = M.length ? M.map(x=>`<div style="margin:3px 0;${x.de==="chofer"?"font-weight:800;color:#0b3d91":"color:#5b6678"}">${x.de==="chofer"?"🚕 Chofer":"Vos"} (${escP(x.hora)}): ${escP(x.texto)}</div>`).join("") : '<div style="color:#5b6678;font-size:14px">Si necesitás avisarle algo, tocá un mensaje.</div>';
+  const ult=M.filter(x=>x.de==="chofer").map(x=>x.id).pop();
+  if(msgPV!==null && ult && ult!==msgPV && navigator.vibrate) navigator.vibrate([300,100,300]); msgPV = ult||msgPV||0;
+  if(!$("eFr").dataset.ok){ $("eFr").dataset.ok=1; $("eFr").innerHTML=FRP.map(f=>`<button class="btn sec" data-c="${f[0]}" style="width:auto;margin:0;padding:10px 12px;font-size:15px">${f[1]}</button>`).join(""); } }
+$("eFr").addEventListener("click", async e=>{ const c=e.target.dataset.c; if(!c||!ped) return; e.target.disabled=true;
+  try{ const d=await rpc("pasajero_mensaje",{p_id:ped.id,p_token:ped.token,p_codigo:c});
+    $("eMsgErr").textContent = d.ok ? "" : d.error==="espera" ? "Esperá unos segundos antes de mandar otro." : d.error==="muchos" ? "Ya mandaste muchos mensajes." : "No se pudo mandar.";
+    if(d.ok){ const v=await rpc("pedido_ver",{p_id:ped.id,p_token:ped.token}); pintarMsgP(v.msgs||[]); } }
+  catch(x){ $("eMsgErr").textContent="Sin conexión. Probá de nuevo."; }
+  setTimeout(()=>e.target.disabled=false,1500); });
 $("bCanc").onclick = async () => { if(!ped || !confirm("¿Cancelar el pedido?")) return; try{ await rpc("pedido_cancelar", {p_id:ped.id, p_token:ped.token}); }catch(e){} fin("Pediste cancelar el viaje."); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } };
 $("bWa").addEventListener("click", () => { if(ped) rpc("pedido_whatsapp", {p_id:ped.id, p_token:ped.token}).catch(()=>{}); setTimeout(() => fin("Seguí el pedido por WhatsApp 💬"), 400); });
 $("bOtro").onclick = () => { location.reload(); };

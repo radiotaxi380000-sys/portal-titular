@@ -113,7 +113,13 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <div class="sub" id="viaEst">Pasajero esperando</div>
       <div class="dir" id="viaDir"></div>
       <div id="viaNom" style="font-size:16px"></div>
-      <div class="fila"><a class="btn gris" id="viaTel" href="#">📞 Llamar</a><a class="btn gris" id="viaMap" href="#" target="_blank">🧭 Cómo llegar</a></div>
+      <a class="btn gris" id="viaMap" href="#" target="_blank" style="text-decoration:none">🧭 Cómo llegar</a>
+      <div id="viaMsgBox" style="margin-top:12px;border:1px solid var(--borde);border-radius:14px;padding:10px">
+        <b style="font-size:15px">💬 Mensaje al pasajero</b>
+        <div id="viaMsgs" style="font-size:15px;margin-top:6px"></div>
+        <div id="viaFrases" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+        <div class="err" id="viaMsgErr"></div>
+      </div>
       <button class="btn pri" id="bLle">✅ Llegué</button>
       <button class="btn pri" id="bAbo">🧍 Subió el pasajero</button>
       <button class="btn on" id="bFin">🏁 Terminé el viaje</button>
@@ -301,7 +307,7 @@ async function tick(){
       viaje = d.viaje; $("vVia").classList.toggle("hidden", !viaje); $("bOff").classList.toggle("hidden", !activo || !!viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
-        $("viaTel").href = "tel:" + (viaje.tel||""); $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
+        pintarMsgs(viaje); $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
         $("bLle").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bVCan").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bAbo").classList.toggle("hidden", viaje.estado === "abordo"); }
       $("gps").textContent = pos ? "📍 Ubicación activa · " + (viaje ? "en viaje" : libre ? "te pueden llegar pedidos" : "no te llegan pedidos") : $("gps").textContent;
     }
@@ -323,9 +329,22 @@ $("bMis").onclick = async () => { const box=$("misV"); if(!box.classList.contain
       <div style="display:flex;justify-content:space-between;gap:8px"><b>${escH(v.hora)}</b><small>${escH(EST[v.estado]||v.estado)}</small></div>
       <div style="font-size:17px;font-weight:700;margin-top:4px">📍 ${escH(v.dir)}</div>
       <div style="color:#4a5a78;margin-top:2px">👤 ${escH(v.nombre||"")}${v.nota?" · "+escH(v.nota):""}</div>
-      <div class="fila">${v.tel?`<a class="btn sec" style="text-decoration:none" href="tel:${escH(v.tel)}">📞 Llamar</a>`:""}<a class="btn sec" style="text-decoration:none" href="https://www.google.com/maps/dir/?api=1&destination=${+v.lat},${+v.lng}">🗺️ Mapa</a></div></div>`).join("")
-      + '<div class="info" style="margin-top:8px">El teléfono del pasajero se ve hasta 2 horas después del viaje.</div>';
+      <div class="fila"><a class="btn sec" style="text-decoration:none" href="https://www.google.com/maps/dir/?api=1&destination=${+v.lat},${+v.lng}">🗺️ Mapa</a></div></div>`).join("")
+     ;
   }catch(e){ box.innerHTML='<div class="err">Sin conexión. Probá de nuevo.</div>'; } };
+
+const FRASES=[["llegando","🚗 Estoy llegando"],["llegue","📍 Ya llegué"],["espero","⏳ Te espero afuera, ¿ya salís?"],["transito","🚦 Hay tránsito, demoro"],["nodir","❓ No encuentro la dirección"]];
+let msgVistos=null;
+function pintarMsgs(v){ const M=v.msgs||[];
+  $("viaMsgs").innerHTML = M.length ? M.map(x=>`<div style="margin:3px 0;${x.de==="pasajero"?"font-weight:800;color:#0b3d91":"color:#4a5a78"}">${x.de==="pasajero"?"👤 Pasajero":"🚕 Vos"} (${escH(x.hora)}): ${escH(x.texto)}</div>`).join("") : '<div style="color:#4a5a78">'+(v.wa?"Le llega por WhatsApp.":"Le aparece en la pantalla de su pedido.")+'</div>';
+  const ult=M.filter(x=>x.de==="pasajero").map(x=>x.id).pop();
+  if(msgVistos!==null && ult && ult!==msgVistos) beep(); msgVistos = ult||msgVistos||0;
+  if(!$("viaFrases").dataset.ok){ $("viaFrases").dataset.ok=1; $("viaFrases").innerHTML=FRASES.map(f=>`<button class="btn sec" data-c="${f[0]}" style="width:auto;margin:0;padding:10px 12px;font-size:15px">${f[1]}</button>`).join(""); } }
+$("viaFrases").addEventListener("click", async e=>{ const c=e.target.dataset.c; if(!c||!viaje) return; e.target.disabled=true;
+  try{ const d=await rpc("chofer_mensaje",{p_movil:mov,p_dni:dni,p_id:viaje.id,p_codigo:c});
+    $("viaMsgErr").textContent = d.ok ? "" : d.error==="espera" ? "Esperá unos segundos antes de mandar otro." : d.error==="muchos" ? "Ya mandaste muchos mensajes en este viaje." : "No se pudo mandar."; if(d.ok) tick(); }
+  catch(x){ $("viaMsgErr").textContent="Sin conexión. Probá de nuevo."; }
+  setTimeout(()=>e.target.disabled=false,1500); });
 $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bRec").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
