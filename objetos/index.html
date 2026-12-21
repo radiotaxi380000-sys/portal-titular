@@ -176,6 +176,11 @@
         <div id="mpK2" style="border-color:#1e8449;color:#1e8449"><b>0</b><span>móviles que reciben viajes</span></div>
         <div id="mpK3" style="border-color:#9aa5b8;color:#5b6b85"><b>0</b><span>en servicio que NO reciben</span></div>
       </div>
+      <div id="mpLluvia" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;border:2px solid #9aa5b8;border-radius:12px;background:#f5f7fb">
+        <span id="mpLlTxt" style="font-weight:800;color:#5b6b85">🌧️ Modo lluvia: apagado</span>
+        <button class="b" id="mpLlBtn" style="margin-left:auto">Prender modo lluvia</button>
+        <small style="width:100%;color:#5b6b85">Con el modo lluvia prendido, el WhatsApp sigue tomando pedidos pero le avisa al pasajero que hay mucha demora. Se apaga solo a las 8 horas.</small>
+      </div>
       <div id="mpBases" style="margin:8px 0 10px;font-size:14px;color:#1b5e20"></div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
         <div style="flex:1 1 420px;min-width:320px">
@@ -738,7 +743,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-21d";
+const VERSION = "2026-12-21e";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -832,6 +837,18 @@ function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], ico
 const mpTxt = {reserva:"📅 RESERVA · cargala en el sistema", buscando:"⏳ Buscando taxi…", aceptado:"✅ En camino", llego:"✅ Taxi en la puerta", abordo:"🟢 OCUPADO · pasajero a bordo", central:"🔴 DESPACHALO POR EL SISTEMA y tocá ✔ con el móvil"};
 const mpFue = p => p.estado==="llego" && !!p.se_alejo;
 const wcBoton = p => `<button class="b" data-wc="${esc(p.id)}" style="flex:none${p.contesto?";background:#c0392b;color:#fff":""}">${p.contesto?"💬 ¡Contestó! Ver mensaje":"💬 Escribirle al pasajero"}</button>`;
+let mpLlOn = false;
+async function mpLlVer(){ try{ const m = await rpc("bot_modo_actual",{}); const fiesta = m && m.origen==="agenda";
+  mpLlOn = !!(m && m.origen==="lluvia");
+  const t = $("mpLlTxt"), b = $("mpLlBtn"), c = $("mpLluvia"); if(!t) return;
+  if(fiesta){ t.textContent = m.modo==="cerrado" ? "🎉 Modo fiesta: el WhatsApp contesta que no hay autos" : "🎉 Modo fiesta: el WhatsApp avisa que hay mucha demora"; t.style.color="#8e24aa"; c.style.borderColor="#8e24aa"; c.style.background="#f6ecfa"; }
+  else if(mpLlOn){ t.textContent = "🌧️ Modo lluvia: PRENDIDO (se avisa demora)"; t.style.color="#0b3d91"; c.style.borderColor="#0b3d91"; c.style.background="#e8f0fd"; }
+  else { t.textContent = "🌧️ Modo lluvia: apagado"; t.style.color="#5b6b85"; c.style.borderColor="#9aa5b8"; c.style.background="#f5f7fb"; }
+  b.textContent = mpLlOn ? "Apagar modo lluvia" : "Prender modo lluvia"; }catch(e){} }
+document.addEventListener("click", async ev => { if(ev.target && ev.target.id==="mpLlBtn"){ if(!clave) return; const on = !mpLlOn;
+  if(!confirm(on ? "¿Prender el modo lluvia? El WhatsApp va a avisar a los pasajeros que hay mucha demora." : "¿Apagar el modo lluvia?")) return;
+  try{ await rpc("sala_lluvia",{p_clave:clave,p_on:on,p_quien:(typeof mpPC==="function"?mpPC():"")}); }catch(e){} mpLlVer(); } });
+setInterval(mpLlVer, 60000); setTimeout(mpLlVer, 1500);
 async function mpCargar(){
   if(!clave) return;
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return; mpOkAt = Date.now(); { const u = document.getElementById("mpAct"); if(u){ u.textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); u.style.color = "#1e8449"; } }
