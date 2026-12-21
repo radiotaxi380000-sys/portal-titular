@@ -738,7 +738,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-21c";
+const VERSION = "2026-12-21d";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1000,7 +1000,7 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
 { const g=i=>document.getElementById(i), escS=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const FR=["Comunicate con la central","Pasá por la central","Tenés un viaje por radio, atendé","Avisá cuando estés libre"];
   if(g("smFr")) g("smFr").innerHTML=FR.map(f=>`<button type="button" data-f="${escS(f)}" style="border:1px solid #c9d3e3;background:#fff;border-radius:14px;padding:4px 10px;font-size:13px;cursor:pointer">${escS(f)}</button>`).join("");
-  const mvT=m=>+m>=1000?"A"+(+m-1000):m;
+  const mvT=m=>(+m>=1000&&+m<2000)?"A"+(+m-1000):m;
   async function smLista(){ if(!g("smList")||!clave) return; try{ const d=await rpc("sala_msgs_movil",{p_clave:clave}); const M=(d&&d.msgs)||[];
     g("smList").innerHTML=M.length?'<div style="color:#5b6b85;margin-bottom:2px">Enviados hoy:</div>'+M.map(x=>`<div>${escS(x.hora)} · <b>${x.movil==="TODOS"?"📢 A todos":"Móvil "+escS(mvT(x.movil))}</b>: ${escS(x.texto)} ${x.movil==="TODOS"?'<span style="color:#1e8449;font-weight:700">✔ leído por '+(+x.leidos||0)+' de '+(+x.total||0)+'</span>':x.leido?'<span style="color:#1e8449;font-weight:700">✔ leído '+escS(x.leido_hora||"")+'</span>':'<span style="color:#b9770e">⏳ sin leer</span>'}${x.quien?' <span style="color:#8a96aa">('+escS(x.quien)+')</span>':""}</div>`).join(""):""; }catch(e){} }
   if(g("smFr")) g("smFr").addEventListener("click",e=>{ const f=e.target.dataset.f; if(f){ g("smTxt").value=f; g("smTxt").focus(); } });

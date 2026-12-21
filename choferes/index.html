@@ -42,7 +42,7 @@ const U="https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/",K="sb_publishabl
 const $=i=>document.getElementById(i);
 const rpc=(f,b)=>fetch(U+f,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
 const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const mvTxt=m=>+m>=1000?"A"+(+m-1000):m;
+const mvTxt=m=>(+m>=1000&&+m<2000)?"A"+(+m-1000):m;
 let clave="";try{clave=localStorage.getItem("of_clave")||""}catch(e){}
 let movil="";
 async function entrar(c){const d=await rpc("oficina_choferes",{p_clave:c,p_movil:"0"});if(d.error==="clave"){$("eClave").textContent="Clave incorrecta.";return false}

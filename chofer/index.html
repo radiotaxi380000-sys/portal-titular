@@ -288,7 +288,11 @@ function parar(){ if(activo) appMsg({action:"stop"}); activo = false; $("vDesp")
 // Avisos de la base (¿Seguís en base?, ¿Le cedés el viaje?, novedades)
 let avId = null;
 let avAudioDe=null;
-function avAudio(a){ if(!a||!a.audio||avAudioDe===a.id) return; avAudioDe=a.id; try{ const au=new Audio(a.audio); au.volume=1; setTimeout(()=>au.play().catch(()=>{}), 2200); }catch(e){} }
+function avSonar(u){ try{ const au=new Audio(u); au.volume=1; au.play().catch(()=>{}); }catch(e){} }
+function avAudio(a){ if(!a||avAudioDe===a.id) return; avAudioDe=a.id;
+  if(a.audio){ setTimeout(()=>avSonar(a.audio), 2000); return; }
+  let n=0; const id=a.id; const t=setInterval(async()=>{ n++; if(n>15){ clearInterval(t); return; }
+    try{ const d=await rpc("chofer_aviso_audio",{p_movil:mov,p_dni:dni,p_id:id}); if(d&&d.audio){ clearInterval(t); avSonar(d.audio); } }catch(e){} },2000); }
 function mostrarAviso(a){
   if(!a){ if(avId){ $("avM").classList.add("hidden"); avId = null; } return; }
   if(a.tipo==="sala") avAudio(a);
