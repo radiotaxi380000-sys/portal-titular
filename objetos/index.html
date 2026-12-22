@@ -744,7 +744,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-22e";
+const VERSION = "2026-12-22f";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -920,7 +920,7 @@ document.addEventListener("click", async e => {
   if(vu){ if(!confirm("¿El móvil no fue? El pedido vuelve a la central para despacharlo de nuevo.")) return; try{ await rpc("sala_volver",{p_clave:clave,p_id:vu.dataset.mpvolver}); }catch(err){} mpCargar(); return; }
   const a = e.target.closest("[data-mpdesp]"), c = e.target.closest("[data-mpcanc]"); if(!a && !c) return;
   let m = ""; if(a && a.dataset.mpres){ if(!confirm("¿Ya cargaste esta RESERVA en el sistema? (el móvil se asigna cuando sale)")) return; } else if(a){ const r = prompt("¿Qué móvil va? (al pasajero le aparece en su celu: \"va el móvil ...\")",""); if(r===null) return; m = r.replace(/\D/g,""); } else { if(!confirm("¿Cancelar este pedido?")) return; m = "CANCELAR"; }
-  try{ await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"mpdesp":"mpcanc"],p_movil:m}); }catch(err){} mpCargar();
+  try{ const r = await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"mpdesp":"mpcanc"],p_movil:m}); if(r && r.error==="ya_cancelado") alert("⚠️ El pasajero YA CANCELÓ este pedido. Si lo cargaste en el Call Processor, cancelalo ahí y avisale al móvil que no vaya."); }catch(err){} mpCargar();
 });
 // Ahorro: los pedidos se revisan cada 5 s con una consulta mínima; el mapa completo (autos) cada 20 s
 let mpH = "", mpFullAt = 0;
