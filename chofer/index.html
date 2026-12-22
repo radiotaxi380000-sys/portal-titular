@@ -262,11 +262,17 @@ const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 async function espCargar(){
   if(!activo) return;
   try{ const d = await rpc("chofer_esperando", {p_movil:mov, p_dni:dni}); const L2 = (d && d.lista) || [];
-    $("espL").innerHTML = L2.length && !viaje ? `<div style="font-weight:800;margin-bottom:6px">🙋 Pasajeros esperando auto</div>` + L2.slice(0,6).map(x => `<div style="display:flex;align-items:center;gap:8px;border:1px solid var(--borde);border-radius:12px;padding:8px 10px;margin-bottom:6px;background:#fff">
+    espAvisar(L2);
+    $("espL").innerHTML = L2.length && !viaje ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="font-weight:800;flex:1">🙋 Pasajeros esperando auto</div><button id="bEspSon" style="border:1px solid var(--borde);background:#fff;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700">${espSon ? "🔔 Sonido sí" : "🔕 Sonido no"}</button></div>` + L2.slice(0,6).map(x => `<div style="display:flex;align-items:center;gap:8px;border:1px solid var(--borde);border-radius:12px;padding:8px 10px;margin-bottom:6px;background:#fff">
       <div style="flex:1"><b>📍 ${esc(x.dir)}</b><br><small style="color:#5b6577">${x.km!=null ? "a " + String(x.km).replace(".",",") + " km · " : ""}esperando hace ${x.min} min</small></div>
       ${x.pedido ? '<span style="color:#1e8449;font-weight:700;font-size:13px">✔ Pedido<br>a la central</span>' : `<button class="btn pri" style="width:auto;margin:0;padding:10px 12px;font-size:15px" data-quiero="${x.id}">🙋 Lo quiero</button>`}</div>`).join("") + '<small style="color:#5b6577">Tocá "Lo quiero" y la central te lo pasa. Te llega como un viaje más.</small>' : "";
   }catch(e){}
 }
+/* Aviso con sonido de pasajeros esperando (a pedido de los choferes): cerca = pitidos rápidos, lejos = pitido suave y pausado */
+let espSon = st.get("ch_espson") !== "0"; const espVistos = new Set();
+function pitar(cerca){ try{ const c = new (window.AudioContext||window.webkitAudioContext)(); const ts = cerca ? [0,.15,.3,.45,.6,.75] : [0,.9]; ts.forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = cerca ? 1050 : 620; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(cerca ? .45 : .2, c.currentTime+t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime+t+(cerca ? .11 : .4)); o.start(c.currentTime+t); o.stop(c.currentTime+t+(cerca ? .11 : .4)); }); }catch(e){} if(navigator.vibrate) navigator.vibrate(cerca ? [120,80,120,80,120,80,120] : [300]); }
+function espAvisar(L2){ const nuevos = L2.filter(x => !x.pedido && !espVistos.has(x.id)); L2.forEach(x => espVistos.add(x.id)); if(!espSon || viaje || !libre || !nuevos.length) return; const cerca = nuevos.some(x => x.km != null && x.km <= 1.2); pitar(cerca); }
+document.addEventListener("click", e => { if(e.target.closest("#bEspSon")){ espSon = !espSon; st.set("ch_espson", espSon ? "1" : "0"); e.target.closest("#bEspSon").textContent = espSon ? "🔔 Sonido sí" : "🔕 Sonido no"; if(espSon) pitar(true); } });
 document.addEventListener("click", async e => { const b = e.target.closest("[data-quiero]"); if(!b) return; b.disabled = true; b.textContent = "Enviando…";
   try{ const r = await rpc("chofer_quiero", {p_movil:mov, p_dni:dni, p_id:b.dataset.quiero}); if(r && r.error === "ya_no") alert("Ese viaje ya lo tomó otro móvil."); }catch(err){ alert("Sin conexión. Probá de nuevo."); }
   espCargar(); });
