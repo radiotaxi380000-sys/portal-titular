@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Control de WhatsApp</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f6fb;color:#16233a}
+header{background:#0b3d91;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
+main{padding:12px;max-width:760px;margin:0 auto}
+.card{background:#fff;border-radius:14px;padding:12px 14px;margin:0 0 12px;box-shadow:0 1px 3px #0001}
+h2{font-size:16px;margin:0 0 8px;color:#0b3d91}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eef1f6;flex-wrap:wrap}
+.row:first-of-type{border-top:0}
+.tel{font-weight:800;font-size:16px;min-width:120px}
+.det{font-size:13px;color:#5b6b85;flex:1;min-width:160px}
+.b{border:0;border-radius:10px;padding:8px 12px;font-weight:700;background:#e8f0fd;color:#0b3d91;cursor:pointer}
+.b.rojo{background:#c0392b;color:#fff}.b.gris{background:#eef1f6;color:#5b6b85}
+.tag{font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;background:#fdecea;color:#b71c1c}
+.tag.az{background:#e8f0fd;color:#0b3d91}
+input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radius:10px}
+.vacio{color:#8a97ad;font-size:14px;padding:6px 0}
+#login{display:none}
+</style></head><body>
+<header><h1>Control de WhatsApp</h1><p>Vigilados, números que joden y bloqueados. Solo para Dani.</p></header>
+<main>
+<div class="card" id="login"><h2>Clave</h2><input id="cl" placeholder="Escribí tu clave" style="width:100%;box-sizing:border-box"><p><button class="b" id="bEnt">Entrar</button></p></div>
+<div id="todo" style="display:none">
+<div class="card"><label>Mirar los últimos <select id="dias"><option value="1">1 día</option><option value="3" selected>3 días</option><option value="7">7 días</option><option value="30">30 días</option></select></label></div>
+<div class="card"><h2>👀 Vigilados</h2><div id="vig"></div>
+<div class="row"><input id="nTel" placeholder="Número (ej. 341 555-1234)" style="flex:1;min-width:160px"><input id="nNota" placeholder="Nota (ej. Airtrack)" style="flex:1;min-width:120px"><button class="b" id="bVig">Vigilar</button></div></div>
+<div class="card"><h2>⚠️ Los que piden y cancelan / piden por dos números</h2><div id="sos"></div></div>
+<div class="card"><h2>⛔ Bloqueados</h2><p class="det" style="margin:0 0 6px">El bot no les contesta ni les toma pedidos.</p><div id="blq"></div></div>
+</div>
+</main>
+<script>
+const U="https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/",K="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $=id=>document.getElementById(id);
+let tok=""; try{tok=localStorage.getItem("ctl_tok")||"";}catch(e){}
+async function rpc(f,b){const r=await fetch(U+f,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify(b)});return r.json();}
+const fmt=t=>{t=String(t||"");return t.length===10?t.slice(0,3)+" "+t.slice(3,6)+"-"+t.slice(6):t;};
+const hora=d=>d?new Date(d).toLocaleString("es-AR",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):"nunca";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function cargar(){
+  const d=await rpc("dani_control",{p_tok:tok,p_dias:+$("dias").value});
+  if(d.error){ $("login").style.display="block"; $("todo").style.display="none"; return; }
+  $("login").style.display="none"; $("todo").style.display="block";
+  $("vig").innerHTML = d.vigilados.length ? d.vigilados.map(v=>`<div class="row"><span class="tel">${fmt(v.tel)}</span>
+    <span class="det">${esc(v.nota)} · ${v.pedidos} pedidos, ${v.cancelados} cancelados, ${v.mensajes} mensajes · último: ${hora(v.ultimo)} ${v.bloqueado?'<span class="tag">BLOQUEADO</span>':''}</span>
+    ${v.bloqueado?`<button class="b gris" data-des="${v.tel}">Desbloquear</button>`:`<button class="b rojo" data-blq="${v.tel}">Bloquear</button>`}
+    <button class="b gris" data-novig="${v.tel}">Dejar de vigilar</button></div>`).join("") : '<div class="vacio">Nadie.</div>';
+  $("sos").innerHTML = d.sospechosos.length ? d.sospechosos.map(s=>`<div class="row"><span class="tel">${fmt(s.tel)}</span>
+    <span class="det">${s.pedidos} pedidos · ${s.cancelados_con_movil} cancelados con el móvil ya asignado · por ${s.numeros} número${s.numeros>1?"s":""} ${s.vigilado?'<span class="tag az">VIGILADO</span>':''} ${s.bloqueado?'<span class="tag">BLOQUEADO</span>':''}</span>
+    ${s.bloqueado?`<button class="b gris" data-des="${s.tel}">Desbloquear</button>`:`<button class="b rojo" data-blq="${s.tel}">Bloquear</button>`}
+    ${s.vigilado?"":`<button class="b" data-vig="${s.tel}">Vigilar</button>`}</div>`).join("") : '<div class="vacio">Nadie en estos días.</div>';
+  $("blq").innerHTML = d.bloqueados.length ? d.bloqueados.map(b=>`<div class="row"><span class="tel">${fmt(b.tel)}</span><span class="det">${esc(b.motivo)} · desde ${hora(b.desde)}</span><button class="b gris" data-des="${b.tel}">Desbloquear</button></div>`).join("") : '<div class="vacio">No hay bloqueados.</div>';
+}
+document.addEventListener("click",async e=>{const t=e.target; if(!t.dataset) return;
+  if(t.dataset.blq){ const m=prompt("¿Bloquear "+fmt(t.dataset.blq)+"? El bot no le va a contestar ni tomar pedidos.\n\nMotivo (opcional):",""); if(m===null) return; await rpc("dani_bloquear",{p_tok:tok,p_tel:t.dataset.blq,p_on:true,p_motivo:m}); cargar(); }
+  if(t.dataset.des){ if(!confirm("¿Desbloquear "+fmt(t.dataset.des)+"?")) return; await rpc("dani_bloquear",{p_tok:tok,p_tel:t.dataset.des,p_on:false}); cargar(); }
+  if(t.dataset.vig){ await rpc("dani_vigilar",{p_tok:tok,p_tel:t.dataset.vig,p_on:true,p_nota:""}); cargar(); }
+  if(t.dataset.novig){ if(!confirm("¿Dejar de vigilar "+fmt(t.dataset.novig)+"?")) return; await rpc("dani_vigilar",{p_tok:tok,p_tel:t.dataset.novig,p_on:false}); cargar(); }
+});
+$("bVig").onclick=async()=>{ const r=await rpc("dani_vigilar",{p_tok:tok,p_tel:$("nTel").value,p_on:true,p_nota:$("nNota").value}); if(r.error){alert("Revisá el número (10 dígitos, con característica).");return;} $("nTel").value="";$("nNota").value=""; cargar(); };
+$("bEnt").onclick=()=>{ tok=$("cl").value.trim(); try{localStorage.setItem("ctl_tok",tok);}catch(e){} cargar(); };
+$("dias").onchange=cargar;
+cargar();
+</script>
+</body></html>
