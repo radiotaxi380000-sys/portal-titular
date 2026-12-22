@@ -326,7 +326,7 @@ function mostrarAviso(a){
 }
 async function tick(){
   clearTimeout(loopT); if(!activo) return;
-  try{ const d = await rpc("chofer_pos", {p_movil:mov, p_dni:dni, p_lat:pos?pos.latitude:null, p_lng:pos?pos.longitude:null, p_libre:libre});
+  try{ const d = await rpc("chofer_pos", {p_movil:mov, p_dni:dni, p_lat:pos?pos.latitude:null, p_lng:pos?pos.longitude:null, p_libre:libre, p_prec:pos&&pos.accuracy!=null?Math.round(pos.accuracy):null});
     if(d && d.ok && d.servicio === false){ parar(); return; }
     if(d && d.ok){
       const o = d.oferta;
@@ -336,7 +336,7 @@ async function tick(){
       else { $("vOfe").classList.add("hidden"); ofeId = null; }
       if(d.cancelado && st.get("ch_canc") !== d.cancelado.id){ st.set("ch_canc", d.cancelado.id); $("cDir").textContent = (d.cancelado.dir || "") + (d.cancelado.nombre ? " · " + d.cancelado.nombre : ""); $("vCan").classList.remove("hidden"); beep(); }
       const bs = d.base; $("baseC").classList.toggle("hidden", !bs || !!d.viaje);
-      if(bs){ $("bNom").textContent = bs.nombre || ""; $("bPos").textContent = "Sos el " + bs.pos + "° de " + bs.total; $("bAde").textContent = bs.adelante ? "Móvil " + bs.adelante : "Nadie, sos el primero"; $("bAtr").textContent = bs.atras ? "Móvil " + bs.atras : "—"; }
+      if(bs){ $("bNom").textContent = bs.nombre || ""; $("bPos").textContent = "Sos el " + bs.pos + "° de " + bs.total; const raT = (ra, m) => ra ? "RA " + ra + " (móv. " + m + ")" : "Móvil " + m; $("bAde").textContent = bs.adelante ? raT(bs.adelante_ra, bs.adelante) : "Nadie, sos el primero"; $("bAtr").textContent = bs.atras ? raT(bs.atras_ra, bs.atras) : "—"; }
       mostrarAviso((d.avisos || [])[0]);
       viaje = d.viaje; if(viaje && tabAct==="m") tab("t"); $("vVia").classList.toggle("hidden", !viaje); $("bOff").classList.toggle("hidden", !activo || !!viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
