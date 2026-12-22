@@ -204,7 +204,8 @@ const fmtPat = p => { p = String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,""); 
 
 const mapa = L.map("mapa", {zoomControl:false, attributionControl:true}).setView([-32.9468,-60.6393], 15);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"}).addTo(mapa);
-const icTaxi = L.divIcon({className:"", html:'<div class="taxi-ic">🚕</div>', iconSize:[28,28], iconAnchor:[14,14]});
+const FIESTAS = (d => (d.getMonth()===11 && d.getDate()>=1) || (d.getMonth()===0 && d.getDate()<=6))(new Date()); const ICTAXI = FIESTAS ? "🛷" : "🚕";
+const icTaxi = L.divIcon({className:"", html:'<div class="taxi-ic">'+ICTAXI+'</div>', iconSize:[28,28], iconAnchor:[14,14]});
 const icYo = L.divIcon({className:"", html:'<div class="yo-ic"></div>', iconSize:[22,22], iconAnchor:[11,11]});
 let yo = L.marker(mapa.getCenter(), {icon:icYo, draggable:true}).addTo(mapa), capa = L.layerGroup().addTo(mapa), miTaxi = null;
 let ped = null; try{ ped = JSON.parse(st.get("pd_actual")||"null"); }catch(e){}
