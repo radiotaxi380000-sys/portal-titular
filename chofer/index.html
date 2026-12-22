@@ -120,6 +120,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <div id="viaMsgBox" style="margin-top:12px;border:1px solid var(--borde);border-radius:14px;padding:10px">
         <b style="font-size:15px">💬 Mensaje al pasajero</b>
         <div id="viaMsgs" style="font-size:15px;margin-top:6px"></div>
+        <div id="viaAvi" class="hidden" style="background:#fff4d6;border:2px solid #e0a800;border-radius:10px;padding:8px;margin-top:8px;font-weight:800;color:#5d4300;font-size:15px"></div>
         <div id="viaFrases" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
         <div class="err" id="viaMsgErr"></div>
       </div>
@@ -343,7 +344,7 @@ async function tick(){
       viaje = d.viaje; if(viaje && tabAct==="m") tab("t"); $("vVia").classList.toggle("hidden", !viaje); $("bOff").classList.toggle("hidden", !activo || !!viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
-        pintarMsgs(viaje); $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
+        pintarMsgs(viaje); { const yaAv = (viaje.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||"")); const av = $("viaAvi"); const mostrar = viaje.wa && !yaAv && (viaje.estado==="aceptado"||viaje.estado==="llego"); av.classList.toggle("hidden", !mostrar); if(mostrar) av.textContent = viaje.estado==="aceptado" ? "📲 Cuando llegues tocá ✅ Llegué: así le avisa al pasajero. El sistema no le manda aviso." : "📲 Avisale al pasajero que llegaste: tocá 📍 Ya llegué."; } $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
         $("bLle").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bVCan").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bAbo").classList.toggle("hidden", viaje.estado === "abordo"); }
       $("gps").textContent = pos ? "📍 Ubicación activa · " + (viaje ? "en viaje" : libre ? "te pueden llegar pedidos" : "no te llegan pedidos") : $("gps").textContent;
     }
@@ -401,7 +402,7 @@ $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bSin").onclick = async () => { if(!confirm("¿Seguro que hay un auto ADELANTE tuyo en la base que no tiene esta app? El viaje pasa a la central para que se lo den a él. Queda registrado.")) return; appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; try{ const d = await rpc("chofer_ceder_base", {p_movil:mov, p_dni:dni, p_id:id}); if(d && d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); else alert("Listo, gracias. La central se lo da al primero de la base. No perdés tu lugar en la fila."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); };
 $("bRec").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
-$("bLle").onclick = () => viaje && accion("llegue", viaje.id);
+$("bLle").onclick = async () => { if(!viaje) return; const v = viaje; if(v.wa && !(v.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||""))){ try{ await rpc("chofer_mensaje",{p_movil:mov,p_dni:dni,p_id:v.id,p_codigo:"llegue"}); }catch(e){} } accion("llegue", v.id); };
 $("bAbo").onclick = () => viaje && accion("abordo", viaje.id);
 $("bFin").onclick = () => { if(viaje && confirm("¿Terminaste el viaje?")) accion("terminar", viaje.id); };
 $("bVCan").onclick = () => { if(viaje && confirm("¿No podés ir? El pedido vuelve a la central.")) accion("cancelar", viaje.id); };
