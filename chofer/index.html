@@ -409,7 +409,7 @@ async function tick(){ if(mov && dni) perfilChk();
 }
 let segT = null;
 function cuenta(s){ clearInterval(segT); let n = s; $("oSeg").textContent = n; segT = setInterval(() => { n--; $("oSeg").textContent = Math.max(0,n); if(n <= 0){ clearInterval(segT); $("vOfe").classList.add("hidden"); } }, 1000); }
-async function accion(a, id){ try{ const d = await rpc("chofer_pedido", {p_movil:mov, p_dni:dni, p_id:id, p_accion:a}); if(d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); if(d.error === "no_subio") alert("Primero tocá \"Subió el pasajero\". Si el pasajero no está, tocá \"El pasajero no está / no subió\"."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); }
+async function accion(a, id){ try{ const d = await rpc("chofer_pedido", {p_movil:mov, p_dni:dni, p_id:id, p_accion:a}); if(d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); if(d.error === "muy_rapido") alert("Tocá \"Subió el pasajero\" cuando sube, y \"Terminé el viaje\" cuando llegás al destino."); if(d.error === "no_subio") alert("Primero tocá \"Subió el pasajero\". Si el pasajero no está, tocá \"El pasajero no está / no subió\"."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); }
 
 const EST={aceptado:"Aceptado",llego:"Llegaste",abordo:"A bordo",terminado:"Terminado",cancelado:"Cancelado",despachado:"Pasó a la central",central:"Volvió a la central"};
 const escH=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

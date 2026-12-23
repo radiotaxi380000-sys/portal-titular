@@ -25,6 +25,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 <div class="card" id="login"><h2>Clave</h2><input id="cl" placeholder="Escribí tu clave" style="width:100%;box-sizing:border-box"><p><button class="b" id="bEnt">Entrar</button></p></div>
 <div id="todo" style="display:none">
 <div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
+<div class="card"><h2>🚩 Viajes para revisar (últimos 30 días)</h2><p class="det" style="margin:0 0 6px">Viajes que el chofer terminó sin que suba el pasajero, marcó "subió" lejos, o tuvieron calificación de 1 o 2 estrellas.</p><div id="sosR"></div><div id="sosL" style="max-height:340px;overflow:auto"></div></div>
 <div class="card"><h2>✅ Fotos aprobadas <span id="faN" style="font-weight:400;font-size:14px"></span></h2><input id="faQ" placeholder="Buscar por móvil o nombre" style="width:100%;box-sizing:border-box;margin-bottom:6px"><div id="faL" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px"></div></div>
 <div class="card"><h2>📤 Cargar la foto de un chofer</h2><p class="det" style="margin:0 0 6px">Para los que te mandan la foto por WhatsApp: guardala en el celu o la compu y cargala acá. Queda aprobada directamente.</p>
 <div class="row"><input id="lfM" inputmode="numeric" placeholder="Móvil (ej. 197)" style="width:130px"><button class="b" id="lfB">Buscar choferes</button></div>
@@ -116,6 +117,14 @@ $("faQ").oninput=pintaFA;
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-faq]"); if(!b) return; const m=prompt("¿Por qué la sacás? (le llega al chofer para que suba otra)","La foto no sirve. Sacate otra de frente y con buena luz."); if(m===null) return;
   await rpc("dani_foto_decidir",{p_tok:tok,p_dni:b.dataset.faq,p_ok:false,p_motivo:m}); fotosAp(); fotos(); });
 const _cargarFA=cargar; cargar=async function(){ await _cargarFA(); fotosAp(); };
+
+async function sospechosos(){ try{ const d=await rpc("dani_sospechosos",{p_tok:tok,p_dias:30}); if(!d||d.error) return; const V=d.viajes||[];
+  const cnt={}; V.forEach(v=>{const k=v.movil+"|"+(v.chofer||""); cnt[k]=(cnt[k]||0)+1;});
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  $("sosR").innerHTML=top.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+top.map(([k,n])=>{const[m,c]=k.split("|");return `<span style="background:${n>=3?"#fdecea":"#eef3fa"};border-radius:14px;padding:4px 10px;font-size:13px"><b>Móv. ${escF(m)}</b> ${escF(c)} · ${n}</span>`}).join("")+'</div>':'<p class="vacio">Nada para revisar.</p>';
+  $("sosL").innerHTML=V.map(v=>`<div style="border-top:1px solid #e6ebf2;padding:6px 0;font-size:13px"><b>${escF(v.c)} · Móv. ${escF(v.movil)}</b> ${escF(v.chofer||"")} · ${escF(v.dir||"")}<br><span style="color:#c0392b">${escF(v.motivo)}</span></div>`).join("");
+}catch(e){} }
+const _cargarS=cargar; cargar=async function(){ await _cargarS(); sospechosos(); };
 cargar();
 </script>
 </body></html>
