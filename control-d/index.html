@@ -24,6 +24,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 <main>
 <div class="card" id="login"><h2>Clave</h2><input id="cl" placeholder="Escribí tu clave" style="width:100%;box-sizing:border-box"><p><button class="b" id="bEnt">Entrar</button></p></div>
 <div id="todo" style="display:none">
+<div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
 <div class="card"><label>Mirar los últimos <select id="dias"><option value="1">1 día</option><option value="3" selected>3 días</option><option value="7">7 días</option><option value="30">30 días</option></select></label></div>
 <div class="card"><h2>👀 Vigilados</h2><div id="vig"></div>
 <div class="row"><input id="nTel" placeholder="Número (ej. 341 555-1234)" style="flex:1;min-width:160px"><input id="nNota" placeholder="Nota (ej. Airtrack)" style="flex:1;min-width:120px"><button class="b" id="bVig">Vigilar</button></div></div>
@@ -62,6 +63,14 @@ document.addEventListener("click",async e=>{const t=e.target; if(!t.dataset) ret
 $("bVig").onclick=async()=>{ const r=await rpc("dani_vigilar",{p_tok:tok,p_tel:$("nTel").value,p_on:true,p_nota:$("nNota").value}); if(r.error){alert("Revisá el número (10 dígitos, con característica).");return;} $("nTel").value="";$("nNota").value=""; cargar(); };
 $("bEnt").onclick=()=>{ tok=$("cl").value.trim(); try{localStorage.setItem("ctl_tok",tok);}catch(e){} cargar(); };
 $("dias").onchange=cargar;
+const escF=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function fotos(){ try{ const d=await rpc("dani_fotos",{p_tok:tok}); if(!d||d.error) return; const L=d.fotos||[];
+  $("fN").textContent="· "+L.length+" pendientes · "+(d.aprobadas||0)+" aprobadas";
+  $("fotos").innerHTML=L.length?L.map(x=>`<div style="display:flex;gap:12px;align-items:center;border-top:1px solid #ddd;padding:10px 0"><img src="${escF(x.foto)}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:12px"><div style="flex:1"><b>${escF(x.nombre||"")}</b><br><span class="det">Móvil ${escF(x.movil)} · ${escF(x.genero||"sin elegir")} · ${escF(x.cuando||"")}</span><div class="row" style="margin-top:6px"><button class="b" data-fok="${escF(x.dni)}">✔ Aprobar</button><button class="b" data-fno="${escF(x.dni)}" style="background:#b3261e">✖ Rechazar</button></div></div></div>`).join(""):'<p class="det">No hay fotos para revisar.</p>'; }catch(e){} }
+document.addEventListener("click",async e=>{ const ok=e.target.closest("[data-fok]"), no=e.target.closest("[data-fno]"); if(!ok&&!no) return;
+  let m=""; if(no){ m=prompt("¿Por qué la rechazás? (le llega al chofer)","La foto no sirve. Sacate otra de frente y con buena luz."); if(m===null) return; }
+  await rpc("dani_foto_decidir",{p_tok:tok,p_dni:(ok||no).dataset[ok?"fok":"fno"],p_ok:!!ok,p_motivo:m}); fotos(); });
+const _cargarF=cargar; cargar=async function(){ await _cargarF(); fotos(); };
 cargar();
 </script>
 </body></html>

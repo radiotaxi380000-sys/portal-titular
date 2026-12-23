@@ -84,11 +84,14 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="aviso hidden" id="otro"></div>
     <div id="perfC" class="hidden" style="margin-top:12px;border-radius:16px;padding:14px;background:#fff4d6;border:2px solid #e0a800">
       <div style="font-size:17px;font-weight:800;color:#5d4300">📸 Completá tu perfil</div>
+      <div id="pfRech" class="hidden" style="font-size:14px;margin:4px 0;color:#b3261e;font-weight:700"></div>
+      <div id="pfApp" class="hidden" style="font-size:14px;margin:6px 0;background:#fff;border-radius:10px;padding:8px">📷 Desde esta app no se puede abrir la cámara. Abrí la página en Chrome, entrá con tu móvil y DNI, y sacate la foto ahí:<br><a id="pfLink" href="https://titular.radiotaxi380mil.com/chofer/" target="_blank" rel="noopener" style="font-weight:800">titular.radiotaxi380mil.com/chofer</a> <button class="btn sec" id="pfCopia" type="button" style="width:auto;margin:6px 0 0;padding:8px 12px;font-size:14px">Copiar enlace</button></div>
       <div style="font-size:14px;margin:4px 0 8px;color:#5d4300">Así el pasajero ve tu foto y tu nombre cuando lo vas a buscar, y viaja más tranquilo. Es una sola vez.</div>
-      <div style="display:flex;gap:12px;align-items:center"><img id="pfImg" alt="" class="hidden" style="width:72px;height:72px;border-radius:50%;object-fit:cover"><label class="btn sec" style="margin:0;flex:1;text-align:center;cursor:pointer">📷 Sacarme una foto<input id="pfFoto" type="file" accept="image/*" capture="user" style="display:none"></label></div>
+      <div style="display:flex;gap:12px;align-items:center"><img id="pfImg" alt="" class="hidden" style="width:72px;height:72px;border-radius:50%;object-fit:cover"><label id="pfBtn" class="btn sec" style="margin:0;flex:1;text-align:center;cursor:pointer">📷 Sacarme una foto<input id="pfFoto" type="file" accept="image/*" capture="user" style="display:none"></label></div>
       <div style="margin-top:8px;font-size:15px">Soy: <label><input type="radio" name="pfG" value="mujer"> Mujer</label> &nbsp; <label><input type="radio" name="pfG" value="hombre"> Hombre</label> &nbsp; <label><input type="radio" name="pfG" value="otro"> Prefiero no decir</label></div>
       <button class="btn on" id="pfOk" style="margin-top:10px">Guardar</button><div class="err" id="pfErr"></div>
     </div>
+    <div id="pfRev" class="hidden" style="margin-top:10px;font-size:14px;background:#eef4ff;border-radius:12px;padding:8px 12px">⏳ Tu foto está en revisión. Cuando la aprueben, el pasajero la va a ver.</div>
     <div id="baseC" class="hidden" style="margin-top:12px;border-radius:16px;padding:14px;background:#e8f5e9;border:2px solid #2e7d32">
       <div style="font-size:14px;color:#1b5e20;font-weight:700">🅿️ EN BASE · <span id="bNom"></span></div>
       <div style="font-size:30px;font-weight:900;color:#1b5e20;margin-top:2px" id="bPos"></div>
@@ -336,7 +339,13 @@ function mostrarAviso(a){
 }
 let pfVisto = false, pfData = null;
 async function perfilChk(){ if(pfVisto) return; pfVisto = true;
-  try{ const d = await rpc("chofer_perfil_ver",{p_movil:mov,p_dni:dni}); if(d && d.ok && (!d.tiene_foto || !d.genero)){ $("perfC").classList.remove("hidden"); if(d.genero){ const r = document.querySelector('input[name=pfG][value="'+d.genero+'"]'); if(r) r.checked = true; } } }catch(e){ pfVisto = false; } }
+  try{ const d = await rpc("chofer_perfil_ver",{p_movil:mov,p_dni:dni}); if(!d || !d.ok) return;
+    const falta = d.estado === "sin_foto" || d.estado === "rechazada" || !d.genero;
+    $("perfC").classList.toggle("hidden", !falta); $("pfRev").classList.toggle("hidden", d.estado !== "pendiente" || falta);
+    $("pfRech").classList.toggle("hidden", d.estado !== "rechazada"); if(d.estado === "rechazada") $("pfRech").textContent = "❌ Tu foto no fue aprobada: " + (d.rechazo || "sacate otra.");
+    $("pfApp").classList.toggle("hidden", !(APP && (d.estado === "sin_foto" || d.estado === "rechazada"))); $("pfBtn").classList.toggle("hidden", APP && (d.estado === "sin_foto" || d.estado === "rechazada"));
+    if(d.genero){ const r = document.querySelector('input[name=pfG][value="'+d.genero+'"]'); if(r) r.checked = true; } }catch(e){ pfVisto = false; } }
+$("pfCopia").onclick = async () => { try{ await navigator.clipboard.writeText("https://titular.radiotaxi380mil.com/chofer/"); $("pfCopia").textContent = "¡Copiado! Pegalo en Chrome"; }catch(e){ prompt("Copiá este enlace y abrilo en Chrome:", "https://titular.radiotaxi380mil.com/chofer/"); } };
 $("pfFoto").onchange = e => { const f = e.target.files && e.target.files[0]; if(!f) return; const img = new Image(); img.onload = () => { const S = 320, c = document.createElement("canvas"), k = Math.min(1, S/Math.max(img.width,img.height)); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height); pfData = c.toDataURL("image/jpeg",0.7); $("pfImg").src = pfData; $("pfImg").classList.remove("hidden"); URL.revokeObjectURL(img.src); }; img.src = URL.createObjectURL(f); };
 $("pfOk").onclick = async () => { const g = (document.querySelector('input[name=pfG]:checked')||{}).value || null; if(!pfData && !g){ $("pfErr").textContent = "Sacate la foto y elegí una opción."; return; } $("pfOk").disabled = true;
   try{ const d = await rpc("chofer_perfil_guardar",{p_movil:mov,p_dni:dni,p_foto:pfData,p_genero:g}); if(d && d.ok){ $("pfErr").textContent = ""; pfVisto = false; $("perfC").classList.add("hidden"); perfilChk(); } else $("pfErr").textContent = d && d.error==="foto" ? "La foto no sirvió, probá otra." : "No se pudo guardar."; }catch(e){ $("pfErr").textContent = "Sin conexión. Probá de nuevo."; } $("pfOk").disabled = false; };
