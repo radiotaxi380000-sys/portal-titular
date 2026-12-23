@@ -727,7 +727,7 @@ function pintarPas(){
   $("pCal").innerHTML = pas.calif.length ? pas.calif.map(c => `<div class="it" style="border-left:5px solid ${c.estrellas<=3?"#d9534f":"#1f6fe0"}${c.visto?";opacity:.75":""}"><div style="font-size:20px;color:${c.estrellas<=3?"#c0392b":"#1f6fe0"};letter-spacing:2px">${estr(c.estrellas)}</div>
     <div class="m">${c.movil?"Móvil <b>"+esc(c.movil)+"</b> · ":""}${fecha(c.creado)}</div>${c.comentario?`<div class="d">“${esc(c.comentario)}”</div>`:""}${c.contacto?`<div class="m">📞 Quiere que lo contacten: ${esc(c.contacto)}</div>`:""}
     <div class="acc">${c.contacto?`<a class="b wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(c.contacto)}">WhatsApp</a>`:""}${c.visto?'<span class="m">✓ revisada</span>':`<button class="b" data-pvisto="calif|${c.id}">Revisada</button>`}</div></div>`).join("") : '<div class="vacio">Todavía ninguna.</div>';
-  $("pRank").innerHTML = pas.ranking.length ? '<table style="width:100%;border-collapse:collapse">' + pas.ranking.map((r,i) => `<tr style="border-top:1px solid #eef3fa"><td style="padding:6px">${i+1}.</td><td><b>Móvil ${esc(r.movil)}</b></td><td style="color:#1f6fe0">${r.prom} ★</td><td class="m">${r.n} ${r.n==1?"calificación":"calificaciones"}</td></tr>`).join("") + "</table>" : '<span class="m">Todavía no hay calificaciones.</span>';
+  pas.ranking = (pas.ranking||[]).filter(r => +r.prom >= 4); $("pRank").innerHTML = pas.ranking.length ? '<table style="width:100%;border-collapse:collapse">' + pas.ranking.map((r,i) => `<tr style="border-top:1px solid #eef3fa"><td style="padding:6px">${i+1}.</td><td><b>Móvil ${esc(r.movil)}</b></td><td style="color:#1f6fe0">${r.prom} ★</td><td class="m">${r.n} ${r.n==1?"calificación":"calificaciones"}</td></tr>`).join("") + "</table>" : '<span class="m">Todavía no hay calificaciones.</span>';
 }
 document.addEventListener("click", async e => { const b = e.target.closest("[data-pvisto]"); if(!b) return; const [t,id] = b.dataset.pvisto.split("|"); b.disabled = true;
   try{ await rpc("pasajero_visto",{p_clave:clave,p_tipo:t,p_id:Number(id)}); }catch(err){} await cargarPas(); pintar(); });
@@ -747,7 +747,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-22g";
+const VERSION = "2026-12-23a";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
