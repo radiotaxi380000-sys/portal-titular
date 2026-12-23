@@ -44,6 +44,14 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
 .desp{border:2px solid var(--azul)}
 .lib{display:flex;gap:8px;margin-top:10px}.lib button{flex:1;border:2px solid var(--borde);background:#f3f5f9;color:var(--suave);border-radius:14px;padding:16px 6px;font:inherit;font-weight:800;font-size:18px}
 .lib .sl{background:var(--verde);border-color:var(--verde);color:#fff}.lib .so{background:#e67e22;border-color:#e67e22;color:#fff}
+.sw{position:relative;height:64px;border-radius:32px;margin-top:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.sw .swT{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;padding-left:56px;pointer-events:none}
+.sw .swK{position:absolute;top:5px;left:5px;width:54px;height:54px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 2px 6px #0004;cursor:grab}
+.sw.vuelve .swK{transition:left .2s ease}
+.swLib{position:relative;height:64px;border-radius:32px;margin-top:10px;display:flex;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:#e9edf3}
+.swLib .h{flex:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:#7b879a;pointer-events:none;z-index:1}
+.swLib .k{position:absolute;top:5px;bottom:5px;width:calc(50% - 5px);border-radius:28px;transition:left .2s ease,background .2s;box-shadow:0 2px 6px #0003}
+.swLib .h.on{color:#fff}
 .gps{font-size:13px;color:var(--suave);margin-top:8px}
 .ofe{position:fixed;inset:0;background:rgba(6,39,95,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}
 .ofe .card{width:100%;max-width:460px;text-align:center}
@@ -293,7 +301,27 @@ document.addEventListener("click", async e => { const b = e.target.closest("[dat
   espCargar(); });
 /* ---------- Viajes por la app ---------- */
 let libre = st.get("ch_libre") !== "0", pos = null, watch = null, loopT = null, lock = null, ofeId = null, viaje = null, activo = false;
-function pintarLib(){ $("bLib").className = libre ? "sl" : ""; $("bOcu").className = libre ? "" : "so"; }
+function pintarLib(){ $("bLib").className = libre ? "sl" : ""; $("bOcu").className = libre ? "" : "so"; if(window.pintarSw) pintarSw(); }
+/* Deslizar en vez de tocar (para que no se active sin querer) */
+function deslizar(btn, txt, fondo, icono){ const w = document.createElement("div"); w.className = "sw"; w.style.background = fondo; w.innerHTML = '<div class="swT" style="color:#fff">' + txt + ' »</div><div class="swK">' + icono + '</div>';
+  btn.parentNode.insertBefore(w, btn); btn.style.display = "none";
+  const sync = () => { w.style.display = btn.classList.contains("hidden") ? "none" : ""; }; sync(); new MutationObserver(sync).observe(btn, {attributes:true, attributeFilter:["class"]});
+  const K = w.querySelector(".swK"); let x0 = null, max = 0;
+  K.addEventListener("pointerdown", e => { x0 = e.clientX; max = w.clientWidth - K.offsetWidth - 10; w.classList.remove("vuelve"); K.setPointerCapture(e.pointerId); });
+  K.addEventListener("pointermove", e => { if(x0 === null) return; K.style.left = (5 + Math.max(0, Math.min(max, e.clientX - x0))) + "px"; });
+  const fin = e => { if(x0 === null) return; const d = e.clientX - x0; x0 = null; w.classList.add("vuelve"); if(d >= max * 0.85){ K.style.left = (5 + max) + "px"; if(navigator.vibrate) navigator.vibrate(60); setTimeout(() => { btn.click(); K.style.left = "5px"; }, 150); } else K.style.left = "5px"; };
+  K.addEventListener("pointerup", fin); K.addEventListener("pointercancel", fin); }
+deslizar($("bOn"), "Deslizá para empezar a trabajar", "var(--verde)", "▶");
+deslizar($("bOff"), "Deslizá para terminar de trabajar", "#5b6b85", "■");
+(function(){ const box = document.querySelector(".lib"); const w = document.createElement("div"); w.className = "swLib";
+  w.innerHTML = '<div class="k" id="swK"></div><div class="h" id="swO">🟠 Ocupado</div><div class="h" id="swL">🟢 Libre</div>'; box.parentNode.insertBefore(w, box); box.style.display = "none";
+  const K = w.querySelector("#swK"); window.pintarSw = () => { K.style.left = libre ? "50%" : "5px"; K.style.background = libre ? "var(--verde)" : "#e67e22"; $("swL").classList.toggle("on", libre); $("swO").classList.toggle("on", !libre); };
+  let x0 = null;
+  w.addEventListener("pointerdown", e => { x0 = e.clientX; w.setPointerCapture(e.pointerId); });
+  const fin = e => { if(x0 === null) return; const d = e.clientX - x0; x0 = null; if(d > 40 && !libre) $("bLib").click(); else if(d < -40 && libre) $("bOcu").click(); };
+  w.addEventListener("pointerup", fin); w.addEventListener("pointercancel", fin);
+  const sub = document.createElement("div"); sub.style.cssText = "font-size:12px;color:#7b879a;text-align:center;margin-top:4px"; sub.textContent = "Deslizá a la derecha para Libre, a la izquierda para Ocupado"; w.after(sub);
+  setTimeout(pintarSw, 0); })();
 $("bLib").onclick = () => { libre = true; st.set("ch_libre","1"); appMsg({action:"libre", libre:true}); pintarLib(); tick(); };
 $("bOcu").onclick = () => { libre = false; st.set("ch_libre","0"); appMsg({action:"libre", libre:false}); pintarLib(); tick(); };
 function beep(){ try{ const c = new (window.AudioContext||window.webkitAudioContext)(); [0,.35,.7].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.4, c.currentTime+t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime+t+.3); o.start(c.currentTime+t); o.stop(c.currentTime+t+.3); }); }catch(e){} if(navigator.vibrate) navigator.vibrate([400,200,400,200,400]); }
