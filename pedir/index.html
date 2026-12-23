@@ -215,6 +215,9 @@ details.mas summary{color:var(--texto);font-size:15px}
 <p style="font-size:12px;color:#667;margin-top:10px">Se pide una sola vez por celular.</p></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
+try{ if(/[?&](qr|guardar)=/.test(location.search) || /\/v\//.test(document.referrer)) localStorage.setItem("pd_src","qr"); }catch(e){}
+function origenPed(){ try{ if(matchMedia("(display-mode: standalone)").matches || navigator.standalone) return "app"; if(localStorage.getItem("pd_src")==="qr") return "qr"; }catch(e){} return "web"; }
+
 const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
 const $ = id => document.getElementById(id);
 const rpc = (fn, b) => fetch(SB + fn, {method:"POST", headers:{apikey:KEY, Authorization:"Bearer "+KEY, "Content-Type":"application/json"}, body:JSON.stringify(b||{})}).then(r => r.json());
@@ -336,7 +339,7 @@ $("bPedir").onclick = async () => {
   let res = null; if(reservar){ const v = $("fRes").value; if(!v || new Date(v) < new Date(Date.now()+15*60000)){ $("pErr").textContent = "Para reservar elegí un horario con al menos 15 minutos de anticipación."; $("bPedir").disabled = false; return; } res = new Date(v).toISOString(); }
   if(/Cuenta/.test($("fPago").value) && $("fEmp").value.trim().length < 3){ $("pErr").textContent = "Poné la empresa de la cuenta corriente."; $("bPedir").disabled = false; return; }
   if(!(await verificarTel(tel))){ $("bPedir").disabled = false; return; }
-  try{ const d = await rpc("pedido_crear4", {p_vtok:st.get("pd_vtok"), p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res, p_movil:pref});
+  try{ const d = await rpc("pedido_crear4", {p_vtok:st.get("pd_vtok"), p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res, p_movil:pref, p_origen:origenPed()});
     if(d.error){ $("pErr").textContent = d.error==="cerrado" ? (d.msg || "En este momento no tenemos autos disponibles.") : d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="fecha" ? "Las reservas son hasta 30 días antes." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : d.error==="verificar" ? (st.set("pd_vtok",null), st.set("pd_vtel",null), "Tenemos que confirmar tu celular. Tocá Pedir taxi de nuevo.") : "Revisá los datos."; }
     else { st.set("pd_nom", nom); st.set("pd_tel", tel); guardarReciente("pd_dirs", dir); if($("fDes").value.trim()) guardarReciente("pd_dess", $("fDes").value); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); mostrarEstado(); seguir(); }
   }catch(e){ $("pErr").textContent = "Sin conexión. Probá de nuevo."; }

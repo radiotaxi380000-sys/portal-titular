@@ -25,6 +25,11 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 <div class="card" id="login"><h2>Clave</h2><input id="cl" placeholder="Escribí tu clave" style="width:100%;box-sizing:border-box"><p><button class="b" id="bEnt">Entrar</button></p></div>
 <div id="todo" style="display:none">
 <div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
+<div class="card"><h2>📊 Servicios por canal (nuestro sistema)</h2>
+<div class="row"><label>Desde <input type="date" id="cD"></label><label>Hasta <input type="date" id="cH"></label><button class="b" id="cVer">Ver</button></div>
+<div class="row"><label style="flex:1">Total de Airtrack en esas fechas (opcional) <input id="cAir" inputmode="numeric" placeholder="ej. 2611" style="width:110px"></label></div>
+<div id="can" style="overflow-x:auto"></div>
+<p class="det" style="margin:6px 0 0">✅ Con nuestra app: los hizo un chofer con nuestra app, <b>no están en Airtrack</b> (se suman). 📨 Pasados: la central los cargó en el despacho de siempre, <b>ya están en Airtrack</b> como servicios del telefonista. ❌ Cancelados.</p></div>
 <div class="card"><label>Mirar los últimos <select id="dias"><option value="1">1 día</option><option value="3" selected>3 días</option><option value="7">7 días</option><option value="30">30 días</option></select></label></div>
 <div class="card"><h2>👀 Vigilados</h2><div id="vig"></div>
 <div class="row"><input id="nTel" placeholder="Número (ej. 341 555-1234)" style="flex:1;min-width:160px"><input id="nNota" placeholder="Nota (ej. Airtrack)" style="flex:1;min-width:120px"><button class="b" id="bVig">Vigilar</button></div></div>
@@ -71,6 +76,22 @@ document.addEventListener("click",async e=>{ const ok=e.target.closest("[data-fo
   let m=""; if(no){ m=prompt("¿Por qué la rechazás? (le llega al chofer)","La foto no sirve. Sacate otra de frente y con buena luz."); if(m===null) return; }
   await rpc("dani_foto_decidir",{p_tok:tok,p_dni:(ok||no).dataset[ok?"fok":"fno"],p_ok:!!ok,p_motivo:m}); fotos(); });
 const _cargarF=cargar; cargar=async function(){ await _cargarF(); fotos(); };
+
+const hoyS=()=>{const d=new Date(Date.now()-3*3600e3);return d.toISOString().slice(0,10);};
+$("cD").value=$("cH").value=hoyS();
+async function canales(){ try{ const d=await rpc("dani_canales",{p_tok:tok,p_desde:$("cD").value,p_hasta:$("cH").value}); if(!d||d.error) return;
+  const F=d.filas||[]; const T={total:0,app:0,desp:0,canc:0}; F.forEach(x=>{for(const k in T)T[k]+=x[k]||0;});
+  const pc=n=>T.total?(100*n/T.total).toFixed(1).replace(".",",")+"%":"";
+  const td='style="padding:5px 6px;border-top:1px solid #ddd;text-align:right"', tl='style="padding:5px 6px;border-top:1px solid #ddd"';
+  let h=`<table style="border-collapse:collapse;width:100%;font-size:14px"><tr style="background:#dbe7f3"><th ${tl}>Canal</th><th ${td}>Pedidos</th><th ${td}>✅ Con nuestra app</th><th ${td}>📨 Pasados</th><th ${td}>❌ Canc.</th><th ${td}>%</th></tr>`;
+  h+=F.map(x=>`<tr><td ${tl}>${escF(String(x.canal).split("|")[1])}</td><td ${td}>${x.total}</td><td ${td}><b>${x.app}</b></td><td ${td}>${x.desp}</td><td ${td}>${x.canc}</td><td ${td}>${pc(x.total)}</td></tr>`).join("");
+  h+=`<tr style="font-weight:800"><td ${tl}>Total</td><td ${td}>${T.total}</td><td ${td}>${T.app}</td><td ${td}>${T.desp}</td><td ${td}>${T.canc}</td><td ${td}></td></tr></table>`;
+  const air=parseInt(($("cAir").value||"").replace(/\D/g,""));
+  h+=`<p style="margin:10px 0 0;font-size:16px">Para sumar a Airtrack: <b>${T.app}</b> servicios hechos con nuestra app.</p>`;
+  if(air>0) h+=`<p style="margin:4px 0 0;font-size:16px">Airtrack ${air} + nuestra app ${T.app} = <b>${air+T.app} servicios en total</b> (nuestra app: ${(100*T.app/(air+T.app)).toFixed(1).replace(".",",")}%).</p>`;
+  $("can").innerHTML=h; }catch(e){} }
+$("cVer").onclick=canales; $("cAir").oninput=canales;
+const _cargarC=cargar; cargar=async function(){ await _cargarC(); canales(); };
 cargar();
 </script>
 </body></html>
