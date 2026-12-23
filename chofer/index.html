@@ -380,6 +380,15 @@ function mostrarAviso(a){
   if(a.tipo === "seguis"){ bt("Sí, sigo", "si", "#2e7d32"); bt("No", "no", "#c62828"); }
   else if(a.tipo === "ceder"){ bt("Sí, se lo cedo", "si", "#2e7d32"); bt("No", "no", "#c62828"); }
   else if(a.tipo === "sala"){ bt("✔ Entendido", "ok", "#2e7d32"); setTimeout(beep, 900); setTimeout(beep, 1800); }
+  else if(a.tipo === "oficina"){ B.style.flexWrap = "wrap"; bt("👍 Entendido", "ok", "#2e7d32");
+    const e = document.createElement("button"); e.textContent = "✍️ Explicar o consultar"; e.style.cssText = "flex:1 1 100%;border:0;border-radius:12px;padding:15px;font-size:17px;font-weight:800;color:#fff;background:#0b3d91";
+    e.onclick = () => { B.innerHTML = '<textarea id="avTx" rows="4" maxlength="800" placeholder="Contá qué pasó en ese viaje o hacé tu consulta. Lo lee solo la oficina." style="flex:1 1 100%;font-size:17px;padding:10px;border-radius:10px;border:1px solid #bbb"></textarea>';
+      const ok = document.createElement("button"); ok.textContent = "📨 Enviar a la oficina"; ok.style.cssText = e.style.cssText.replace("#0b3d91","#2e7d32");
+      ok.onclick = async () => { const tx = ($("avTx").value || "").trim(); if(tx.length < 3){ alert("Escribí qué pasó o tu consulta."); return; }
+        ok.disabled = true; try{ const r = await rpc("chofer_descargo", {p_movil:mov, p_dni:dni, p_aviso:a.id, p_texto:tx}); if(r && r.error){ alert("No se pudo enviar. Probá de nuevo."); ok.disabled = false; return; } }catch(_){ alert("No se pudo enviar. Probá de nuevo."); ok.disabled = false; return; }
+        $("avT").textContent = "✅ Listo, tu mensaje le llegó a la oficina. Gracias."; B.innerHTML = ""; setTimeout(() => $("avM").classList.add("hidden"), 2500); };
+      B.appendChild(ok); setTimeout(() => $("avTx").focus(), 100); };
+    B.appendChild(e); }
   else { bt("OK", "ok", "#0b3d91"); }
   $("avM").classList.remove("hidden");
 }
