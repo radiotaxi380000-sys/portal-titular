@@ -98,6 +98,7 @@ textarea{min-height:80px;resize:vertical}
     Taxis: 341 4-380.000 · 341 438-2222 · 341 485-2222<br>Administración (WhatsApp): 341 313-8944
     <div class="sellos"><span>Tarifa municipal</span><span>Choferes habilitados</span><span>24 hs</span></div>
   </div>
+  <p style="text-align:center;margin:14px 0 4px"><a id="soyCh" href="/chofer/" style="font-size:14px;color:#0b3d91;font-weight:700">🚕 ¿Sos el chofer? Completá tu perfil</a></p>
 </main>
 <script>
 const SB = "https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
@@ -106,6 +107,7 @@ const rpc = (fn, b) => fetch(SB + fn, {method:"POST", headers:{apikey:KEY, Autho
 const fmtPat = p => { p = String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,""); return /^[A-Z]{2}\d{3}[A-Z]{2}$/.test(p) ? p.slice(0,2)+" "+p.slice(2,5)+" "+p.slice(5) : /^[A-Z]{3}\d{3}$/.test(p) ? p.slice(0,3)+" "+p.slice(3) : p; };
 const q = new URLSearchParams(location.search);
 const M = (q.get("m") || "").replace(/\D/g, "").slice(0, 6);
+if(M) document.getElementById("soyCh").href = "/chofer/?m=" + M;
 if(M){ $("waAdm").href = "https://wa.me/5493413138944?text=" + encodeURIComponent("Hola, les escribo desde el QR del móvil " + M);
   $("nm").textContent = M; $("chip").classList.remove("hidden"); $("olvide").href = "../perdi/?m=" + M; $("compartir").href = "../viaje/?m=" + M; $("guardarBtn").href = "../pedir/?guardar=1&m=" + M;
   }
