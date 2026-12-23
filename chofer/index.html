@@ -54,7 +54,9 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
 .swLib .h.on{color:#fff}
 .desp > .lib{display:none!important}
 .gps{font-size:13px;color:var(--suave);margin-top:8px}
-.ofe{position:fixed;inset:0;background:rgba(6,39,95,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}
+.ofe{position:fixed;inset:0;background:rgba(6,39,95,.92);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ofe .card{margin:auto 0}
+@media (max-height:720px){.ofe .t{font-size:21px}.ofe #oDir div{font-size:24px!important}.ofe .seg{font-size:28px!important;margin:4px 0!important}.ofe .btn.grande{padding:16px!important}}
 .ofe .card{width:100%;max-width:460px;text-align:center}
 .ofe .t{font-size:26px;font-weight:900;color:var(--azul)}.ofe .dir{font-size:22px;font-weight:800;margin:12px 0 4px}
 .seg{font-size:46px;font-weight:900;color:var(--rojo)}
