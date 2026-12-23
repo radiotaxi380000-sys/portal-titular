@@ -82,6 +82,13 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="estado no" id="est"><span class="punto"></span><span id="estT">No estás en servicio</span></div>
     <div class="auto"><div class="nm"><small>MÓVIL</small><b id="aMov"></b></div><div class="pat" id="aPat">—</div></div>
     <div class="aviso hidden" id="otro"></div>
+    <div id="perfC" class="hidden" style="margin-top:12px;border-radius:16px;padding:14px;background:#fff4d6;border:2px solid #e0a800">
+      <div style="font-size:17px;font-weight:800;color:#5d4300">📸 Completá tu perfil</div>
+      <div style="font-size:14px;margin:4px 0 8px;color:#5d4300">Lo pide la nueva ordenanza de la Municipalidad: el pasajero tiene que ver tu foto y tu nombre. Es una sola vez.</div>
+      <div style="display:flex;gap:12px;align-items:center"><img id="pfImg" alt="" class="hidden" style="width:72px;height:72px;border-radius:50%;object-fit:cover"><label class="btn sec" style="margin:0;flex:1;text-align:center;cursor:pointer">📷 Sacarme una foto<input id="pfFoto" type="file" accept="image/*" capture="user" style="display:none"></label></div>
+      <div style="margin-top:8px;font-size:15px">Soy: <label><input type="radio" name="pfG" value="mujer"> Mujer</label> &nbsp; <label><input type="radio" name="pfG" value="hombre"> Hombre</label> &nbsp; <label><input type="radio" name="pfG" value="otro"> Prefiero no decir</label></div>
+      <button class="btn on" id="pfOk" style="margin-top:10px">Guardar</button><div class="err" id="pfErr"></div>
+    </div>
     <div id="baseC" class="hidden" style="margin-top:12px;border-radius:16px;padding:14px;background:#e8f5e9;border:2px solid #2e7d32">
       <div style="font-size:14px;color:#1b5e20;font-weight:700">🅿️ EN BASE · <span id="bNom"></span></div>
       <div style="font-size:30px;font-weight:900;color:#1b5e20;margin-top:2px" id="bPos"></div>
@@ -327,7 +334,13 @@ function mostrarAviso(a){
   else { bt("OK", "ok", "#0b3d91"); }
   $("avM").classList.remove("hidden");
 }
-async function tick(){
+let pfVisto = false, pfData = null;
+async function perfilChk(){ if(pfVisto) return; pfVisto = true;
+  try{ const d = await rpc("chofer_perfil_ver",{p_movil:mov,p_dni:dni}); if(d && d.ok && (!d.tiene_foto || !d.genero)){ $("perfC").classList.remove("hidden"); if(d.genero){ const r = document.querySelector('input[name=pfG][value="'+d.genero+'"]'); if(r) r.checked = true; } } }catch(e){ pfVisto = false; } }
+$("pfFoto").onchange = e => { const f = e.target.files && e.target.files[0]; if(!f) return; const img = new Image(); img.onload = () => { const S = 320, c = document.createElement("canvas"), k = Math.min(1, S/Math.max(img.width,img.height)); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height); pfData = c.toDataURL("image/jpeg",0.7); $("pfImg").src = pfData; $("pfImg").classList.remove("hidden"); URL.revokeObjectURL(img.src); }; img.src = URL.createObjectURL(f); };
+$("pfOk").onclick = async () => { const g = (document.querySelector('input[name=pfG]:checked')||{}).value || null; if(!pfData && !g){ $("pfErr").textContent = "Sacate la foto y elegí una opción."; return; } $("pfOk").disabled = true;
+  try{ const d = await rpc("chofer_perfil_guardar",{p_movil:mov,p_dni:dni,p_foto:pfData,p_genero:g}); if(d && d.ok){ $("pfErr").textContent = ""; pfVisto = false; $("perfC").classList.add("hidden"); perfilChk(); } else $("pfErr").textContent = d && d.error==="foto" ? "La foto no sirvió, probá otra." : "No se pudo guardar."; }catch(e){ $("pfErr").textContent = "Sin conexión. Probá de nuevo."; } $("pfOk").disabled = false; };
+async function tick(){ if(mov && dni) perfilChk();
   clearTimeout(loopT); if(!activo) return;
   try{ const d = await rpc("chofer_pos", {p_movil:mov, p_dni:dni, p_lat:pos?pos.latitude:null, p_lng:pos?pos.longitude:null, p_libre:libre, p_prec:pos&&pos.accuracy!=null?Math.round(pos.accuracy):null});
     if(d && d.ok && d.servicio === false){ parar(); return; }

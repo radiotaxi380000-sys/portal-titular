@@ -139,19 +139,24 @@ details.mas summary{color:var(--texto);font-size:15px}
     <div id="precio" class="hidden" style="background:#eef4ff;border-radius:12px;padding:12px;margin-top:10px"></div>
         <div class="seg2"><button type="button" id="cAhora" class="on">Ahora</button><button type="button" id="cRes">📅 Reservar</button></div>
     <label id="lRes" class="hidden">Día y hora<input id="fRes" type="datetime-local"></label>
-    <details class="mas"><summary>Más opciones (mascota, valijas, varios autos, pago…)</summary>
+    <details class="mas"><summary>Más opciones (chofer, quién viaja, mascota, valijas, pago…)</summary>
       <label>Tarifa<select id="fTar"><option value="1">Común</option><option value="2">Jubilados, fuerzas y salud</option></select></label>
       <label>Cantidad de autos<select id="fCant"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label>Preferencia de chofer<select id="fCho"><option value="">Indistinto</option><option value="mujer">Mujer</option><option value="hombre">Hombre</option></select></label>
+      <p class="sub" style="margin:2px 0 6px;font-size:13px">Según los autos disponibles. Si no hay, te lo manda la central.</p>
+      <label class="chk"><input type="checkbox" id="oOtro"> 🧍 Viaja otra persona (no yo)</label>
+      <label id="lOtro" class="hidden">¿Quién viaja?<input id="fOtro" maxlength="60" placeholder="Nombre de quien viaja"></label>
+      <label class="chk"><input type="checkbox" id="oMen"> 🧒 Viaja un menor de edad</label>
       <label class="chk"><input type="checkbox" id="oMas"> 🐕 Viajo con mascota</label>
       <label class="chk"><input type="checkbox" id="oVal"> 🧳 Llevo valijas o necesito el baúl</label>
       <label class="chk"><input type="checkbox" id="oSil"> ♿ Silla de ruedas o movilidad reducida</label>
       <label class="chk"><input type="checkbox" id="oBeb"> 👶 Viajo con bebé o cochecito</label>
-      <label>Forma de pago<select id="fPago"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Cuenta corriente (empresa)</option></select></label>
+      <label>Forma de pago<select id="fPago"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta de débito o crédito</option><option>Cuenta corriente (empresa)</option></select></label>
       <label id="lEmp" class="hidden">Empresa y quién autoriza<input id="fEmp" maxlength="80" placeholder="Ej.: Empresa SA – Juan Pérez"></label>
       <label>Comentario para el chofer<input id="fCom" maxlength="120" placeholder="Ej.: timbre 3B, espero en la esquina"></label>
     </details>
-    <div class="datos"><div class="dTit">Tus datos <span class="opc">(el celular es para que el chofer te pueda avisar)</span></div>
-      <div class="dRow"><input id="fNom" maxlength="60" autocomplete="given-name" placeholder="Nombre"><input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Celular *"></div></div>
+    <div class="datos"><div class="dTit">Tus datos <span class="opc">(te registrás con tu nombre y celular; el celular lo confirmamos con un SMS)</span></div>
+      <div class="dRow"><input id="fNom" maxlength="60" autocomplete="given-name" placeholder="Nombre *"><input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Celular *"></div></div>
     <div class="pie"><button class="btn pri" id="bPedir">Pedir taxi</button></div>
     <div class="err" id="pErr"></div>
   </div>
@@ -162,7 +167,8 @@ details.mas summary{color:var(--texto);font-size:15px}
       <div class="est" id="eTit">¡Tu taxi está en camino!</div>
       <div class="sub" id="eMin"></div>
       <div class="auto"><div class="nm"><small id="eMovL">TAXI R.A.</small><b id="eMov"></b></div><div class="pat" id="ePat">—</div></div>
-      <div class="sub" id="eCho"></div>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><img id="eFoto" alt="Foto del chofer" class="hidden" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #d6deeb"><div><div class="sub" id="eCho"></div><div class="sub" id="eCal"></div></div></div>
+      <button class="btn sec" id="bComp" type="button" style="margin-top:10px">📤 Compartir mi viaje</button>
       <div id="eMsg" style="margin-top:10px;border:1px solid #d6deeb;border-radius:12px;padding:10px">
         <b style="font-size:14px">💬 Mensajes con el chofer</b>
         <div id="eMsgs" style="font-size:15px;margin-top:4px"></div>
@@ -180,13 +186,21 @@ details.mas summary{color:var(--texto);font-size:15px}
       <a class="btn ok hidden" id="bWa" href="#" target="_blank" rel="noopener" style="background:#25d366;text-decoration:none">💬 Pedir por WhatsApp</a>
       <a class="btn pri" href="tel:+543414380000" style="text-decoration:none">📞 Llamar al 4-380.000</a>
     </div>
-    <div id="eFin" class="hidden"><div class="est" id="eFinT"></div></div>
+    <div id="eFin" class="hidden"><div class="est" id="eFinT"></div>
+      <div id="eCalif" class="hidden" style="margin-top:10px;background:#eef4ff;border-radius:12px;padding:12px">
+        <b>¿Cómo estuvo el viaje?</b><div id="eEst" style="display:inline-block;font-size:34px;margin:6px 0;cursor:pointer;letter-spacing:4px">☆☆☆☆☆</div>
+        <input id="eCom" maxlength="200" placeholder="Comentario, queja o sugerencia (opcional)" style="width:100%">
+        <button class="btn pri" id="bCal" type="button">Enviar</button><div class="sub" id="eCalOk"></div></div></div>
     <div id="avP" class="hidden" style="margin-top:12px;background:#eef4ff;border-radius:12px;padding:10px 12px;font-size:14px">🔔 <b>¿Te avisamos cuando venga el taxi?</b> Así no tenés que tener esta pantalla abierta.
       <button class="btn pri" id="bAvP" style="margin-top:8px;padding:12px">🔔 Sí, avisame</button></div>
     <button class="btn sec" id="bCanc">Cancelar el pedido</button>
     <button class="btn sec hidden" id="bOtro">Pedir otro taxi</button>
   </div>
 </div>
+<div id="cMot" style="position:fixed;inset:0;background:#0008;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px"><div style="background:#fff;border-radius:16px;padding:18px;max-width:380px;width:100%">
+  <h3 style="margin:0 0 6px">¿Por qué cancelás?</h3><p class="sub" style="margin:0 0 8px">Nos ayuda a mejorar.</p>
+  <div id="cMotL"><button class="btn sec" data-m="Ya no lo necesito">Ya no lo necesito</button><button class="btn sec" data-m="Tarda mucho">Tarda mucho</button><button class="btn sec" data-m="Me equivoqué de dirección">Me equivoqué de dirección</button><button class="btn sec" data-m="Conseguí otro medio">Conseguí otro medio</button><button class="btn sec" data-m="Otro">Otro motivo</button></div>
+  <button class="btn" id="cMotX" style="background:none;color:#555">Volver</button></div></div>
 <div id="ver"><div class="vc"><h3>Confirmá tu celular</h3>
 <p id="vTxt">Te mandamos un SMS con un código de 4 números.</p>
 <input id="vCod" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="····">
@@ -209,7 +223,8 @@ const icTaxi = L.divIcon({className:"", html:'<div class="taxi-ic">'+ICTAXI+'</d
 const icYo = L.divIcon({className:"", html:'<div class="yo-ic"></div>', iconSize:[22,22], iconAnchor:[11,11]});
 let yo = L.marker(mapa.getCenter(), {icon:icYo, draggable:true}).addTo(mapa), capa = L.layerGroup().addTo(mapa), miTaxi = null;
 let ped = null; try{ ped = JSON.parse(st.get("pd_actual")||"null"); }catch(e){}
-{ const q = new URLSearchParams(location.search); if(q.get("p") && q.get("t")){ ped = {id:q.get("p"), token:q.get("t")}; st.set("pd_actual", JSON.stringify(ped)); } }
+let VISTA = false;
+{ const q = new URLSearchParams(location.search); if(q.get("p") && q.get("t")){ ped = {id:q.get("p"), token:q.get("t")}; VISTA = q.get("s") === "1"; if(!VISTA) st.set("pd_actual", JSON.stringify(ped)); } }
 $("fNom").value = st.get("pd_nom") || ""; $("fTel").value = st.get("pd_tel") || "";
 
 mapa.on("move", () => { if(!ped) yo.setLatLng(mapa.getCenter()); });
@@ -308,6 +323,7 @@ $("vRe").onclick=()=>vMandar(); $("vNo").onclick=()=>{ vCerrar(false); $("fTel")
 $("bPedir").onclick = async () => {
   const nom = $("fNom").value.trim(), tel = $("fTel").value.trim(), dir = $("fDir").value.trim();
   const td = tel.replace(/\D/g,"").length; if(td < 8){ $("pErr").textContent = td ? "Revisá el celular: faltan números." : "Poné tu celular así el chofer te puede avisar."; $("fTel").focus(); return; }
+  if(nom.length < 2){ $("pErr").textContent = "Poné tu nombre para registrarte."; $("fNom").focus(); return; }
   if(dir.length < 3){ $("pErr").textContent = "Escribí la dirección o una referencia."; return; }
   $("bPedir").disabled = true; $("pErr").textContent = "";
   const c = await puntoPedido(dir);
@@ -323,8 +339,9 @@ $("bPedir").onclick = async () => {
 };
 
 function mostrarEstado(){ if("PushManager" in window && "Notification" in window && Notification.permission !== "denied"){ $("avP").classList.remove("hidden"); if(Notification.permission === "granted") setTimeout(() => avisosP(false), 300); } setTimeout(() => mapa.invalidateSize(), 60); $("vPedir").classList.add("hidden"); $("vEst").classList.remove("hidden"); capa.clearLayers(); yo.dragging.disable(); }
+function calificar(mv){ const box = $("eCalif"); box.dataset.m = mv; box.classList.remove("hidden"); }
 function fin(txt){ $("avP").classList.add("hidden"); setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen","eRes"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); st.set("pd_actual", null); ped = null; }
-let ultimo = "";
+let ultimo = "", fotoDe = null, ultMovil = null;
 async function seguir(){
   if(!ped) return;
   try{ const d = await rpc("pedido_ver", {p_id:ped.id, p_token:ped.token});
@@ -343,6 +360,9 @@ async function seguir(){
     if(d.estado === "aceptado" || d.estado === "llego" || enVivo){
       $("eMov").textContent = d.ra || d.movil; $("eMovL").textContent = d.ra ? "TAXI R.A." : "MÓVIL"; $("ePat").textContent = d.patente ? fmtPat(d.patente) : "—";
       $("eCho").textContent = d.chofer ? "Chofer: " + d.chofer + (d.modelo ? " · " + d.modelo : "") : "";
+      $("eCal").textContent = d.calif && d.calif.n ? "⭐ " + String(d.calif.prom).replace(".",",") + " (" + d.calif.n + (d.calif.n===1 ? " calificación)" : " calificaciones)") : "Todavía sin calificaciones";
+      if(d.foto && fotoDe !== ped.id){ fotoDe = ped.id; rpc("pedido_foto",{p_id:ped.id,p_token:ped.token}).then(r => { if(r && r.foto){ $("eFoto").src = r.foto; $("eFoto").classList.remove("hidden"); } }).catch(()=>{}); }
+      ultMovil = d.movil;
       const llegaYa = d.estado === "llego" || (enVivo && d.km != null && d.km < 0.08);
       $("eTit").textContent = llegaYa ? "🚕 ¡Tu taxi llegó!" : "¡Tu taxi está en camino!";
       $("eMin").textContent = llegaYa ? "Te está esperando en " + (d.dir||"el lugar") + "." : d.min ? "Llega en aprox. " + d.min + " min" : "";
@@ -353,7 +373,7 @@ async function seguir(){
       $("eMsg").classList.toggle("hidden", enVivo && d.estado === "despachado"); pintarMsgP(d.msgs||[]);
     } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
     if(d.estado === "abordo"){ fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); return; }
-    if(d.estado === "terminado"){ fin("¡Gracias por viajar con la 380!"); return; }
+    if(d.estado === "terminado"){ const mv = d.movil; fin("¡Gracias por viajar con la 380!"); if(mv && !VISTA) calificar(mv); return; }
     if(enVivo){ ultimo = d.estado; setTimeout(seguir, 5000); return; }
     if(d.estado === "despachado"){ fin(d.ra ? "🚕 ¡Ya sale tu taxi! Va el taxi R.A. " + d.ra + (d.patente ? " (patente " + fmtPat(d.patente) + ")" : "") + "." : d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); return; }
     if(d.estado === "cancelado"){ fin("El pedido se canceló."); return; }
@@ -377,9 +397,23 @@ $("eFr").addEventListener("click", async e=>{ const c=e.target.dataset.c; if(!c|
     if(d.ok){ const v=await rpc("pedido_ver",{p_id:ped.id,p_token:ped.token}); pintarMsgP(v.msgs||[]); } }
   catch(x){ $("eMsgErr").textContent="Sin conexión. Probá de nuevo."; }
   setTimeout(()=>e.target.disabled=false,1500); });
-$("bCanc").onclick = async () => { if(!ped || !confirm("¿Cancelar el pedido?")) return; try{ await rpc("pedido_cancelar", {p_id:ped.id, p_token:ped.token}); }catch(e){} fin(ped && ped.reserva ? "Cancelaste la reserva." : "Pediste cancelar el viaje."); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } };
+$("bCanc").onclick = () => { if(ped) $("cMot").style.display = "flex"; };
+$("cMotX").onclick = () => { $("cMot").style.display = "none"; };
+$("cMotL").addEventListener("click", async e => { const b = e.target.closest("[data-m]"); if(!b || !ped) return; let m = b.dataset.m;
+  if(m === "Otro"){ const t = prompt("Contanos el motivo:", ""); if(t === null) return; m = "Otro: " + t; }
+  $("cMot").style.display = "none";
+  try{ await rpc("pedido_cancelar_motivo", {p_id:ped.id, p_token:ped.token, p_motivo:m}); }catch(e){} fin(ped && ped.reserva ? "Cancelaste la reserva." : "Pediste cancelar el viaje."); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } });
 $("bWa").addEventListener("click", () => { if(ped) rpc("pedido_whatsapp", {p_id:ped.id, p_token:ped.token}).catch(()=>{}); setTimeout(() => fin("Seguí el pedido por WhatsApp 💬"), 400); });
 $("bOtro").onclick = () => { location.reload(); };
+let estrellas = 0;
+$("eEst").onclick = e => { const r = e.target.getBoundingClientRect(); const w = e.target.offsetWidth || 1; estrellas = Math.min(5, Math.max(1, Math.ceil((e.clientX - e.target.getBoundingClientRect().left) / (w/5)))); $("eEst").textContent = "★".repeat(estrellas) + "☆".repeat(5-estrellas); };
+$("bCal").onclick = async () => { if(!estrellas){ $("eCalOk").textContent = "Tocá las estrellas."; return; } $("bCal").disabled = true;
+  try{ await rpc("pasajero_calificar", {p_movil:$("eCalif").dataset.m, p_estrellas:estrellas, p_comentario:$("eCom").value.trim(), p_contacto:st.get("pd_tel")||""}); $("eCalOk").textContent = "¡Gracias por tu opinión!"; $("bCal").classList.add("hidden"); }catch(e){ $("eCalOk").textContent = "Sin conexión. Probá de nuevo."; $("bCal").disabled = false; } };
+$("bComp").onclick = async () => { if(!ped) return; const u = location.origin + "/pedir/?p=" + ped.id + "&t=" + ped.token + "&s=1";
+  const txt = "Seguí mi viaje en Taxi 380.000 en vivo:";
+  try{ if(navigator.share){ await navigator.share({title:"Mi viaje", text:txt, url:u}); return; } }catch(e){ return; }
+  try{ await navigator.clipboard.writeText(txt + " " + u); alert("Copiamos el enlace: pegalo en WhatsApp para compartir tu viaje."); }catch(e){ prompt("Copiá este enlace y compartilo:", u); } };
+if(VISTA){ ["bCanc","eMsg","avP","bComp"].forEach(i => { const el = $(i); if(el) el.style.display = "none"; }); }
 
 
 
@@ -403,11 +437,15 @@ let reservar = false;
 $("cAhora").onclick = () => { reservar = false; $("cAhora").className = "on"; $("cRes").className = ""; $("lRes").classList.add("hidden"); botonTxt(); };
 $("cRes").onclick = () => { reservar = true; $("cRes").className = "on"; $("cAhora").className = ""; $("lRes").classList.remove("hidden");
   if(!$("fRes").value){ const d = new Date(Date.now()+60*60000); d.setMinutes(Math.ceil(d.getMinutes()/15)*15,0,0); $("fRes").value = new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,16); } botonTxt(); };
+$("oOtro").onchange = () => $("lOtro").classList.toggle("hidden", !$("oOtro").checked);
 $("fPago").onchange = () => $("lEmp").classList.toggle("hidden", !/Cuenta/.test($("fPago").value));
 $("fCant").onchange = botonTxt;
 function botonTxt(){ const n = +$("fCant").value; $("bPedir").textContent = reservar ? "📅 Reservar " + (n>1 ? n + " taxis" : "taxi") : "🚕 Pedir " + (n>1 ? n + " taxis" : "taxi"); }
 function opcionesTxt(){ const o = [];
   if(+$("fCant").value > 1) o.push("🚕 " + $("fCant").value + " autos");
+  if($("fCho").value) o.push($("fCho").value==="mujer" ? "👩 Prefiere chofer mujer" : "👨 Prefiere chofer hombre");
+  if($("oOtro").checked) o.push("🧍 Viaja otra persona" + ($("fOtro").value.trim() ? ": " + $("fOtro").value.trim() : ""));
+  if($("oMen").checked) o.push("🧒 Viaja un menor");
   if($("oMas").checked) o.push("🐕 Con mascota"); if($("oVal").checked) o.push("🧳 Valijas/baúl"); if($("oSil").checked) o.push("♿ Silla de ruedas"); if($("oBeb").checked) o.push("👶 Bebé/cochecito");
   o.push("💵 " + $("fPago").value + (/Cuenta/.test($("fPago").value) && $("fEmp").value.trim() ? ": " + $("fEmp").value.trim() : ""));
   if($("fCom").value.trim()) o.push("💬 " + $("fCom").value.trim());
