@@ -169,6 +169,7 @@ details.mas summary{color:var(--texto);font-size:15px}
   <div id="vEst" class="hidden">
     <div class="buscando" id="eBus"><div class="rueda"></div><div><div class="est">Buscando tu taxi…</div><div class="sub" id="eBusT">Le estamos avisando al taxi libre más cercano.</div></div></div>
     <div id="eOk" class="hidden">
+      <button type="button" id="bVoz" style="float:right;border:1px solid #c9d3e3;background:#fff;border-radius:20px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;color:#0b3d91">🔊 Voz</button>
       <div class="est" id="eTit">¡Tu taxi está en camino!</div>
       <div class="sub" id="eMin"></div>
       <div class="auto"><div class="nm"><small id="eMovL">TAXI R.A.</small><b id="eMov"></b></div><div class="pat" id="ePat">—</div></div>
@@ -350,6 +351,16 @@ function mostrarEstado(){ try{ $("gripT").style.display = "none"; }catch(e){}  i
 function calificar(mv){ const box = $("eCalif"); box.dataset.m = mv; box.classList.remove("hidden"); }
 function fin(txt){ $("avP").classList.add("hidden"); setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen","eRes"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); st.set("pd_actual", null); ped = null; }
 let ultimo = "", fotoDe = null, ultMovil = null;
+/* Voz: la app le avisa al pasajero en voz alta (solo con la app abierta) */
+let vozOn = true; try{ vozOn = localStorage.getItem("pd_voz") !== "0"; }catch(e){}
+const dichos = {};
+function vozBtn(){ const b = $("bVoz"); if(b) b.textContent = vozOn ? "🔊 Voz" : "🔇 Sin voz"; }
+function hablar(t, clave){ try{ if(!vozOn || VISTA || !("speechSynthesis" in window)) return; if(clave){ if(dichos[clave]) return; dichos[clave] = 1; }
+  const u = new SpeechSynthesisUtterance(String(t).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,"").trim()); u.lang = "es-AR"; u.rate = 1; const vs = speechSynthesis.getVoices(); const v = vs.find(x => /^es[-_]AR/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang)); if(v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){} }
+const deletrear = p => String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,"").split("").join(" ");
+document.addEventListener("click", function desbloq(){ try{ if("speechSynthesis" in window){ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } }catch(e){} document.removeEventListener("click", desbloq, true); }, true);
+setTimeout(() => { vozBtn(); const b = $("bVoz"); if(b) b.onclick = () => { vozOn = !vozOn; try{ localStorage.setItem("pd_voz", vozOn ? "1" : "0"); }catch(e){} vozBtn(); if(vozOn) hablar("Listo, te aviso en voz alta"); }; }, 0);
 async function seguir(){
   if(!ped) return;
   try{ const d = await rpc("pedido_ver", {p_id:ped.id, p_token:ped.token});
@@ -377,14 +388,17 @@ async function seguir(){
       if(d.tlat){ if(!miTaxi) miTaxi = L.marker([d.tlat,d.tlng], {icon:icTaxi}).addTo(mapa); else miTaxi.setLatLng([d.tlat,d.tlng]);
         if(ultimo !== d.estado) mapa.fitBounds([[d.lat,d.lng],[d.tlat,d.tlng]], {padding:[60,60], maxZoom:16}); }
       if(ultimo !== d.estado && navigator.vibrate) navigator.vibrate([200,100,200]);
+      { const quien = (d.ra ? "taxi R A " + d.ra : d.movil ? "móvil " + d.movil : "taxi") + (d.patente ? ", patente " + deletrear(d.patente) : "");
+        if(llegaYa) hablar("Tu taxi llegó. Te está esperando el " + quien + ".", "llego" + ped.id);
+        else hablar("Tu taxi está en camino. Va el " + quien + (d.min ? ". Llega en unos " + d.min + " minutos." : "."), "camino" + ped.id); }
       $("bCanc").classList.toggle("hidden", d.estado === "llego" || enVivo);
       $("eMsg").classList.toggle("hidden", enVivo && d.estado === "despachado"); pintarMsgP(d.msgs||[]);
     } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
-    if(d.estado === "abordo"){ fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); return; }
+    if(d.estado === "abordo"){ hablar("¡Buen viaje!", "abordo" + ped.id); fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); return; }
     if(d.estado === "terminado"){ const mv = d.movil; fin("¡Gracias por viajar con la 380!"); if(mv && !VISTA) calificar(mv); return; }
     if(enVivo){ ultimo = d.estado; setTimeout(seguir, 5000); return; }
-    if(d.estado === "despachado"){ fin(d.ra ? "🚕 ¡Ya sale tu taxi! Va el taxi R.A. " + d.ra + (d.patente ? " (patente " + fmtPat(d.patente) + ")" : "") + "." : d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); return; }
-    if(d.estado === "cancelado"){ fin("El pedido se canceló."); return; }
+    if(d.estado === "despachado"){ hablar("Ya sale tu taxi." + (d.ra ? " Va el taxi R A " + d.ra + (d.patente ? ", patente " + deletrear(d.patente) : "") + "." : d.movil ? " Va el móvil " + d.movil + "." : ""), "desp" + ped.id); fin(d.ra ? "🚕 ¡Ya sale tu taxi! Va el taxi R.A. " + d.ra + (d.patente ? " (patente " + fmtPat(d.patente) + ")" : "") + "." : d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); return; }
+    if(d.estado === "cancelado"){ hablar("Tu pedido se canceló.", "canc" + ped.id); fin("El pedido se canceló."); return; }
     if(d.estado === "whatsapp"){ fin("Seguí el pedido por WhatsApp 💬"); return; }
     ultimo = d.estado;
   }catch(e){}
@@ -397,7 +411,7 @@ function escP(t){return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;"
 function pintarMsgP(M){
   $("eMsgs").innerHTML = M.length ? M.map(x=>`<div style="margin:3px 0;${x.de==="chofer"?"font-weight:800;color:#0b3d91":"color:#5b6678"}">${x.de==="chofer"?"🚕 Chofer":"Vos"} (${escP(x.hora)}): ${escP(x.texto)}</div>`).join("") : '<div style="color:#5b6678;font-size:14px">Si necesitás avisarle algo, tocá un mensaje.</div>';
   const ult=M.filter(x=>x.de==="chofer").map(x=>x.id).pop();
-  if(msgPV!==null && ult && ult!==msgPV && navigator.vibrate) navigator.vibrate([300,100,300]); msgPV = ult||msgPV||0;
+  if(msgPV!==null && ult && ult!==msgPV){ if(navigator.vibrate) navigator.vibrate([300,100,300]); const um = M.filter(x=>x.de==="chofer").pop(); if(um) hablar("Mensaje del chofer: " + um.texto); } msgPV = ult||msgPV||0;
   if(!$("eFr").dataset.ok){ $("eFr").dataset.ok=1; $("eFr").innerHTML=FRP.map(f=>`<button class="btn sec" data-c="${f[0]}" style="width:auto;margin:0;padding:10px 12px;font-size:15px">${f[1]}</button>`).join(""); } }
 $("eFr").addEventListener("click", async e=>{ const c=e.target.dataset.c; if(!c||!ped) return; e.target.disabled=true;
   try{ const d=await rpc("pasajero_mensaje",{p_id:ped.id,p_token:ped.token,p_codigo:c});
