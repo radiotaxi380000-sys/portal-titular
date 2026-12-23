@@ -150,6 +150,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <button class="btn pri" id="bLle">✅ Llegué</button>
       <button class="btn pri" id="bAbo">🧍 Subió el pasajero</button>
       <button class="btn on" id="bFin">🏁 Terminé el viaje</button>
+      <button class="btn sec hidden" id="bNoSub" style="border-color:#c0392b;color:#c0392b;font-weight:800">🚫 El pasajero no está / no subió</button>
       <button class="btn sec" id="bVCan">No puedo ir (vuelve a la central)</button>
     </div>
   </div>
@@ -400,7 +401,7 @@ async function tick(){ if(mov && dni) perfilChk();
       if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
         pintarMsgs(viaje); { const yaAv = (viaje.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||"")); const av = $("viaAvi"); const mostrar = viaje.wa && !yaAv && (viaje.estado==="aceptado"||viaje.estado==="llego"); av.classList.toggle("hidden", !mostrar); if(mostrar) av.textContent = viaje.estado==="aceptado" ? "📲 Cuando llegues tocá ✅ Llegué: así le avisa al pasajero. El sistema no le manda aviso." : "📲 Avisale al pasajero que llegaste: tocá 📍 Ya llegué."; } $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
-        $("bLle").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bVCan").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bAbo").classList.toggle("hidden", viaje.estado === "abordo"); }
+        $("bLle").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bVCan").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bAbo").classList.toggle("hidden", viaje.estado === "abordo"); $("bFin").classList.toggle("hidden", viaje.estado !== "abordo"); $("bNoSub").classList.toggle("hidden", viaje.estado !== "llego"); }
       $("gps").textContent = pos ? "📍 Ubicación activa · " + (viaje ? "en viaje" : libre ? "te pueden llegar pedidos" : "no te llegan pedidos") : $("gps").textContent;
     }
   }catch(e){}
@@ -408,7 +409,7 @@ async function tick(){ if(mov && dni) perfilChk();
 }
 let segT = null;
 function cuenta(s){ clearInterval(segT); let n = s; $("oSeg").textContent = n; segT = setInterval(() => { n--; $("oSeg").textContent = Math.max(0,n); if(n <= 0){ clearInterval(segT); $("vOfe").classList.add("hidden"); } }, 1000); }
-async function accion(a, id){ try{ const d = await rpc("chofer_pedido", {p_movil:mov, p_dni:dni, p_id:id, p_accion:a}); if(d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); }
+async function accion(a, id){ try{ const d = await rpc("chofer_pedido", {p_movil:mov, p_dni:dni, p_id:id, p_accion:a}); if(d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); if(d.error === "no_subio") alert("Primero tocá \"Subió el pasajero\". Si el pasajero no está, tocá \"El pasajero no está / no subió\"."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); }
 
 const EST={aceptado:"Aceptado",llego:"Llegaste",abordo:"A bordo",terminado:"Terminado",cancelado:"Cancelado",despachado:"Pasó a la central",central:"Volvió a la central"};
 const escH=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -460,6 +461,7 @@ $("bRec").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.ad
 $("bLle").onclick = async () => { if(!viaje) return; const v = viaje; if(v.wa && !(v.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||""))){ try{ await rpc("chofer_mensaje",{p_movil:mov,p_dni:dni,p_id:v.id,p_codigo:"llegue"}); }catch(e){} } accion("llegue", v.id); };
 $("bAbo").onclick = () => viaje && accion("abordo", viaje.id);
 $("bFin").onclick = () => { if(viaje && confirm("¿Terminaste el viaje?")) accion("terminar", viaje.id); };
+$("bNoSub").onclick = () => { if(viaje && confirm("¿El pasajero no está o no subió? El pedido vuelve a la central para que lo llamen.")) accion("no_subio", viaje.id); };
 $("bVCan").onclick = () => { if(viaje && confirm("¿No podés ir? El pedido vuelve a la central.")) accion("cancelar", viaje.id); };
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && activo){ despertar(); tick(); dmCargar(); } });
 if(mov && dni) llamar("ver", "lErr");
