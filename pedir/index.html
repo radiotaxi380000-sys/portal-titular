@@ -75,6 +75,11 @@ header b{font-size:17px;letter-spacing:-.2px}header small{color:var(--suave);opa
 .hTel{margin-left:auto;width:40px;height:40px;border-radius:50%;background:var(--gris);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px}
 .panel{border-radius:24px 24px 0 0;box-shadow:0 -10px 30px rgba(15,23,42,.14);padding:8px 18px 0;margin-top:-18px;position:relative;z-index:500;max-height:66vh}
 .grip{width:42px;height:5px;border-radius:3px;background:#d5dae2;margin:2px auto 12px}
+.grip{width:56px;height:6px;margin:0 auto 4px;cursor:grab}
+.gripz{padding:6px 0 10px;margin:-6px 0 0;touch-action:none;cursor:grab}
+.gripz small{display:block;text-align:center;font-size:11px;color:#8a97ab;margin-top:2px}
+.panel{transition:max-height .25s ease}
+.panel.alto{max-height:88vh}
 h2{font-size:24px;font-weight:800;letter-spacing:-.4px;margin:2px 0 12px}
 label{font-weight:600;font-size:12px;color:var(--suave);text-transform:none}
 input,select{border:0;background:var(--gris);border-radius:10px;font-size:16px;padding:13px 12px}
@@ -120,7 +125,7 @@ details.mas summary{color:var(--texto);font-size:15px}
 <body>
 <header><img src="../icono-192.png" alt=""><div><b>Taxi 380mil</b><small>Rosario · Tarifa municipal · 24 hs</small></div><a class="hTel" href="tel:+543414380000" aria-label="Llamar">📞</a></header>
 <div id="mapa"></div>
-<div class="panel"><div class="grip"></div>
+<div class="panel"><div class="gripz" id="gripZ"><div class="grip"></div><small id="gripT">Deslizá hacia arriba para ver todas las opciones</small></div>
   
 
   <div id="vPedir">
@@ -338,7 +343,7 @@ $("bPedir").onclick = async () => {
   $("bPedir").disabled = false;
 };
 
-function mostrarEstado(){ if("PushManager" in window && "Notification" in window && Notification.permission !== "denied"){ $("avP").classList.remove("hidden"); if(Notification.permission === "granted") setTimeout(() => avisosP(false), 300); } setTimeout(() => mapa.invalidateSize(), 60); $("vPedir").classList.add("hidden"); $("vEst").classList.remove("hidden"); capa.clearLayers(); yo.dragging.disable(); }
+function mostrarEstado(){ try{ $("gripT").style.display = "none"; }catch(e){}  if("PushManager" in window && "Notification" in window && Notification.permission !== "denied"){ $("avP").classList.remove("hidden"); if(Notification.permission === "granted") setTimeout(() => avisosP(false), 300); } setTimeout(() => mapa.invalidateSize(), 60); $("vPedir").classList.add("hidden"); $("vEst").classList.remove("hidden"); capa.clearLayers(); yo.dragging.disable(); }
 function calificar(mv){ const box = $("eCalif"); box.dataset.m = mv; box.classList.remove("hidden"); }
 function fin(txt){ $("avP").classList.add("hidden"); setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen","eRes"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); st.set("pd_actual", null); ped = null; }
 let ultimo = "", fotoDe = null, ultMovil = null;
@@ -405,6 +410,17 @@ $("cMotL").addEventListener("click", async e => { const b = e.target.closest("[d
   try{ await rpc("pedido_cancelar_motivo", {p_id:ped.id, p_token:ped.token, p_motivo:m}); }catch(e){} fin(ped && ped.reserva ? "Cancelaste la reserva." : "Pediste cancelar el viaje."); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } });
 $("bWa").addEventListener("click", () => { if(ped) rpc("pedido_whatsapp", {p_id:ped.id, p_token:ped.token}).catch(()=>{}); setTimeout(() => fin("Seguí el pedido por WhatsApp 💬"), 400); });
 $("bOtro").onclick = () => { location.reload(); };
+/* Panel deslizable: hacia arriba se agranda y abre las opciones; hacia abajo vuelve */
+(function(){ const P = document.querySelector(".panel"), Z = $("gripZ"); let y0 = null;
+  function alto(on){ P.classList.toggle("alto", on); const d = document.querySelector("details.mas"); if(d && !$("vPedir").classList.contains("hidden")) d.open = on; $("gripT").textContent = on ? "Deslizá hacia abajo para ver el mapa" : "Deslizá hacia arriba para ver todas las opciones"; setTimeout(() => { try{ mapa.invalidateSize(); }catch(e){} }, 280); }
+  Z.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; }, {passive:true});
+  Z.addEventListener("touchend", e => { if(y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if(dy < -25) alto(true); else if(dy > 25) alto(false); else alto(!P.classList.contains("alto")); });
+  Z.addEventListener("click", e => { if(!("ontouchstart" in window)) alto(!P.classList.contains("alto")); });
+  // Si el panel está arriba de todo y lo siguen bajando con el dedo, se achica
+  let y1 = null; P.addEventListener("touchstart", e => { y1 = P.scrollTop <= 0 ? e.touches[0].clientY : null; }, {passive:true});
+  P.addEventListener("touchend", e => { if(y1 === null || !P.classList.contains("alto")) return; if(e.changedTouches[0].clientY - y1 > 70) alto(false); y1 = null; }, {passive:true});
+  const D = document.querySelector("details.mas"); if(D) D.addEventListener("toggle", () => { if(D.open && !P.classList.contains("alto")) { P.classList.add("alto"); $("gripT").textContent = "Deslizá hacia abajo para ver el mapa"; setTimeout(() => { try{ mapa.invalidateSize(); }catch(e){} }, 280); } });
+})();
 let estrellas = 0;
 $("eEst").onclick = e => { const r = e.target.getBoundingClientRect(); const w = e.target.offsetWidth || 1; estrellas = Math.min(5, Math.max(1, Math.ceil((e.clientX - e.target.getBoundingClientRect().left) / (w/5)))); $("eEst").textContent = "★".repeat(estrellas) + "☆".repeat(5-estrellas); };
 $("bCal").onclick = async () => { if(!estrellas){ $("eCalOk").textContent = "Tocá las estrellas."; return; } $("bCal").disabled = true;
