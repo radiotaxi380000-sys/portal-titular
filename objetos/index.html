@@ -58,6 +58,8 @@
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-gesture-handling@1.2.2/dist/leaflet-gesture-handling.min.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet-gesture-handling@1.2.2/dist/leaflet-gesture-handling.min.js"></script>
 </head>
 <body>
 <header><div class="hd"><img src="../icono-192.png" alt=""><h1><small>RADIO TAXI 380MIL · CENTRAL</small>Autorizados y objetos perdidos</h1><span class="yo" id="yo"></span></div></header>
@@ -199,7 +201,7 @@
             <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button id="cvEnviar" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer">🚕 Enviar a los choferes</button><button id="cvCerrar" type="button" style="background:none;border:0;color:#5b6b85;text-decoration:underline;cursor:pointer">Cancelar</button><span id="cvMsg" style="font-size:14px;font-weight:600"></span></div>
           </div>
           <div id="mpLista" style="margin-bottom:16px"></div>
-          <div id="mpBus" style="margin-bottom:12px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>🔎 Buscar un viaje</b><input id="mpBusQ" placeholder="Dirección, nombre, teléfono o móvil" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--borde);border-radius:8px;font-size:15px"><button class="b pri" id="mpBusB">Buscar</button></div><div class="m" style="margin-top:4px">Busca en los viajes de los últimos 4 meses (los de la app y WhatsApp).</div><div id="mpBusR"></div></div>
+          <div id="mpBusV" style="margin-bottom:12px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>🔎 Buscar un viaje</b><input id="mpBusQ" placeholder="Dirección, nombre, teléfono o móvil" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--borde);border-radius:8px;font-size:15px"><button class="b pri" id="mpViajeB">Buscar</button></div><div class="m" style="margin-top:4px">Busca en los viajes de los últimos 4 meses (los de la app y WhatsApp).</div><div id="mpBusR"></div></div>
           <details id="mpCerr" class="hidden" style="margin-bottom:16px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700"><span id="mpCerrT"></span></summary><div id="mpCerrL"></div></details>
           <div class="mpsec">🚕 Móviles en servicio</div>
           <div id="mpServ"></div>
@@ -208,6 +210,7 @@
           <div class="mpsec" style="display:flex;justify-content:space-between;align-items:center">🗺️ Mapa <label style="font-size:13px;font-weight:600;color:#5b6b85"><input type="checkbox" id="mpZonas"> zonas con pasajeros y puntos</label></div>
           <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;flex-wrap:wrap"><input id="mpBus" placeholder="Buscar móvil (ej.: 872)" inputmode="numeric" style="width:180px;padding:7px 9px;border:1px solid #c9d3e3;border-radius:8px"><button id="mpBusB" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-weight:700;cursor:pointer">🔎 Ver en el mapa</button><span id="mpBusMsg" style="font-size:13px;font-weight:600"></span></div>
           <div id="mpMapa" style="height:460px;border:1px solid var(--borde);border-radius:14px"></div>
+          <div style="font-size:12px;color:#5b6b85;margin-top:2px">🖱️ La ruedita del mouse baja la pantalla; para hacer zoom en el mapa mantené apretada <b>Ctrl</b>.</div>
           <div style="font-size:12px;color:#5b6b85;margin-top:4px">🟢 libre · 🟠 ocupado · gris = última ubicación de hace más de 10 min (cerró la página o el celu no la manda)</div>
           <div class="m" style="margin-top:4px">Solo aparecen en el mapa los autos que mandan su ubicación.</div>
           <div style="margin-top:12px;border:2px solid #0b3d91;border-radius:14px;padding:12px;background:#f5f8ff">
@@ -744,7 +747,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-22f";
+const VERSION = "2026-12-22g";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -833,7 +836,7 @@ $("qrSB").onclick = async () => { const t=$("qrS").value.trim(); if(t.length<3){
 /* ---------- Pedidos por la app (mapa) ---------- */
 $("mpVidB").onclick = () => { const v = $("mpVid"); v.classList.toggle("hidden"); if(!v.classList.contains("hidden")) v.play().catch(()=>{}); else v.pause(); };
 let mpMk = {}, mpT = [], mpP = [], mpExtra = null, mpCapaX = null, mpM = null, mpCapa = null, mpVistos = new Set(), mpPrimera = true;
-function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa").setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
+function mpAbrir(){ if(!window.L) return; if(!mpM){ mpM = L.map("mpMapa", {gestureHandling:true, gestureHandlingOptions:{text:{touch:"Para mover el mapa usá dos dedos", scroll:"Para acercar o alejar el mapa, mantené apretada la tecla Ctrl mientras girás la ruedita", scrollMac:"Para acercar o alejar el mapa, mantené apretada ⌘ mientras girás la ruedita"}, duration:1200}}).setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mpM); mpCapa = L.layerGroup().addTo(mpM); } setTimeout(() => mpM.invalidateSize(), 50); mpCargar(); }
 function mpIc(html){ return L.divIcon({className:"", html, iconSize:[30,30], iconAnchor:[15,15]}); }
 const mpTxt = {reserva:"📅 RESERVA · cargala en el sistema", buscando:"⏳ Buscando taxi…", aceptado:"✅ En camino", llego:"✅ Taxi en la puerta", abordo:"🟢 OCUPADO · pasajero a bordo", central:"🔴 DESPACHALO POR EL SISTEMA y tocá ✔ con el móvil"};
 const mpFue = p => p.estado==="llego" && !!p.se_alejo;
@@ -902,7 +905,7 @@ async function mpBuscar(){ const q = $("mpBusQ").value.trim(), R = $("mpBusR"); 
     const fh = t => new Date(t).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
     R.innerHTML = !L.length ? '<div class="m" style="margin-top:6px">No encontré viajes con eso.</div>' : '<div class="m" style="margin:6px 0">' + L.length + (L.length>=40?" (los 40 más nuevos)":"") + ' viajes:</div>' + L.map(x => `<div style="border-top:1px solid var(--borde);padding:8px 0"><b>${esc(mpDirLimpia(x.dir))}</b><div class="m">${fh(x.creado)} · ${esc(x.nombre||"")} · ${esc(x.tel||"")}${x.movil?" · <b>móvil "+esc(x.movil)+"</b>":""} · ${est[x.estado]||esc(x.estado)}${x.reserva?" · reserva para "+fh(x.reserva):""}</div>${x.nota?`<div class="m" style="white-space:pre-wrap">${esc(x.nota)}</div>`:""}</div>`).join("");
   }catch(err){ R.innerHTML = '<div class="m" style="margin-top:6px">No se pudo buscar. Probá de nuevo.</div>'; } }
-$("mpBusB").addEventListener("click", mpBuscar); $("mpBusQ").addEventListener("keydown", e => { if(e.key==="Enter") mpBuscar(); });
+$("mpViajeB").addEventListener("click", mpBuscar); $("mpBusQ").addEventListener("keydown", e => { if(e.key==="Enter") mpBuscar(); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-tomar]"); if(b && clave) rpc("sala_tomar",{p_clave:clave,p_id:b.dataset.tomar,p_pc:mpPC()}).catch(()=>{}); });
 document.addEventListener("click", async e => { const b = e.target.closest("[data-copiar]"); if(!b) return; const t = b.dataset.copiar; if(!t){ toast("No hay dato para copiar"); return; } toast((await copiarTxt(t)) ? "✔ Copiado: " + t : "No se pudo copiar"); });
 document.addEventListener("click", async e => {

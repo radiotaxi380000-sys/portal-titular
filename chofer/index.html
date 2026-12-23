@@ -59,6 +59,8 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-gesture-handling@1.2.2/dist/leaflet-gesture-handling.min.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet-gesture-handling@1.2.2/dist/leaflet-gesture-handling.min.js"></script>
 </head>
 <body>
 <div class="hero"><div class="dam"></div>
@@ -117,7 +119,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <button class="btn pri" id="bAv" style="margin-top:8px;padding:12px">🔔 Activar avisos</button></div>
     <div id="dmBox" style="margin-top:12px;border-top:1px solid var(--borde);padding-top:12px">
       <b>🗺️ Dónde hay pasajeros</b> <span class="sub" id="dmRes"></span>
-      <div id="dmMapa" style="height:calc(100vh - 230px);min-height:380px;border-radius:12px;margin-top:8px;border:1px solid var(--borde)"></div>
+      <div id="dmMapa" style="height:58vh;min-height:320px;border-radius:12px;margin-top:8px;border:1px solid var(--borde)"></div>
       <div class="sub" style="font-size:12px;margin-top:6px">🔴 Zonas con pedidos (última hora y este horario otros días) · 🚕 compañeros libres · 🅿️ bases con los autos que hay en la fila, contando solo los que tienen esta app abierta (en blanco: ninguno con la app) · los demás números son autos libres en cada punto.</div>
       <div class="puntosCh" id="dmPts" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
       <div id="espL" style="margin-top:10px"></div>
@@ -253,7 +255,7 @@ let dmM = null, dmCapa = null, dmYo = null, dmT = null, dmCentrado = false;
 async function dmCargar(){
   clearTimeout(dmT); if(!activo || !window.L) return;
   if(document.visibilityState === "visible"){
-    if(!dmM){ dmM = L.map("dmMapa", {zoomControl:false, attributionControl:false}).setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19}).addTo(dmM); dmCapa = L.layerGroup().addTo(dmM); }
+    if(!dmM){ dmM = L.map("dmMapa", {zoomControl:false, attributionControl:false, gestureHandling:true, gestureHandlingOptions:{text:{touch:"Para mover el mapa usá dos dedos", scroll:"Para acercar o alejar el mapa, mantené apretada la tecla Ctrl mientras girás la ruedita", scrollMac:"Para acercar o alejar el mapa, mantené apretada ⌘ mientras girás la ruedita"}, duration:1200}}).setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19}).addTo(dmM); dmCapa = L.layerGroup().addTo(dmM); }
     try{ const d = await rpc("chofer_mapa", {p_movil:mov, p_dni:dni});
       if(d && !d.error){ dmCapa.clearLayers();
         const mx = Math.max(1, ...(d.demanda||[]).map(z => z.p));
