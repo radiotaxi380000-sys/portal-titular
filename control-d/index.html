@@ -122,8 +122,13 @@ async function sospechosos(){ try{ const d=await rpc("dani_sospechosos",{p_tok:t
   const cnt={}; V.forEach(v=>{const k=v.movil+"|"+(v.chofer||""); cnt[k]=(cnt[k]||0)+1;});
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8);
   $("sosR").innerHTML=top.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+top.map(([k,n])=>{const[m,c]=k.split("|");return `<span style="background:${n>=3?"#fdecea":"#eef3fa"};border-radius:14px;padding:4px 10px;font-size:13px"><b>Móv. ${escF(m)}</b> ${escF(c)} · ${n}</span>`}).join("")+'</div>':'<p class="vacio">Nada para revisar.</p>';
-  $("sosL").innerHTML=V.map(v=>`<div style="border-top:1px solid #e6ebf2;padding:6px 0;font-size:13px"><b>${escF(v.c)} · Móv. ${escF(v.movil)}</b> ${escF(v.chofer||"")} · ${escF(v.dir||"")}<br><span style="color:#c0392b">${escF(v.motivo)}</span></div>`).join("");
+  $("sosL").innerHTML=V.map(v=>`<div style="border-top:1px solid #e6ebf2;padding:6px 0;font-size:13px"><b>${escF(v.c)} · Móv. ${escF(v.movil)}</b> ${escF(v.chofer||"")} · ${escF(v.dir||"")}<br><span style="color:#c0392b">${escF(v.motivo)}</span>${v.faltas?` · <b>lleva ${v.faltas} falta(s) en 30 días</b>`:""}<div style="display:flex;gap:6px;margin-top:4px"><button class="b" data-fal="${escF(v.id)}|justificado" style="font-size:12px;padding:4px 8px;background:#1e8449">✅ Justificado</button>${aprendizaje()?`<button class="b" data-fal="${escF(v.id)}|aviso" style="font-size:12px;padding:4px 8px;background:#e67e22">📢 Aviso</button>`:""}<button class="b" data-fal="${escF(v.id)}|falta" style="font-size:12px;padding:4px 8px;background:#c0392b">⛔ Falta</button></div></div>`).join("");
 }catch(e){} }
+function aprendizaje(){ return Date.now() < new Date("2027-01-01T03:00:00Z").getTime(); }
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-fal]"); if(!b) return; const [id,dec]=b.dataset.fal.split("|");
+  const txt={justificado:"¿Marcar como justificado? Sale de la lista y no cuenta.",aviso:"¿Mandarle un aviso (período de aprendizaje, no cuenta como falta)?",falta:"¿Registrar FALTA? Se aplica la escala: 1ª advertencia, 2ª 24 h sin app, 3ª 3 días, 4ª 7 días. Al chofer le llega el aviso."}[dec];
+  if(!confirm(txt)) return; b.disabled=true; const r=await rpc("dani_falta",{p_tok:tok,p_pedido:id,p_decision:dec});
+  if(r&&r.ok&&dec==="falta") alert(r.nivel===1?"Advertencia registrada.":"Sanción aplicada: sin viajes de la app hasta "+new Date(r.hasta).toLocaleString("es-AR")); sospechosos(); });
 const _cargarS=cargar; cargar=async function(){ await _cargarS(); sospechosos(); };
 cargar();
 </script>

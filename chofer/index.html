@@ -95,6 +95,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="estado no" id="est"><span class="punto"></span><span id="estT">No estás en servicio</span></div>
     <div class="auto"><div class="nm"><small>MÓVIL</small><b id="aMov"></b></div><div class="pat" id="aPat">—</div></div>
     <div class="aviso hidden" id="otro"></div>
+    <div id="falC" class="hidden" style="margin-top:12px;border-radius:16px;padding:14px;background:#fdecea;border:2px solid #c0392b"></div>
     <div id="perfC" class="hidden" style="margin-top:12px;border-radius:16px;padding:14px;background:#fff4d6;border:2px solid #e0a800">
       <div style="font-size:17px;font-weight:800;color:#5d4300">📸 Completá tu perfil</div>
       <div id="pfRech" class="hidden" style="font-size:14px;margin:4px 0;color:#b3261e;font-weight:700"></div>
@@ -383,6 +384,12 @@ function mostrarAviso(a){
   $("avM").classList.remove("hidden");
 }
 let pfVisto = false, pfData = null;
+let falT=0;
+async function faltasChk(){ if(Date.now()-falT<120000) return; falT=Date.now(); try{ const r=await rpc("chofer_estado_faltas",{p_movil:mov,p_dni:dni}); const c=$("falC"); if(!c||!r||r.error) return;
+  if(!r.susp && !r.faltas){ c.classList.add("hidden"); return; } c.classList.remove("hidden");
+  c.innerHTML = r.susp ? `<b>⛔ Estás sin viajes de la app hasta el ${r.susp.hasta}</b><br><small>${esc(r.susp.motivo||"")}. Los viajes del despacho de siempre te siguen llegando. Si querés explicar lo que pasó, acercate a la oficina.</small>`
+    : `<b>⚠️ Tenés ${r.faltas} falta(s) en los últimos 30 días</b><br><small>Tocá "Subió el pasajero" solo cuando sube y "Terminé el viaje" al llegar. Con 2 faltas en 30 días te quedás 24 horas sin viajes de la app.</small>`;
+}catch(e){} }
 async function perfilChk(){ if(pfVisto) return; pfVisto = true;
   try{ const d = await rpc("chofer_perfil_ver",{p_movil:mov,p_dni:dni}); if(!d || !d.ok) return;
     const falta = d.estado === "sin_foto" || d.estado === "rechazada" || !d.genero;
@@ -394,7 +401,7 @@ $("pfCopia").onclick = async () => { try{ await navigator.clipboard.writeText("h
 $("pfFoto").onchange = e => { const f = e.target.files && e.target.files[0]; if(!f) return; const img = new Image(); img.onload = () => { const S = 320, c = document.createElement("canvas"), k = Math.min(1, S/Math.max(img.width,img.height)); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height); pfData = c.toDataURL("image/jpeg",0.7); $("pfImg").src = pfData; $("pfImg").classList.remove("hidden"); URL.revokeObjectURL(img.src); }; img.src = URL.createObjectURL(f); };
 $("pfOk").onclick = async () => { const g = (document.querySelector('input[name=pfG]:checked')||{}).value || null; if(!pfData && !g){ $("pfErr").textContent = "Sacate la foto y elegí una opción."; return; } $("pfOk").disabled = true;
   try{ const d = await rpc("chofer_perfil_guardar",{p_movil:mov,p_dni:dni,p_foto:pfData,p_genero:g}); if(d && d.ok){ $("pfErr").textContent = ""; pfVisto = false; $("perfC").classList.add("hidden"); perfilChk(); } else $("pfErr").textContent = d && d.error==="foto" ? "La foto no sirvió, probá otra." : "No se pudo guardar."; }catch(e){ $("pfErr").textContent = "Sin conexión. Probá de nuevo."; } $("pfOk").disabled = false; };
-async function tick(){ if(mov && dni) perfilChk();
+async function tick(){ if(mov && dni){ perfilChk(); faltasChk(); }
   clearTimeout(loopT); if(!activo) return;
   try{ const d = await rpc("chofer_pos", {p_movil:mov, p_dni:dni, p_lat:pos?pos.latitude:null, p_lng:pos?pos.longitude:null, p_libre:libre, p_prec:pos&&pos.accuracy!=null?Math.round(pos.accuracy):null});
     if(d && d.ok && d.servicio === false){ parar(); return; }
