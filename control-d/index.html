@@ -25,6 +25,9 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 <div class="card" id="login"><h2>Clave</h2><input id="cl" placeholder="Escribí tu clave" style="width:100%;box-sizing:border-box"><p><button class="b" id="bEnt">Entrar</button></p></div>
 <div id="todo" style="display:none">
 <div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
+<div class="card"><h2>📤 Cargar la foto de un chofer</h2><p class="det" style="margin:0 0 6px">Para los que te mandan la foto por WhatsApp: guardala en el celu o la compu y cargala acá. Queda aprobada directamente.</p>
+<div class="row"><input id="lfM" inputmode="numeric" placeholder="Móvil (ej. 197)" style="width:130px"><button class="b" id="lfB">Buscar choferes</button></div>
+<div id="lfL"></div></div>
 <div class="card"><h2>📊 Servicios por canal (nuestro sistema)</h2>
 <div class="row"><label>Desde <input type="date" id="cD"></label><label>Hasta <input type="date" id="cH"></label><button class="b" id="cVer">Ver</button></div>
 <div class="row"><label style="flex:1">Total de Airtrack en esas fechas (opcional) <input id="cAir" inputmode="numeric" placeholder="ej. 2611" style="width:110px"></label></div>
@@ -92,6 +95,16 @@ async function canales(){ try{ const d=await rpc("dani_canales",{p_tok:tok,p_des
   $("can").innerHTML=h; }catch(e){} }
 $("cVer").onclick=canales; $("cAir").oninput=canales;
 const _cargarC=cargar; cargar=async function(){ await _cargarC(); canales(); };
+
+function achicar(file){ return new Promise((ok,mal)=>{ const fr=new FileReader(); fr.onload=()=>{ const im=new Image(); im.onload=()=>{ const L=320, k=Math.min(1, L/Math.max(im.width,im.height)); const c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); ok(c.toDataURL("image/jpeg",0.75)); }; im.onerror=mal; im.src=fr.result; }; fr.onerror=mal; fr.readAsDataURL(file); }); }
+$("lfB").onclick=async()=>{ const m=$("lfM").value.replace(/\D/g,""); if(!m) return; const d=await rpc("dani_choferes_movil",{p_tok:tok,p_movil:m}); const L=(d&&d.choferes)||[];
+  $("lfL").innerHTML=L.length?L.map(x=>`<div style="border-top:1px solid #ddd;padding:8px 0"><b>${escF(x.nombre)}</b> <span class="det">DNI ${escF(x.dni)} · ${x.foto==="aprobada"?"✅ ya tiene foto":x.foto==="pendiente"?"⏳ foto pendiente":"sin foto"}</span><br>
+   <label class="b" style="display:inline-block;margin-top:6px;cursor:pointer">📷 Elegir foto<input type="file" accept="image/*" data-lf="${escF(x.dni)}" style="display:none"></label>
+   <select data-lfg="${escF(x.dni)}"><option value="">Género…</option><option value="hombre">Hombre</option><option value="mujer">Mujer</option></select></div>`).join(""):'<p class="vacio">No encontré choferes cargados para ese móvil.</p>'; };
+document.addEventListener("change",async e=>{ const i=e.target.closest("[data-lf]"); if(!i||!i.files[0]) return; const dni=i.dataset.lf;
+  try{ const foto=await achicar(i.files[0]); const g=(document.querySelector(`[data-lfg="${dni}"]`)||{}).value||null;
+    const r=await rpc("dani_foto_cargar",{p_tok:tok,p_movil:$("lfM").value,p_dni:dni,p_foto:foto,p_genero:g});
+    if(r&&r.ok){ alert("✅ Foto cargada y aprobada para "+(r.nombre||"el chofer")); $("lfB").click(); } else alert("No se pudo cargar ("+((r&&r.error)||"error")+")"); }catch(err){ alert("No pude leer la foto"); } });
 cargar();
 </script>
 </body></html>
