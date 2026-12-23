@@ -52,6 +52,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
 .swLib .h{flex:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:#7b879a;pointer-events:none;z-index:1}
 .swLib .k{position:absolute;top:5px;bottom:5px;width:calc(50% - 5px);border-radius:28px;transition:left .2s ease,background .2s;box-shadow:0 2px 6px #0003}
 .swLib .h.on{color:#fff}
+.desp > .lib{display:none!important}
 .gps{font-size:13px;color:var(--suave);margin-top:8px}
 .ofe{position:fixed;inset:0;background:rgba(6,39,95,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}
 .ofe .card{width:100%;max-width:460px;text-align:center}
@@ -314,7 +315,7 @@ function deslizar(btn, txt, fondo, icono){ const w = document.createElement("div
 deslizar($("bOn"), "Deslizá para empezar a trabajar", "var(--verde)", "▶");
 deslizar($("bOff"), "Deslizá para terminar de trabajar", "#5b6b85", "■");
 (function(){ const box = document.querySelector(".lib"); const w = document.createElement("div"); w.className = "swLib";
-  w.innerHTML = '<div class="k" id="swK"></div><div class="h" id="swO">🟠 Ocupado</div><div class="h" id="swL">🟢 Libre</div>'; box.parentNode.insertBefore(w, box); box.style.display = "none";
+  w.innerHTML = '<div class="k" id="swK"></div><div class="h" id="swO">🟠 Ocupado</div><div class="h" id="swL">🟢 Libre</div>'; box.parentNode.insertBefore(w, box); box.style.setProperty("display","none","important");
   const K = w.querySelector("#swK"); window.pintarSw = () => { K.style.left = libre ? "50%" : "5px"; K.style.background = libre ? "var(--verde)" : "#e67e22"; $("swL").classList.toggle("on", libre); $("swO").classList.toggle("on", !libre); };
   let x0 = null;
   w.addEventListener("pointerdown", e => { x0 = e.clientX; w.setPointerCapture(e.pointerId); });
