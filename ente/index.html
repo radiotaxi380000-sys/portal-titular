@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centro de monitoreo · Radio Taxi 380mil</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f5f9;color:#1b2433}
+header{background:#0b3d91;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:18px;font-weight:600;flex:1}
+header small{opacity:.85}
+.vivo{background:#2e7d32;color:#fff;border-radius:20px;padding:3px 10px;font-size:13px}
+main{max-width:1300px;margin:0 auto;padding:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid #dde3ee;border-radius:12px;padding:10px 14px}
+.kpi b{display:block;font-size:24px;margin-top:2px}
+.kpi span{font-size:13px;color:#5b6577}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #dde3ee;border-radius:12px;padding:12px}
+#mapa{height:520px;border-radius:10px}
+@media(max-width:900px){#mapa{height:360px}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:#5b6577;font-weight:600;font-size:12px;padding:6px 4px;border-bottom:1px solid #dde3ee;cursor:pointer;white-space:nowrap}
+td{padding:7px 4px;border-bottom:1px solid #eef1f6}
+td.n,th.n{text-align:right}
+tr.sel{background:#e8f0fd}
+tbody tr{cursor:pointer}
+.est{font-size:12px;border-radius:12px;padding:2px 8px;white-space:nowrap}
+.e-lib{background:#e6f4e6;color:#1e6b22}.e-oc{background:#e3edfb;color:#0b3d91}.e-pas{background:#fff1dc;color:#8a4b00}.e-off{background:#eee;color:#666}
+.tabla{max-height:520px;overflow:auto}
+.barra{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.barra input{flex:1;min-width:120px;padding:8px 10px;border:1px solid #cfd6e3;border-radius:8px;font-size:14px}
+button{background:#fff;border:1px solid #b9c3d6;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}
+button.pri{background:#0b3d91;color:#fff;border-color:#0b3d91}
+#login{max-width:360px;margin:80px auto;background:#fff;border:1px solid #dde3ee;border-radius:14px;padding:24px;text-align:center}
+#login input{width:100%;padding:10px;border:1px solid #cfd6e3;border-radius:8px;font-size:16px;margin:12px 0}
+.ley{font-size:12px;color:#5b6577;margin-top:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin:0 3px 0 8px}
+#info{font-size:13px;color:#5b6577;margin:6px 0 0}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h2 style="margin:0 0 4px;color:#0b3d91">Centro de monitoreo</h2>
+  <div style="color:#5b6577;font-size:14px">Radio Taxi 380mil</div>
+  <input id="clave" type="password" placeholder="Clave de acceso" autocomplete="current-password">
+  <button class="pri" id="entrar" style="width:100%">Entrar</button>
+  <div id="lerr" style="color:#c62828;font-size:13px;margin-top:8px" aria-live="polite"></div>
+</div>
+<div id="app" hidden>
+<header>
+  <h1>Centro de monitoreo · Radio Taxi 380mil</h1>
+  <small id="hora"></small>
+  <span class="vivo">● En vivo</span>
+</header>
+<main>
+  <div class="kpis">
+    <div class="kpi"><span>Unidades en línea</span><b id="k1">-</b></div>
+    <div class="kpi"><span>Libres</span><b id="k2">-</b></div>
+    <div class="kpi"><span>Ocupadas / con pasajero</span><b id="k3">-</b></div>
+    <div class="kpi"><span>Viajes hoy</span><b id="k4">-</b></div>
+    <div class="kpi"><span>Km ocupados hoy</span><b id="k5">-</b></div>
+    <div class="kpi"><span>Km libres hoy</span><b id="k6">-</b></div>
+    <div class="kpi"><span>Horas trabajadas hoy</span><b id="k7">-</b></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div id="mapa"></div>
+      <div class="ley"><span class="dot" style="background:#2e7d32"></span>Libre<span class="dot" style="background:#0b3d91"></span>Ocupado<span class="dot" style="background:#e08a00"></span>Con pasajero<span class="dot" style="background:#9aa3b2"></span>Sin señal</div>
+      <p id="info">Tocá una unidad para ver su recorrido de hoy.</p>
+    </div>
+    <div class="card">
+      <div class="barra">
+        <input id="buscar" placeholder="Buscar móvil">
+        <button id="csv">Descargar del día</button>
+      </div>
+      <div class="tabla">
+        <table>
+          <thead><tr><th data-k="movil">Móvil</th><th data-k="estado">Estado</th><th class="n" data-k="viajes">Viajes</th><th class="n" data-k="km_oc">Km oc.</th><th class="n" data-k="km_lib">Km lib.</th><th class="n" data-k="horas">Horas</th></tr></thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SB="https://muemdhlrsjlmxvfraljp.supabase.co", KEY="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $=id=>document.getElementById(id);
+let tok=new URLSearchParams(location.search).get("k")||localStorage.getItem("ente_tok")||"";
+let U=[], mapa, capas={}, linea=null, sel=null, orden={k:"movil",d:1};
+async function rpc(f,b){const r=await fetch(SB+"/rest/v1/rpc/"+f,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},body:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);return r.json();}
+const num=v=>Number(v||0).toLocaleString("es-AR",{maximumFractionDigits:1});
+const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function estado(u){if(!u.en_linea)return["Sin señal","e-off","#9aa3b2"];if(u.con_pasajero)return["Con pasajero","e-pas","#e08a00"];if(u.libre)return["Libre","e-lib","#2e7d32"];return["Ocupado","e-oc","#0b3d91"];}
+function iniciarMapa(){mapa=L.map("mapa",{zoomControl:true}).setView([-32.95,-60.66],12);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);}
+function pintar(){
+  const on=U.filter(u=>u.en_linea);
+  $("k1").textContent=on.length;$("k2").textContent=on.filter(u=>u.libre&&!u.con_pasajero).length;$("k3").textContent=on.filter(u=>!u.libre||u.con_pasajero).length;
+  $("k4").textContent=num(U.reduce((a,u)=>a+ +u.viajes,0));$("k5").textContent=num(U.reduce((a,u)=>a+ +u.km_oc,0));$("k6").textContent=num(U.reduce((a,u)=>a+ +u.km_lib,0));$("k7").textContent=num(U.reduce((a,u)=>a+ +u.horas,0));
+  const vistos={};
+  U.forEach(u=>{if(u.lat==null)return;const [t,,c]=estado(u);vistos[u.movil]=1;
+    const ic=L.divIcon({className:"",html:`<div style="background:${c};color:#fff;border:2px solid #fff;border-radius:12px;padding:1px 6px;font:600 12px system-ui;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap">${esc(u.movil)}</div>`,iconSize:null});
+    if(capas[u.movil]){capas[u.movil].setLatLng([u.lat,u.lng]).setIcon(ic);}else{capas[u.movil]=L.marker([u.lat,u.lng],{icon:ic}).addTo(mapa).on("click",()=>elegir(u.movil));}
+    capas[u.movil].bindTooltip(`Móvil ${esc(u.movil)} · ${t}`);});
+  Object.keys(capas).forEach(m=>{if(!vistos[m]){mapa.removeLayer(capas[m]);delete capas[m];}});
+  tabla();
+}
+function tabla(){
+  const q=$("buscar").value.trim();let L2=U.filter(u=>!q||String(u.movil).includes(q));
+  L2.sort((a,b)=>{const k=orden.k;let x=k==="estado"?estado(a)[0]:a[k],y=k==="estado"?estado(b)[0]:b[k];if(k==="movil"){x=parseInt(x)||0;y=parseInt(y)||0;}return (x>y?1:x<y?-1:0)*orden.d;});
+  $("tb").innerHTML=L2.map(u=>{const [t,cl]=estado(u);return `<tr data-m="${esc(u.movil)}" class="${sel===u.movil?"sel":""}"><td><b>${esc(u.movil)}</b></td><td><span class="est ${cl}">${t}</span></td><td class="n">${num(u.viajes)}</td><td class="n">${num(u.km_oc)}</td><td class="n">${num(u.km_lib)}</td><td class="n">${num(u.horas)}</td></tr>`;}).join("")||'<tr><td colspan="6" style="color:#5b6577">Sin unidades.</td></tr>';
+}
+async function elegir(m){sel=m;tabla();const u=U.find(x=>x.movil===m);
+  try{const d=await rpc("ente_recorrido",{p_tok:tok,p_movil:m});if(linea){mapa.removeLayer(linea);linea=null;}
+    const P=d.puntos||[];linea=L.layerGroup();for(let i=1;i<P.length;i++){L.polyline([[P[i-1][0],P[i-1][1]],[P[i][0],P[i][1]]],{color:P[i-1][2]?"#2e7d32":"#0b3d91",weight:4,opacity:.8}).addTo(linea);}linea.addTo(mapa);
+    if(P.length>1)mapa.fitBounds(P.map(p=>[p[0],p[1]]),{padding:[30,30]});else if(u&&u.lat)mapa.setView([u.lat,u.lng],15);
+    $("info").textContent=`Móvil ${m}: ${num(u&&u.viajes)} viajes, ${num(u&&u.km_oc)} km ocupados, ${num(u&&u.km_lib)} km libres y ${num(u&&u.horas)} horas hoy. Verde = libre, azul = ocupado.`;
+  }catch(e){$("info").textContent="No se pudo cargar el recorrido.";}}
+async function cargar(){try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}U=d.unidades||[];$("hora").textContent="Actualizado "+d.hora;pintar();}catch(e){}}
+function salir(){localStorage.removeItem("ente_tok");$("app").hidden=true;$("login").hidden=false;$("lerr").textContent=tok?"Clave incorrecta.":"";}
+async function entrar(t){tok=t;try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}localStorage.setItem("ente_tok",tok);$("login").hidden=true;$("app").hidden=false;if(!mapa)iniciarMapa();U=d.unidades||[];$("hora").textContent="Actualizado "+d.hora;pintar();setTimeout(()=>mapa.invalidateSize(),100);setInterval(()=>{cargar();if(sel)elegir(sel);},20000);}catch(e){$("lerr").textContent="Sin conexión. Probá de nuevo.";$("login").hidden=false;}}
+$("entrar").onclick=()=>{const v=$("clave").value.trim();if(!v){$("lerr").textContent="Escribí la clave.";return;}entrar(v);};
+$("clave").addEventListener("keydown",e=>{if(e.key==="Enter")$("entrar").click();});
+$("buscar").oninput=tabla;
+$("tb").onclick=e=>{const r=e.target.closest("tr[data-m]");if(r)elegir(r.dataset.m);};
+document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{orden={k:th.dataset.k,d:orden.k===th.dataset.k?-orden.d:1};tabla();});
+$("csv").onclick=()=>{const f=[["Movil","Estado","Viajes","Km ocupados","Km libres","Horas trabajadas"]].concat(U.map(u=>[u.movil,estado(u)[0],u.viajes,u.km_oc,u.km_lib,u.horas]));
+  const b=new Blob(["\ufeff"+f.map(r=>r.join(";")).join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="monitoreo-"+new Date().toISOString().slice(0,10)+".csv";a.click();};
+if(tok)entrar(tok);else $("login").hidden=false;
+</script>
+</body>
+</html>
