@@ -751,7 +751,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-24d";
+const VERSION = "2026-12-24e";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1128,7 +1128,13 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
     <div id="chMs"></div>
     <div style="padding:8px 10px;border-top:1px solid #dde3ee">
       <div class="chRap" id="chRap"></div>
-      <textarea id="chTx" maxlength="600" rows="2" placeholder="Escribile al pasajero (Enter para enviar)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:16px system-ui"></textarea>
+      <textarea id="chTx" maxlength="600" rows="2" spellcheck="true" lang="es" placeholder="Escribile al pasajero (Enter para enviar)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:16px system-ui"></textarea>
+      <div id="chPrev" class="hidden" style="margin-top:8px;border:2px solid #e0a800;background:#fffaf0;border-radius:10px;padding:10px">
+        <div style="font-weight:800;color:#7a5a00">✏️ Revisá la ortografía antes de mandar. Así va a salir:</div>
+        <div id="chPrevTx" style="background:#d9fdd3;border-radius:8px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;font-size:15px"></div>
+        <div id="chPrevCb" style="font-size:13px;color:#555"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" id="chPrevOk" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer">✅ Enviar corregido</button><button type="button" id="chPrevOrig" class="b">Enviar como lo escribí</button><button type="button" id="chPrevEd" class="b">✏️ Volver a editar</button></div>
+      </div>
       <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button id="chEnv" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:700;font-size:16px;cursor:pointer">Enviar</button><span id="chMsg" style="font-size:13px;color:#a33"></span></div>
       <div style="font-size:12px;color:#5b6b85;margin-top:4px">Mientras el chat esté abierto acá, el sistema automático no le contesta a este pasajero. Cuando termines, tocá <b>✔ Terminar</b>.</div>
     </div></div></div>`;
@@ -1160,11 +1166,35 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
     const it = e.target.closest("[data-ch]"); if(it){ const [pid,wa] = it.dataset.ch.split("|"); sel = L.find(c=>c.pid===pid&&c.wa===wa) || {pid,wa}; $("chMs").innerHTML=""; $("chMs")._h=null; $("chMsg").textContent=""; pintarLista(); verChat(); clearInterval(tc); tc = setInterval(verChat, 3000); $("chTx").focus(); }
     const r = e.target.closest("[data-chrap]"); if(r){ $("chTx").value = RAP[+r.dataset.chrap]; $("chTx").focus(); }
   });
-  $("chEnv").onclick = async () => { const t = $("chTx").value.trim(); if(!sel || t.length < 2) return; $("chEnv").disabled = true; $("chMsg").textContent = "";
+  /* Corrector de ortografía (a pedido de Daniel): antes de mandar se revisa el texto y se muestra cómo queda */
+  const NO_REGLAS = /VOSEO|SI_AFIRMACION|MISSING_COMMA|WHITESPACE|COMMA_PARENTHESIS|DIACRITICS_VERB_N_ADJ|UNPAIRED/;
+  async function corregir(t){
+    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 5000);
+    try{ const r = await fetch("https://api.languagetool.org/v2/check",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({text:t,language:"es",motherTongue:"es"})});
+      const d = await r.json(); let out = t; const cambios = [];
+      const M = (d.matches||[]).filter(m => m.replacements && m.replacements.length && !NO_REGLAS.test(m.rule.id)).sort((a,b)=>b.offset-a.offset);
+      for(const m of M){ const de = out.substr(m.offset, m.length); let a = m.replacements[0].value;
+        if(m.rule.id !== "UPPERCASE_SENTENCE_START" && !/(^|[.!?¡¿]\s*)$/.test(out.slice(0, m.offset)) && de && de[0] === de[0].toLowerCase() && a[0] !== a[0].toLowerCase() && a.slice(1) === a.slice(1).toLowerCase()) a = a[0].toLowerCase() + a.slice(1);
+        if(a === de) continue; out = out.slice(0, m.offset) + a + out.slice(m.offset + m.length); cambios.unshift([de, a]); }
+      return { texto: out, cambios };
+    }catch(e){ return { texto: t, cambios: [] }; } finally { clearTimeout(to); } }
+  async function mandar(t){ if(!sel || t.length < 2) return; $("chEnv").disabled = true; $("chMsg").textContent = "";
     try{ const d = await rpc("sala_escribir_wa",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_texto:t,p_pc:mpPC()});
-      if(d && d.ok){ $("chTx").value = ""; setTimeout(verChat, 1200); cargarLista(); }
+      if(d && d.ok){ $("chTx").value = ""; $("chPrev").classList.add("hidden"); setTimeout(verChat, 1200); cargarLista(); }
       else $("chMsg").textContent = d && d.error==="viejo" ? "Pasaron más de 24 hs: WhatsApp no deja escribirle. Llamalo desde el teléfono de la sala." : d && d.error==="muchos" ? "Mandaste muchos mensajes seguidos, esperá un poco." : "No se pudo enviar."; }
-    catch(e){ $("chMsg").textContent = "Sin conexión: fijate si salió antes de repetirlo."; } $("chEnv").disabled = false; };
+    catch(e){ $("chMsg").textContent = "Sin conexión: fijate si salió antes de repetirlo."; } $("chEnv").disabled = false; }
+  let chCorr = null;
+  $("chEnv").onclick = async () => { const t = $("chTx").value.trim(); if(!sel || t.length < 2) return;
+    if(RAP.includes(t)) return mandar(t);
+    $("chEnv").disabled = true; $("chMsg").style.color = "#5b6b85"; $("chMsg").textContent = "Revisando ortografía…";
+    const c = await corregir(t); $("chEnv").disabled = false; $("chMsg").textContent = ""; $("chMsg").style.color = "#a33";
+    if(!c.cambios.length) return mandar(t);
+    chCorr = { orig: t, texto: c.texto }; $("chPrevTx").textContent = c.texto;
+    $("chPrevCb").innerHTML = "Cambios: " + c.cambios.map(([a,b]) => `<s style="color:#c0392b">${esc(a)}</s> → <b style="color:#1e8449">${esc(b)}</b>`).join(" · ");
+    $("chPrev").classList.remove("hidden"); $("chPrevOk").focus(); };
+  $("chPrevOk").onclick = () => { if(chCorr) mandar(chCorr.texto); };
+  $("chPrevOrig").onclick = () => { if(chCorr) mandar(chCorr.orig); };
+  $("chPrevEd").onclick = () => { if(chCorr) $("chTx").value = chCorr.texto; $("chPrev").classList.add("hidden"); $("chTx").focus(); };
   $("chTx").addEventListener("keydown", e => { if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); if(!$("chEnv").disabled) $("chEnv").click(); } });
   $("chFin").onclick = async () => { if(!sel) return; if(!confirm("¿Terminaste de atender a este pasajero? Desde ahora le vuelve a contestar el sistema automático.")) return;
     try{ await rpc("sala_chat_cerrar",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa}); }catch(e){} sel = null; $("chMs").innerHTML = ""; $("chNom").textContent = "Elegí un chat"; $("chSub").textContent = ""; clearInterval(tc); cargarLista(); };
