@@ -24,6 +24,14 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 <main>
 <div class="card" id="login"><h2>Clave</h2><input id="cl" placeholder="Escribí tu clave" style="width:100%;box-sizing:border-box"><p><button class="b" id="bEnt">Entrar</button></p></div>
 <div id="todo" style="display:none">
+<div class="card" id="silC" style="border:2px solid #0b3d91"><h2>🌙 Silencio total del WhatsApp</h2>
+<p class="det" style="margin:0 0 8px">Cuando está activo, el bot no contesta <b>nada</b> en ningún número, y la página y la app de pedidos dicen que no hay autos disponibles. Queda así hasta que lo vuelvas a activar vos.</p>
+<div id="silE" style="font-size:16px;font-weight:700;margin-bottom:8px">…</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<button class="b" id="silYa" style="background:#c0392b;color:#fff;border-color:#c0392b">Apagar WhatsApp ahora</button>
+<span>o desde</span><input id="silD" type="datetime-local" style="padding:6px"><button class="b" id="silProg">Programar</button>
+<button class="b" id="silOff" style="background:#2e7d32;color:#fff;border-color:#2e7d32">Volver a activar</button>
+</div><div id="silM" class="det" aria-live="polite" style="margin-top:6px"></div></div>
 <div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
 <div class="card"><h2>✍️ Descargos y consultas de choferes</h2><p class="det" style="margin:0 0 6px">Lo que escriben los choferes cuando reciben un aviso o una falta. Solo lo ves vos.</p><div id="desR" class="det"></div><div id="desL" style="max-height:340px;overflow:auto"></div></div>
 <div class="card"><h2>🚩 Viajes para revisar (últimos 30 días)</h2><p class="det" style="margin:0 0 6px">Viajes que el chofer terminó sin que suba el pasajero, marcó "subió" lejos, o tuvieron calificación de 1 o 2 estrellas.</p><div id="sosR"></div><div id="sosL" style="max-height:340px;overflow:auto"></div></div>
@@ -139,6 +147,17 @@ async function descargos(){ try{ const d=await rpc("dani_descargos",{p_tok:tok})
 }catch(e){} }
 document.addEventListener("click", async ev=>{ const b=ev.target.closest("[data-desl]"); if(!b) return; b.disabled=true; await rpc("dani_descargo_leido",{p_tok:tok,p_id:+b.dataset.desl}); descargos(); });
 const _cargarD2=cargar; cargar=async function(){ await _cargarD2(); descargos(); };
+
+async function silPintar(d){ if(!d||d.error) return; const e=$("silE");
+  if(d.estado==="activo"){ e.textContent="🔴 ACTIVO desde "+d.desde+" · mensajes sin contestar: "+d.silenciados; e.style.color="#c0392b"; }
+  else if(d.estado==="programado"){ e.textContent="🕒 Programado: se apaga el "+d.desde; e.style.color="#8a4b00"; }
+  else { e.textContent="🟢 WhatsApp funcionando normal"; e.style.color="#2e7d32"; } }
+async function silCargar(){ try{ silPintar(await rpc("dani_silencio_estado",{p_tok:tok})); }catch(e){} }
+$("silYa").onclick=async()=>{ if(!confirm("¿Apagar el WhatsApp ahora? No va a contestar nada hasta que lo vuelvas a activar.")) return; silPintar(await rpc("dani_silencio",{p_tok:tok,p_activar:true,p_desde:null})); $("silM").textContent="Listo."; };
+$("silProg").onclick=async()=>{ const v=$("silD").value; if(!v){ $("silM").textContent="Elegí el día y la hora."; return; } silPintar(await rpc("dani_silencio",{p_tok:tok,p_activar:true,p_desde:new Date(v).toISOString()})); $("silM").textContent="Programado."; };
+$("silOff").onclick=async()=>{ silPintar(await rpc("dani_silencio",{p_tok:tok,p_activar:false})); $("silM").textContent="El WhatsApp vuelve a contestar normal."; };
+setInterval(()=>{ if(tok) silCargar(); },60000);
+const _cargarD3=cargar; cargar=async function(){ await _cargarD3(); silCargar(); };
 cargar();
 </script>
 </body></html>
