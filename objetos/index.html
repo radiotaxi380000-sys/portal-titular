@@ -751,7 +751,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-24e";
+const VERSION = "2026-12-24f";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1178,6 +1178,33 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
         if(a === de) continue; out = out.slice(0, m.offset) + a + out.slice(m.offset + m.length); cambios.unshift([de, a]); }
       return { texto: out, cambios };
     }catch(e){ return { texto: t, cambios: [] }; } finally { clearTimeout(to); } }
+  /* Mayúsculas en nombres propios: el nombre del pasajero y las calles de Rosario (con sus tildes) */
+  let CALLES = null;
+  const sinT = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function cargarJs2(src){ return new Promise((ok,mal)=>{ const sc=document.createElement("script"); sc.src=src; sc.onload=ok; sc.onerror=mal; document.head.appendChild(sc); }); }
+  async function calles(){ if(CALLES) return CALLES; try{ if(!window.ROSARIO_MAPA) await cargarJs2("../pedir/rosario-mapa.js"); const n = (window.ROSARIO_MAPA||{}).n || {};
+      const M = new Map(); const NO = /^(mayo|julio|junio|enero|marzo|abril|agosto|octubre|rosario|norte|sur|este|oeste|santa|santo|nuestra|senora|general|doctor|presidente|martin)$/;
+      for(const k of Object.keys(n)){ const v = String(n[k]); const vw = v.split(" "), kw = k.split(" "); const prop = vw.slice(vw.length - kw.length).join(" ");
+        if(k.length >= 4 && !M.has(k)) M.set(k, prop);
+        const ult = kw[kw.length-1]; if(kw.length > 1 && ult.length >= 5 && !NO.test(ult) && !/^\d/.test(ult) && !n[ult] && !M.has(ult)) M.set(ult, prop.split(" ").slice(-1)[0]); }
+      CALLES = [...M.entries()].sort((a,b)=>b[0].length-a[0].length); }catch(e){ CALLES = []; } return CALLES; }
+  function capCalles(out, C){
+    const plano = sinT(out); const marcas = []; const libre = (a,b) => !marcas.some(([x,y]) => a < y && b > x);
+    const enPos = i => { for(const [k, prop] of C){ if(plano.startsWith(k, i) && !/[a-z0-9]/.test(plano[i+k.length]||"")) return [k, prop]; } return null; };
+    for(const [k, prop] of C){ let i = plano.indexOf(k);
+      while(i >= 0){ const fin = i + k.length; const antes = i === 0 || !/[a-z0-9]/.test(plano[i-1]); const despues = plano.slice(fin);
+        if(antes && libre(i, fin)){
+          if(/^\s*(al\s+|n[°º]?\s*)?\d{2,5}\b/.test(despues)) marcas.push([i, fin, prop]);
+          else { const mm = despues.match(/^\s+(y|esquina)\s+/); if(mm){ const j = fin + mm[0].length; const s2 = enPos(j); if(s2 && libre(j, j + s2[0].length)){ marcas.push([i, fin, prop]); marcas.push([j, j + s2[0].length, s2[1]]); } } } }
+        i = plano.indexOf(k, fin); } }
+    marcas.sort((a,b)=>b[0]-a[0]).forEach(([a,b,prop]) => { out = out.slice(0,a) + prop + out.slice(b); });
+    return out; }
+  async function propios(t){
+    let out = t;
+    const nom = (sel && L.find(c=>c.pid===sel.pid&&c.wa===sel.wa) || {}).nombre || "";
+    nom.split(/\s+/).filter(w => w.length >= 3 && /^[a-záéíóúñü]+$/i.test(w)).forEach(w => { const re = new RegExp("(^|[^\\wáéíóúñ])(" + sinT(w).replace(/[aeiou]/g, c => "["+c+"áéíóú".charAt("aeiou".indexOf(c))+"]") + ")(?![\\wáéíóúñ])", "gi"); out = out.replace(re, (m0, p, x) => p + w[0].toUpperCase() + w.slice(1).toLowerCase()); });
+    const C = await calles(); if(C.length) out = capCalles(out, C);
+    return out; }
   async function mandar(t){ if(!sel || t.length < 2) return; $("chEnv").disabled = true; $("chMsg").textContent = "";
     try{ const d = await rpc("sala_escribir_wa",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_texto:t,p_pc:mpPC()});
       if(d && d.ok){ $("chTx").value = ""; $("chPrev").classList.add("hidden"); setTimeout(verChat, 1200); cargarLista(); }
@@ -1187,7 +1214,9 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
   $("chEnv").onclick = async () => { const t = $("chTx").value.trim(); if(!sel || t.length < 2) return;
     if(RAP.includes(t)) return mandar(t);
     $("chEnv").disabled = true; $("chMsg").style.color = "#5b6b85"; $("chMsg").textContent = "Revisando ortografía…";
-    const c = await corregir(t); $("chEnv").disabled = false; $("chMsg").textContent = ""; $("chMsg").style.color = "#a33";
+    const c = await corregir(t); const conProp = await propios(c.texto);
+    if(conProp !== c.texto){ const a = c.texto.split(/(\s+)/), b = conProp.split(/(\s+)/); if(a.length === b.length) a.forEach((w,i) => { if(w !== b[i]) c.cambios.push([w, b[i]]); }); else c.cambios.push(["mayúsculas", "nombres y calles"]); c.texto = conProp; }
+    $("chEnv").disabled = false; $("chMsg").textContent = ""; $("chMsg").style.color = "#a33";
     if(!c.cambios.length) return mandar(t);
     chCorr = { orig: t, texto: c.texto }; $("chPrevTx").textContent = c.texto;
     $("chPrevCb").innerHTML = "Cambios: " + c.cambios.map(([a,b]) => `<s style="color:#c0392b">${esc(a)}</s> → <b style="color:#1e8449">${esc(b)}</b>`).join(" · ");
