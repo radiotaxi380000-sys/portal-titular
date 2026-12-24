@@ -432,7 +432,8 @@ async function tick(){ if(mov && dni){ perfilChk(); faltasChk(); }
       $("gps").textContent = pos ? "📍 Ubicación activa · " + (viaje ? "en viaje" : libre ? "te pueden llegar pedidos" : "no te llegan pedidos") : $("gps").textContent;
     }
   }catch(e){}
-  loopT = setTimeout(tick, ofeId ? 3000 : 8000);
+  loopT = setTimeout(tick, ofeId ? 3000 : (viaje ? 8000 : (libre ? 10000 : 25000)));
+  ahorro();
 }
 let segT = null;
 function cuenta(s){ clearInterval(segT); let n = s; $("oSeg").textContent = n; segT = setInterval(() => { n--; $("oSeg").textContent = Math.max(0,n); if(n <= 0){ clearInterval(segT); $("vOfe").classList.add("hidden"); } }, 1000); }
@@ -509,8 +510,15 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV="2026-12-24b";
+const APPV="2026-12-24c";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV="([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
+
+/* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
+function ahorro(){ try{
+  const necesita = activo && (libre || !!viaje);
+  if(necesita) despertar(); else if(lock){ lock.release().catch(()=>{}); lock = null; }
+  if(APP && ubicApp && watch != null){ navigator.geolocation.clearWatch(watch); watch = null; }
+}catch(e){} }
 </script>
 </body>
 </html>
