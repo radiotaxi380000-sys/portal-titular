@@ -751,7 +751,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-24b";
+const VERSION = "2026-12-24c";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1096,6 +1096,87 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
     box.style.display="flex"; if(!sonando) sonando=sirena(); }catch(e){} }
   document.addEventListener("click", async e=>{ const b=e.target.closest("[data-sos]"); if(!b) return; const nota=prompt("¿Qué pasó? (breve)","Hablé con el chofer, está bien")||""; b.disabled=true; try{ await rpc("sala_panico_atender",{p_clave:clave,p_id:+b.dataset.sos,p_quien:yo||"Sala",p_nota:nota}); }catch(_){} chk(); });
   setInterval(chk,5000); setTimeout(chk,2000);
+})();
+/* ---------- 💬 Chats que el bot pasó a la central (a pedido de Daniel) ---------- */
+(function(){
+  const css = document.createElement("style"); css.textContent = `
+  #chBtn{position:fixed;right:14px;bottom:14px;z-index:8500;border:0;border-radius:30px;padding:14px 20px;font:800 17px system-ui;background:#0b3d91;color:#fff;box-shadow:0 4px 14px #0005;cursor:pointer}
+  #chBtn.pend{background:#c0392b;animation:chLat 1s infinite}
+  @keyframes chLat{50%{transform:scale(1.07)}}
+  #chCaja{position:fixed;inset:0;background:#0007;z-index:9100;display:flex;align-items:center;justify-content:center;padding:12px}
+  #chCaja .vent{background:#fff;border-radius:14px;width:100%;max-width:980px;height:90vh;display:flex;overflow:hidden}
+  #chLista{width:330px;flex:none;border-right:1px solid #dde3ee;overflow:auto;background:#f6f8fc}
+  #chLista .it2{padding:11px 12px;border-bottom:1px solid #e3e8f2;cursor:pointer}
+  #chLista .it2.sel{background:#dfe9fb}
+  #chLista .it2 b{font-size:15px}
+  #chChat{flex:1;display:flex;flex-direction:column;min-width:0}
+  #chMs{flex:1;overflow:auto;background:#e7ddd3;padding:10px}
+  .chRap button{font-size:13px;margin:3px 4px 0 0}
+  @media (max-width:700px){#chLista{width:42%}}`;
+  document.head.appendChild(css);
+  const btn = document.createElement("button"); btn.id = "chBtn"; btn.type = "button"; btn.textContent = "💬 Chats"; btn.style.display = "none"; document.body.appendChild(btn);
+  const caja = document.createElement("div"); caja.id = "chCaja"; caja.className = "hidden";
+  caja.innerHTML = `<div class="vent"><div id="chLista"></div><div id="chChat">
+    <div style="background:#0b3d91;color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b id="chNom">Elegí un chat</b><div id="chSub" style="font-size:13px;opacity:.9"></div></div>
+      <button type="button" class="b" id="chPed" style="background:#1e8449;color:#fff;border:0">🚕 Cargar pedido</button>
+      <button type="button" class="b" id="chRes" style="background:#8e44ad;color:#fff;border:0">📅 Cargar reserva</button>
+      <button type="button" class="b" id="chFin" style="background:#fff;color:#0b3d91;border:0">✔ Terminar</button>
+      <button type="button" class="b" id="chX" style="background:#fff;color:#333;border:0">✖</button></div>
+    <div id="chMs"></div>
+    <div style="padding:8px 10px;border-top:1px solid #dde3ee">
+      <div class="chRap" id="chRap"></div>
+      <textarea id="chTx" maxlength="600" rows="2" placeholder="Escribile al pasajero (Enter para enviar)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:16px system-ui"></textarea>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button id="chEnv" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:700;font-size:16px;cursor:pointer">Enviar</button><span id="chMsg" style="font-size:13px;color:#a33"></span></div>
+      <div style="font-size:12px;color:#5b6b85;margin-top:4px">Mientras el chat esté abierto acá, el sistema automático no le contesta a este pasajero. Cuando termines, tocá <b>✔ Terminar</b>.</div>
+    </div></div></div>`;
+  document.body.appendChild(caja);
+  const RAP = ["¿Desde qué dirección te buscamos?", "¿Para qué día y a qué hora lo necesitás?", "Para esta noche no tomamos reservas, pero hay taxis toda la noche: escribinos un ratito antes de salir y te lo mandamos en el momento.", "Listo, ya te cargamos el pedido 👍 Te avisamos por acá qué móvil va.", "Listo, te anotamos la reserva 👍", "Disculpá la demora, ya lo estamos viendo."];
+  $("chRap").innerHTML = RAP.map((t,i)=>`<button type="button" class="b" data-chrap="${i}">${esc(t.length>38?t.slice(0,36)+"…":t)}</button>`).join("");
+  let L = [], sel = null, pendAnt = 0, tl = null, tc = null;
+  const hhmm = s => new Date(s).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+  function pintarLista(){
+    $("chLista").innerHTML = L.length ? L.map(c=>`<div class="it2${sel&&sel.pid===c.pid&&sel.wa===c.wa?" sel":""}" data-ch="${c.pid}|${c.wa}">
+      ${c.pend?'<span style="background:#c0392b;color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:800">SIN CONTESTAR</span> ':'<span style="color:#1e8449;font-size:12px;font-weight:700">✔ contestado</span> '}<span style="font-size:12px;color:#667">${hhmm(c.ult_at)} · ${esc(c.num)}</span><br>
+      <b>${esc(c.nombre)}</b> <span style="font-size:12px;color:#667">${esc(c.tel)}</span><div style="font-size:13px;color:#333;margin-top:2px">${esc(c.ult||"")}</div>
+      <div style="font-size:11px;color:#8a94a6">${esc(c.motivo||"")}${c.pc?" · lo atiende "+esc(c.pc):""}</div></div>`).join("") : '<div style="padding:16px;color:#5b6b85">✅ No hay chats esperando.</div>';
+  }
+  async function cargarLista(){ if(!clave) return; try{ const d = await rpc("sala_chats",{p_clave:clave}); if(!Array.isArray(d)) return; L = d;
+      const pend = L.filter(c=>c.pend).length;
+      btn.style.display = L.length ? "" : "none"; btn.textContent = pend ? `💬 ${pend} chat${pend>1?"s":""} sin contestar` : `💬 Chats (${L.length})`; btn.classList.toggle("pend", pend>0);
+      if(pend > pendAnt){ try{ const a = audio(); if(a && a.state!=="suspended") [880,1175,880].forEach((f,i)=>tono(f,i*.18,.16)); }catch(e){} }
+      pendAnt = pend; if(!caja.classList.contains("hidden")) pintarLista(); }catch(e){} }
+  async function verChat(){ if(!sel) return; const s = sel; try{ const d = await rpc("sala_chat_wa",{p_clave:clave,p_pid:s.pid,p_wa:s.wa}); if(s!==sel) return;
+      $("chNom").textContent = d.nombre || "Pasajero"; const t = String(d.tel||""); $("chSub").textContent = (t.length===10? t.slice(0,3)+" "+t.slice(3,6)+"-"+t.slice(6) : t) + (s.num ? " · escribió al " + s.num : "");
+      const M = d.msgs||[]; const box = $("chMs"), abajo = box.scrollHeight-box.scrollTop-box.clientHeight < 60;
+      const html = M.map(m=>`<div style="max-width:85%;width:fit-content;margin:6px 0 6px ${m.dir==="out"?"auto":"0"};background:${m.dir==="out"?"#d9fdd3":"#fff"};border-radius:10px;padding:7px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.txt)}<div style="font-size:11px;color:#667;text-align:right">${hhmm(m.at)}</div></div>`).join("");
+      if(box._h!==html){ box._h = html; box.innerHTML = html; if(abajo) box.scrollTop = box.scrollHeight; } }catch(e){} }
+  function abrir(){ caja.classList.remove("hidden"); pintarLista(); clearInterval(tl); tl = setInterval(cargarLista, 4000); }
+  function cerrar(){ caja.classList.add("hidden"); sel = null; clearInterval(tc); clearInterval(tl); }
+  btn.onclick = abrir; $("chX").onclick = cerrar;
+  document.addEventListener("click", e => {
+    const it = e.target.closest("[data-ch]"); if(it){ const [pid,wa] = it.dataset.ch.split("|"); sel = L.find(c=>c.pid===pid&&c.wa===wa) || {pid,wa}; $("chMs").innerHTML=""; $("chMs")._h=null; $("chMsg").textContent=""; pintarLista(); verChat(); clearInterval(tc); tc = setInterval(verChat, 3000); $("chTx").focus(); }
+    const r = e.target.closest("[data-chrap]"); if(r){ $("chTx").value = RAP[+r.dataset.chrap]; $("chTx").focus(); }
+  });
+  $("chEnv").onclick = async () => { const t = $("chTx").value.trim(); if(!sel || t.length < 2) return; $("chEnv").disabled = true; $("chMsg").textContent = "";
+    try{ const d = await rpc("sala_escribir_wa",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_texto:t,p_pc:mpPC()});
+      if(d && d.ok){ $("chTx").value = ""; setTimeout(verChat, 1200); cargarLista(); }
+      else $("chMsg").textContent = d && d.error==="viejo" ? "Pasaron más de 24 hs: WhatsApp no deja escribirle. Llamalo desde el teléfono de la sala." : d && d.error==="muchos" ? "Mandaste muchos mensajes seguidos, esperá un poco." : "No se pudo enviar."; }
+    catch(e){ $("chMsg").textContent = "Sin conexión: fijate si salió antes de repetirlo."; } $("chEnv").disabled = false; };
+  $("chTx").addEventListener("keydown", e => { if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); if(!$("chEnv").disabled) $("chEnv").click(); } });
+  $("chFin").onclick = async () => { if(!sel) return; if(!confirm("¿Terminaste de atender a este pasajero? Desde ahora le vuelve a contestar el sistema automático.")) return;
+    try{ await rpc("sala_chat_cerrar",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa}); }catch(e){} sel = null; $("chMs").innerHTML = ""; $("chNom").textContent = "Elegí un chat"; $("chSub").textContent = ""; clearInterval(tc); cargarLista(); };
+  async function cargar(conHora){ if(!sel) return;
+    let para = null;
+    if(conHora){ const h = prompt("¿Para cuándo? Escribí día y hora, por ejemplo: 25/12 23:30", ""); if(!h) return;
+      const m = h.match(/(\d{1,2})\s*\/\s*(\d{1,2})\D+(\d{1,2})\s*[:.]\s*(\d{2})/); if(!m){ alert("No entendí la fecha. Escribila así: 25/12 23:30"); return; }
+      const y = new Date().getFullYear() + ((+m[2] < new Date().getMonth()+1) ? 1 : 0);
+      para = new Date(Date.UTC(y, +m[2]-1, +m[1], +m[3]+3, +m[4])).toISOString(); }
+    const dir = prompt(conHora ? "¿Desde qué dirección sale? (y a dónde va, si lo dijo)" : "¿Desde qué dirección? (calle y número o esquina; podés agregar a dónde va)", ""); if(!dir || dir.trim().length < 4) return;
+    try{ const d = await rpc("sala_chat_pedido",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_dir:dir.trim(),p_para:para});
+      if(d && d.ok){ alert(conHora ? "✅ Reserva cargada: ya está en la lista de reservas." : "✅ Pedido cargado: ya está en la lista. Cuando le asignes el móvil, al pasajero le llega el aviso."); if(typeof mpCargar==="function") mpCargar(); }
+      else alert("No se pudo cargar."); }catch(e){ alert("Sin conexión, probá de nuevo."); } }
+  $("chPed").onclick = () => cargar(false); $("chRes").onclick = () => cargar(true);
+  setInterval(cargarLista, 6000); setTimeout(cargarLista, 1500);
 })();
 </script>
 </body>
