@@ -71,7 +71,7 @@ button.pri{background:#0b3d91;color:#fff;border-color:#0b3d91}
     <div class="card">
       <div id="mapa"></div>
       <div class="ley"><span class="dot" style="background:#2e7d32"></span>Libre<span class="dot" style="background:#0b3d91"></span>Ocupado<span class="dot" style="background:#e08a00"></span>Con pasajero<span class="dot" style="background:#9aa3b2"></span>Sin señal</div>
-      <p id="info">Tocá una unidad para ver su recorrido de hoy.</p>
+      <p id="info">Tocá una unidad para ver su recorrido de hoy. Los puntos grises chicos son unidades sin señal en este momento.</p>
     </div>
     <div class="card">
       <div class="barra">
@@ -93,7 +93,7 @@ button.pri{background:#0b3d91;color:#fff;border-color:#0b3d91}
 const SB="https://muemdhlrsjlmxvfraljp.supabase.co", KEY="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
 const $=id=>document.getElementById(id);
 let tok=new URLSearchParams(location.search).get("k")||localStorage.getItem("ente_tok")||"";
-let U=[], mapa, capas={}, linea=null, sel=null, orden={k:"movil",d:1};
+let U=[], mapa, capas={}, linea=null, sel=null, orden={k:"linea",d:1};
 async function rpc(f,b){const r=await fetch(SB+"/rest/v1/rpc/"+f,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},body:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);return r.json();}
 const num=v=>Number(v||0).toLocaleString("es-AR",{maximumFractionDigits:1});
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -105,7 +105,7 @@ function pintar(){
   $("k4").textContent=num(U.reduce((a,u)=>a+ +u.viajes,0));$("k5").textContent=num(U.reduce((a,u)=>a+ +u.km_oc,0));$("k6").textContent=num(U.reduce((a,u)=>a+ +u.km_lib,0));$("k7").textContent=num(U.reduce((a,u)=>a+ +u.horas,0));
   const vistos={};
   U.forEach(u=>{if(u.lat==null)return;const [t,,c]=estado(u);vistos[u.movil]=1;
-    const ic=L.divIcon({className:"",html:`<div style="background:${c};color:#fff;border:2px solid #fff;border-radius:12px;padding:1px 6px;font:600 12px system-ui;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap">${esc(u.movil)}</div>`,iconSize:null});
+    const ic=!u.en_linea?L.divIcon({className:"",html:`<div style="width:9px;height:9px;border-radius:50%;background:#9aa3b2;border:1px solid #fff"></div>`,iconSize:[9,9]}):L.divIcon({className:"",html:`<div style="background:${c};color:#fff;border:2px solid #fff;border-radius:12px;padding:1px 6px;font:600 12px system-ui;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap">${esc(u.movil)}</div>`,iconSize:null});
     if(capas[u.movil]){capas[u.movil].setLatLng([u.lat,u.lng]).setIcon(ic);}else{capas[u.movil]=L.marker([u.lat,u.lng],{icon:ic}).addTo(mapa).on("click",()=>elegir(u.movil));}
     capas[u.movil].bindTooltip(`Móvil ${esc(u.movil)} · ${t}`);});
   Object.keys(capas).forEach(m=>{if(!vistos[m]){mapa.removeLayer(capas[m]);delete capas[m];}});
@@ -113,7 +113,7 @@ function pintar(){
 }
 function tabla(){
   const q=$("buscar").value.trim();let L2=U.filter(u=>!q||String(u.movil).includes(q));
-  L2.sort((a,b)=>{const k=orden.k;let x=k==="estado"?estado(a)[0]:a[k],y=k==="estado"?estado(b)[0]:b[k];if(k==="movil"){x=parseInt(x)||0;y=parseInt(y)||0;}return (x>y?1:x<y?-1:0)*orden.d;});
+  L2.sort((a,b)=>{if(orden.k==="linea"){if(a.en_linea!==b.en_linea)return a.en_linea?-1:1;return (parseInt(a.movil)||0)-(parseInt(b.movil)||0);}const k=orden.k;let x=k==="estado"?estado(a)[0]:a[k],y=k==="estado"?estado(b)[0]:b[k];if(k==="movil"){x=parseInt(x)||0;y=parseInt(y)||0;}return (x>y?1:x<y?-1:0)*orden.d;});
   $("tb").innerHTML=L2.map(u=>{const [t,cl]=estado(u);return `<tr data-m="${esc(u.movil)}" class="${sel===u.movil?"sel":""}"><td><b>${esc(u.movil)}</b></td><td><span class="est ${cl}">${t}</span></td><td class="n">${num(u.viajes)}</td><td class="n">${num(u.km_oc)}</td><td class="n">${num(u.km_lib)}</td><td class="n">${num(u.horas)}</td></tr>`;}).join("")||'<tr><td colspan="6" style="color:#5b6577">Sin unidades.</td></tr>';
 }
 async function elegir(m){sel=m;tabla();const u=U.find(x=>x.movil===m);
