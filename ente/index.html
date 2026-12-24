@@ -68,6 +68,7 @@ button.pri{background:#0b3d91;color:#fff;border-color:#0b3d91}
     <div class="kpi"><span>Km libres hoy</span><b id="k6">-</b></div>
     <div class="kpi"><span>Horas trabajadas hoy</span><b id="k7">-</b></div>
   </div>
+  <div class="card" id="alC" style="margin-bottom:14px"><h2 style="margin:0 0 6px;font-size:17px;color:#0b3d91">Alertas de hoy</h2><div id="alL" style="font-size:14px;color:#5b6577">Cargando…</div></div>
   <div class="grid">
     <div class="card">
       <div id="mapa"></div>
@@ -99,6 +100,12 @@ button.pri{background:#0b3d91;color:#fff;border-color:#0b3d91}
     </div>
     <div id="bmsg" aria-live="polite" style="font-size:13px;color:#5b6577;margin-top:8px"></div>
     <div id="bres" style="margin-top:8px"></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2 style="margin:0 0 4px;font-size:17px;color:#0b3d91">Reporte mensual por móvil</h2>
+    <p style="margin:0 0 10px;font-size:13px;color:#5b6577">Viajes, kilómetros ocupados y libres y horas trabajadas de cada móvil en el mes.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="rMes" type="month" style="padding:8px 10px;border:1px solid #cfd6e3;border-radius:8px;font-size:14px"><button class="pri" id="rVer">Ver e imprimir (PDF)</button><button id="rCsv">Descargar planilla</button></div>
+    <div id="rMsg" aria-live="polite" style="font-size:13px;color:#5b6577;margin-top:8px"></div>
   </div>
 </main>
 </div>
@@ -140,7 +147,7 @@ async function elegir(m){sel=m;tabla();const u=U.find(x=>x.movil===m);
   }catch(e){$("info").textContent="No se pudo cargar el recorrido.";}}
 async function cargar(){try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}U=d.unidades||[];PAN=d.panicos||[];$("hora").textContent="Actualizado "+d.hora;pintar();}catch(e){}}
 function salir(){localStorage.removeItem("ente_tok");$("app").hidden=true;$("login").hidden=false;$("lerr").textContent=tok?"Clave incorrecta.":"";}
-async function entrar(t){tok=t;try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}localStorage.setItem("ente_tok",tok);$("login").hidden=true;$("app").hidden=false;if(!mapa){iniciarMapa();engancharMapa();}U=d.unidades||[];PAN=d.panicos||[];$("hora").textContent="Actualizado "+d.hora;pintar();setTimeout(()=>mapa.invalidateSize(),100);setInterval(()=>{cargar();if(sel)elegir(sel);},20000);}catch(e){$("lerr").textContent="Sin conexión. Probá de nuevo.";$("login").hidden=false;}}
+async function entrar(t){tok=t;try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}localStorage.setItem("ente_tok",tok);$("login").hidden=true;$("app").hidden=false;if(!mapa){iniciarMapa();engancharMapa();}U=d.unidades||[];PAN=d.panicos||[];$("hora").textContent="Actualizado "+d.hora;pintar();alertas();setTimeout(()=>mapa.invalidateSize(),100);setInterval(()=>{cargar();if(sel)elegir(sel);},20000);}catch(e){$("lerr").textContent="Sin conexión. Probá de nuevo.";$("login").hidden=false;}}
 $("entrar").onclick=()=>{const v=$("clave").value.trim();if(!v){$("lerr").textContent="Escribí la clave.";return;}entrar(v);};
 $("clave").addEventListener("keydown",e=>{if(e.key==="Enter")$("entrar").click();});
 $("buscar").oninput=tabla;
@@ -174,12 +181,32 @@ $("bbus").onclick=async()=>{
     if(!Lr.length){$("bmsg").textContent="No encontré ningún auto que haya hecho ese recorrido en ese horario. Probá ampliando el horario.";return;}
     $("bmsg").textContent=Lr.length===1?"Encontré 1 auto:":"Encontré "+Lr.length+" autos (el que iba ocupado es el más probable):";
     Lr.sort((a,b)=>b.ocupado-a.ocupado);
-    $("bres").innerHTML=Lr.map((x,i)=>`<div data-i="${i}" style="border:1px solid #dde3ee;border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer"><b style="font-size:16px">Móvil ${esc(x.movil)}</b>${x.chofer?" · "+esc(x.chofer):""}<br><span style="font-size:13px;color:#5b6577">Salió ${esc(x.sale)} · llegó ${esc(x.llega)} (${x.min} min) · ${x.ocupado>=50?"iba ocupado":"iba libre"}</span></div>`).join("");
-    $("bres").onclick=async e=>{const c=e.target.closest("[data-i]");if(!c)return;const x=Lr[+c.dataset.i];const t=await rpc("ente_tramo",{p_tok:tok,p_movil:x.movil,p_desde:x.desde_iso,p_hasta:x.hasta_iso});
+    $("bres").innerHTML=Lr.map((x,i)=>`<div data-i="${i}" style="border:1px solid #dde3ee;border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer"><b style="font-size:16px">Móvil ${esc(x.movil)}</b>${x.chofer?" · "+esc(x.chofer):""}<br><span style="font-size:13px;color:#5b6577">Salió ${esc(x.sale)} · llegó ${esc(x.llega)} (${x.min} min, ${num(x.km)} km) · ${x.ocupado>=50?"iba ocupado":"iba libre"}</span><div style="margin-top:8px"><button data-av="${i}" style="font-size:13px;padding:6px 10px">📨 Avisar al chofer de un objeto perdido</button></div></div>`).join("");
+    $("bres").onclick=async e=>{const av=e.target.closest("[data-av]");if(av){e.stopPropagation();const x=Lr[+av.dataset.av];const ob=prompt("¿Qué objeto perdió el pasajero? (ej: celular negro, mochila azul)");if(!ob||!ob.trim())return;
+      const txt=`un pasajero que viajó en tu auto el ${x.sale} (de ${$("bo").value} a ${$("bd").value}) perdió: ${ob.trim()}.`;
+      try{const r=await rpc("ente_avisar_objeto",{p_tok:tok,p_movil:x.movil,p_texto:txt});av.textContent=r&&r.ok?"✅ Aviso enviado al chofer":"No se pudo enviar";av.disabled=true;}catch(_){av.textContent="No se pudo enviar";}return;}
+      const c=e.target.closest("[data-i]");if(!c)return;const x=Lr[+c.dataset.i];const t=await rpc("ente_tramo",{p_tok:tok,p_movil:x.movil,p_desde:x.desde_iso,p_hasta:x.hasta_iso});
       if(linea){mapa.removeLayer(linea);linea=null;}const P=t.puntos||[];linea=L.layerGroup();for(let i=1;i<P.length;i++)L.polyline([[P[i-1][0],P[i-1][1]],[P[i][0],P[i][1]]],{color:"#e08a00",weight:5}).addTo(linea);linea.addTo(mapa);
       if(P.length>1)mapa.fitBounds(P.map(p=>[p[0],p[1]]),{padding:[30,30]});$("info").textContent=`Recorrido del móvil ${x.movil} de ${x.sale} a ${x.llega}.`;$("mapa").scrollIntoView({behavior:"smooth"});};
   }catch(e){$("bmsg").textContent="No se pudo buscar. Probá de nuevo.";}
 };
+
+async function alertas(){try{const d=await rpc("ente_alertas",{p_tok:tok});if(d.error)return;const out=[];
+  (d.parados||[]).forEach(a=>out.push(`<div style="padding:6px 0;border-bottom:1px solid #eef1f6">🛑 <b>Móvil ${esc(a.movil)}</b> está parado con pasajero hace ${a.min} min${a.dir?" (salió de "+esc(a.dir)+")":""}.</div>`));
+  (d.velocidad||[]).forEach(a=>out.push(`<div style="padding:6px 0;border-bottom:1px solid #eef1f6">🏎️ <b>Móvil ${esc(a.movil)}</b> anduvo a unos ${a.kmh} km/h (${esc(a.hora)}).</div>`));
+  (d.largos||[]).forEach((a,i)=>out.push(`<div data-lg="${i}" style="padding:6px 0;border-bottom:1px solid #eef1f6;cursor:pointer">🧭 <b>Móvil ${esc(a.movil)}</b>: viaje de las ${esc(a.hora)} hizo ${num(a.km_gps)} km cuando en línea recta eran ${num(a.km_recto)} km (${num(a.ratio)} veces). <span style="color:#0b3d91">Ver recorrido ›</span></div>`));
+  $("alL").innerHTML=out.length?out.join(""):"Sin alertas por ahora: nadie parado con pasajero, sin excesos de velocidad ni recorridos largos.";
+  $("alL").onclick=async e=>{const c=e.target.closest("[data-lg]");if(!c)return;const a=d.largos[+c.dataset.lg];const t=await rpc("ente_tramo",{p_tok:tok,p_movil:a.movil,p_desde:a.desde_iso,p_hasta:a.hasta_iso});
+    if(linea){mapa.removeLayer(linea);linea=null;}const P=t.puntos||[];linea=L.layerGroup();for(let i=1;i<P.length;i++)L.polyline([[P[i-1][0],P[i-1][1]],[P[i][0],P[i][1]]],{color:"#c0392b",weight:5}).addTo(linea);linea.addTo(mapa);if(P.length>1)mapa.fitBounds(P.map(p=>[p[0],p[1]]),{padding:[30,30]});$("info").textContent=`Viaje del móvil ${a.movil} de las ${a.hora}: ${num(a.km_gps)} km recorridos.`;$("mapa").scrollIntoView({behavior:"smooth"});};
+}catch(e){}}
+setInterval(()=>{if(tok&&!$("app").hidden)alertas();},60000);
+(function(){const d=new Date();$("rMes").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");})();
+async function reporte(){if(!$("rMes").value){$("rMsg").textContent="Elegí el mes.";return null;}$("rMsg").textContent="Armando el reporte…";try{const d=await rpc("ente_reporte",{p_tok:tok,p_mes:$("rMes").value+"-01"});if(d.error){$("rMsg").textContent="No se pudo armar.";return null;}$("rMsg").textContent=(d.filas||[]).length+" móviles en el reporte de "+d.mes+".";return d;}catch(e){$("rMsg").textContent="No se pudo armar. Probá de nuevo.";return null;}}
+$("rVer").onclick=async()=>{const w=window.open("","_blank");const d=await reporte();if(!d){if(w)w.close();return;}const F=d.filas||[];const tot=k=>num(F.reduce((a,f)=>a+ +f[k],0));
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reporte ${d.mes} - Radio Taxi 380mil</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#1b2433}h1{font-size:20px;margin:0;color:#0b3d91}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:14px}th,td{border-bottom:1px solid #dde3ee;padding:5px 6px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#f3f5f9}tfoot td{font-weight:700;border-top:2px solid #0b3d91}@media print{button{display:none}}</style></head><body><button onclick="print()" style="float:right;padding:8px 14px">Imprimir / guardar PDF</button><h1>Radio Taxi 380mil · Reporte de monitoreo</h1><div>Mes ${d.mes} · generado ${new Date().toLocaleString("es-AR")}</div><table><thead><tr><th>Móvil</th><th>Viajes (app)</th><th>Km ocupados</th><th>Km libres</th><th>Horas trabajadas</th></tr></thead><tbody>${F.map(f=>`<tr><td>${esc(f.movil)}</td><td>${num(f.viajes)}</td><td>${num(f.km_oc)}</td><td>${num(f.km_lib)}</td><td>${num(f.horas)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total (${F.length} móviles)</td><td>${tot("viajes")}</td><td>${tot("km_oc")}</td><td>${tot("km_lib")}</td><td>${tot("horas")}</td></tr></tfoot></table></body></html>`;
+  if(w){w.document.open();w.document.write(html);w.document.close();}};
+$("rCsv").onclick=async()=>{const d=await reporte();if(!d)return;const F=[["Movil","Viajes app","Km ocupados","Km libres","Horas trabajadas"]].concat((d.filas||[]).map(f=>[f.movil,f.viajes,String(f.km_oc).replace(".",","),String(f.km_lib).replace(".",","),String(f.horas).replace(".",",")]));
+  const b=new Blob(["\ufeff"+F.map(r=>r.join(";")).join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="reporte-monitoreo-"+$("rMes").value+".csv";a.click();};
 if(tok)entrar(tok);else $("login").hidden=false;
 </script>
 </body>
