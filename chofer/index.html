@@ -276,6 +276,7 @@ async function dmCargar(){
   clearTimeout(dmT); if(!activo || !window.L) return;
   if(document.visibilityState === "visible"){
     if(!dmM){ dmM = L.map("dmMapa", {zoomControl:false, attributionControl:false, gestureHandling:true, gestureHandlingOptions:{text:{touch:"Para mover el mapa usá dos dedos", scroll:"Para acercar o alejar el mapa, mantené apretada la tecla Ctrl mientras girás la ruedita", scrollMac:"Para acercar o alejar el mapa, mantené apretada ⌘ mientras girás la ruedita"}, duration:1200}}).setView([-32.9468,-60.6393], 13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19}).addTo(dmM); dmCapa = L.layerGroup().addTo(dmM); }
+    await miPos();
     try{ const d = await rpc("chofer_mapa", {p_movil:mov, p_dni:dni});
       if(d && !d.error){ dmCapa.clearLayers();
         const mx = Math.max(1, ...(d.demanda||[]).map(z => z.p));
@@ -416,7 +417,7 @@ $("pfCopia").onclick = async () => { try{ await navigator.clipboard.writeText("h
 $("pfFoto").onchange = e => { const f = e.target.files && e.target.files[0]; if(!f) return; const img = new Image(); img.onload = () => { const S = 320, c = document.createElement("canvas"), k = Math.min(1, S/Math.max(img.width,img.height)); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height); pfData = c.toDataURL("image/jpeg",0.7); $("pfImg").src = pfData; $("pfImg").classList.remove("hidden"); URL.revokeObjectURL(img.src); }; img.src = URL.createObjectURL(f); };
 $("pfOk").onclick = async () => { const g = (document.querySelector('input[name=pfG]:checked')||{}).value || null; if(!pfData && !g){ $("pfErr").textContent = "Sacate la foto y elegí una opción."; return; } $("pfOk").disabled = true;
   try{ const d = await rpc("chofer_perfil_guardar",{p_movil:mov,p_dni:dni,p_foto:pfData,p_genero:g}); if(d && d.ok){ $("pfErr").textContent = ""; pfVisto = false; $("perfC").classList.add("hidden"); perfilChk(); } else $("pfErr").textContent = d && d.error==="foto" ? "La foto no sirvió, probá otra." : "No se pudo guardar."; }catch(e){ $("pfErr").textContent = "Sin conexión. Probá de nuevo."; } $("pfOk").disabled = false; };
-async function tick(){ if(mov && dni){ perfilChk(); faltasChk(); }
+async function tick(){ if(mov && dni){ perfilChk(); faltasChk(); } miPos();
   clearTimeout(loopT); if(!activo) return;
   try{ const d = await rpc("chofer_pos", {p_movil:mov, p_dni:dni, p_lat:pos?pos.latitude:null, p_lng:pos?pos.longitude:null, p_libre:libre, p_prec:pos&&pos.accuracy!=null?Math.round(pos.accuracy):null});
     if(d && d.ok && d.servicio === false){ parar(); return; }
@@ -516,7 +517,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV="2026-12-24d";
+const APPV="2026-12-24e";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV="([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
@@ -526,6 +527,10 @@ function ahorro(){ try{
   if(APP && ubicApp && watch != null){ navigator.geolocation.clearWatch(watch); watch = null; }
   else if(activo && !ubicApp && watch == null && navigator.geolocation) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }, e => {}, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
 }catch(e){} }
+
+/* Posición propia (a pedido de Daniel): si el GPS lo maneja la app, se toma la última que mandó (cada ~10 s), sin gastar batería de más */
+async function miPos(){ try{ if(!(APP && ubicApp && activo)) return; const r = await rpc("chofer_mi_pos",{p_movil:String(mov),p_dni:String(dni)}); if(r && r.lat && r.seg < 180){ pos = {latitude:+r.lat, longitude:+r.lng, accuracy:30}; if(typeof dmYo!=="undefined" && dmYo) dmYo.setLatLng([pos.latitude,pos.longitude]); else if(typeof dmM!=="undefined" && dmM){ dmYo = L.circleMarker([pos.latitude,pos.longitude], {radius:8, color:"#fff", weight:3, fillColor:"#0b3d91", fillOpacity:1}).addTo(dmM); if(!dmCentrado){ dmM.setView([pos.latitude,pos.longitude],14); dmCentrado = true; } } } }catch(e){} }
+setInterval(()=>{ const vis = document.visibilityState==="visible"; const enMapa = typeof dmM!=="undefined" && dmM && document.getElementById("dmMapa") && document.getElementById("dmMapa").offsetParent; if(vis && (enMapa || !pos)) miPos(); }, 8000);
 
 /* Video tutorial (a pedido de Daniel) */
 document.addEventListener("click", e=>{ if(e.target.closest(".tutBtn")){ const v=$("tutV"); if(!v.src) v.src="/chofer/tutorial.mp4"; $("tutM").classList.remove("hidden"); v.play().catch(()=>{}); try{ rpc("app_evento",{p_ev:"chofer_tutorial",p_origen:"chofer",p_movil:String(mov||""),p_disp:""}); }catch(_){} } });
