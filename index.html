@@ -185,7 +185,7 @@
       <h2>Ingresá a tu cuenta</h2>
       <form id="fLogin" autocomplete="off">
         <label for="iMovil">Número de móvil</label>
-        <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5 M3 16h18v3H3z M7 19v1 M17 19v1 M5 11h14"/></svg><input id="iMovil" inputmode="numeric" placeholder="Ej: 245"></div>
+        <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5 M3 16h18v3H3z M7 19v1 M17 19v1 M5 11h14"/></svg><input id="iMovil" inputmode="numeric" placeholder="Número de móvil o de RA"></div>
         <label for="iDni">DNI del titular</label>
         <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M7 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M5.5 16c.5-2 5.5-2 6 0 M14 9h4 M14 13h4"/></svg><input id="iDni" inputmode="numeric" placeholder="Sin puntos"></div>
         <button class="btn btn-primary btn-in" type="submit" id="btnIn">Ingresar <span aria-hidden="true">→</span></button>
@@ -212,6 +212,7 @@
     <div class="card">
       <h2>Mis móviles</h2>
       <p class="muted">Tocá un móvil para ver su detalle.</p>
+      <input id="fBus" placeholder="🔎 Buscar por RA, móvil o patente" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d5dbe6;border-radius:12px;font-size:16px;margin:4px 0 8px">
       <ul class="list" id="lFlota"></ul>
     </div>
     <div class="card" id="mcF">
@@ -417,9 +418,10 @@ async function ingresar(movil, dni, silencioso){
     const d = await rpc("portal_ingresar", { p_movil: movil, p_dni: dni });
     if(d.error){
       if(silencioso){ salir(); return; }
-      $("err").textContent = d.error === "demasiados_intentos" ? "Hubo demasiados intentos. Esperá unos minutos y probá de nuevo." : "No encontramos ese móvil con ese DNI. Revisá los datos o consultanos por WhatsApp al 341 313-8944.";
+      $("err").textContent = d.error === "demasiados_intentos" ? "Hubo demasiados intentos. Esperá unos minutos y probá de nuevo." : "No encontramos ese móvil o RA con ese DNI. Revisá los datos o consultanos por WhatsApp al 341 313-8944.";
       $("err").style.display = "block"; return;
     }
+    { const q = String(movil).replace(/\D/g,"").replace(/^0+/,""); const hit = (d.moviles||[]).find(m => String(m.movil).replace(/^0+/,"")===q) || (d.moviles||[]).find(m => String(m.ra||"").replace(/^0+/,"")===q); if(hit) movil = hit.movil; }
     datos = d; sesion = { movil, dni: String(dni).replace(/\D/g,"").replace(/^0+/,"") };
     store.set("p380_ses", JSON.stringify({ movil, dni }));
     misMoviles = (d.moviles||[]).map(m => m.movil);
@@ -460,10 +462,12 @@ function mostrarFlota(){
   $("lFlota").innerHTML = L.map(r => { const ok = (Number(r.saldo)||0) <= 0;
     const aNom = !r.propio ? `<div class="d">A nombre de ${esc(lindo(r.titular))}</div>` : "";
     return `<li class="click" data-m="${esc(r.movil)}"><div class="row">
-      <div><div class="f">Móvil ${esc(r.movil)} <span class="d" style="display:inline">· ${esc(r.plan)}</span></div>${aNom}
+      <div><div class="f">Móvil ${esc(r.movil)}${r.ra?` · RA ${esc(r.ra)}`:""} <span class="d" style="display:inline">· ${esc(r.plan)}</span></div>${aNom}
         ${r.sin_saldo ? "" : `<span class="estado ${ok?"ok":"warn"}" style="margin-top:6px;padding:3px 9px;font-size:12px">${ok?"✓ Al día":"● Saldo pendiente"}</span>`}</div>
       <div class="row"><span class="i">${r.sin_saldo ? "" : pesos(r.saldo)}</span><span class="chev">›</span></div></div></li>`; }).join("");
-  document.querySelectorAll("#lFlota li").forEach(li => li.addEventListener("click", () => mostrar(movilDe(li.dataset.m))));
+  document.querySelectorAll("#lFlota li").forEach(li => { const r = movilDe(li.dataset.m); li.dataset.q = [r.movil, r.ra, (r.auto&&r.auto.patente)||""].join(" ").toLowerCase(); li.addEventListener("click", () => mostrar(r)); });
+  $("fBus").value = ""; $("fBus").oninput = () => { const q = $("fBus").value.trim().toLowerCase().replace(/^0+/,""); document.querySelectorAll("#lFlota li").forEach(li => li.style.display = !q || li.dataset.q.split(" ").some(w => w.replace(/^0+/,"").includes(q)) ? "" : "none"); };
+  $("fBus").style.display = L.length > 3 ? "" : "none";
   pintarNovedades();
   ["vLogin","vCuenta"].forEach(id => $(id).classList.add("hidden"));
   $("vFlota").classList.remove("hidden");
@@ -479,7 +483,7 @@ function mostrar(r){
   const alDia = (Number(r.saldo)||0) <= 0, mon = esMon(r);
   $("cNombre").textContent = r.propio ? lindo(r.titular) : lindo(datos.nombre);
   $("cPlan").textContent = r.plan + (!r.propio ? " · A nombre de " + lindo(r.titular) : "");
-  $("cMovil").textContent = "Móvil " + r.movil;
+  $("cMovil").textContent = "Móvil " + r.movil + (r.ra ? " · RA " + r.ra : "");
   $("cSaldo").textContent = pesos(r.saldo);
   $("cCuota").textContent = r.plan === "Sin cargo" ? "No paga" : r.cuota ? pesos(r.cuota) : "—";
   const pagos = r.pagos || [];
@@ -684,12 +688,12 @@ async function mcPintar(cual, soloMovil){
   if(!conPos.length){ $("mcMap"+cual).style.display="none"; $("mcL"+cual).innerHTML='<p class="muted" style="margin:0">Todavía no hay datos de ubicación. Aparecen cuando el chofer usa la app de choferes 380mil.</p>'; return; }
   $("mcMap"+cual).style.display="";
   mcLeaflet(()=>{ let m=mcMaps[cual]; if(!m){ m=mcMaps[cual]=L.map("mcMap"+cual).setView([-32.95,-60.66],12); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m); m._mk={}; }
-    conPos.forEach(a=>{ const c=!a.en_linea?"#9aa3b2":a.libre?"#2e7d32":"#0b3d91"; const ic=L.divIcon({className:"",html:`<div style="background:${c};color:#fff;border:2px solid #fff;border-radius:12px;padding:1px 6px;font:600 12px system-ui;box-shadow:0 1px 3px rgba(0,0,0,.35)">${esc(a.movil)}</div>`,iconSize:null});
+    conPos.forEach(a=>{ const c=!a.en_linea?"#9aa3b2":a.libre?"#2e7d32":"#0b3d91"; const ic=L.divIcon({className:"",html:`<div style="background:${c};color:#fff;border:2px solid #fff;border-radius:12px;padding:1px 6px;font:600 12px system-ui;box-shadow:0 1px 3px rgba(0,0,0,.35)">${a.ra?"RA "+esc(a.ra):esc(a.movil)}</div>`,iconSize:null});
       if(m._mk[a.movil]) m._mk[a.movil].setLatLng([a.lat,a.lng]).setIcon(ic); else m._mk[a.movil]=L.marker([a.lat,a.lng],{icon:ic}).addTo(m).on("click",()=>mcRecorrido(cual,a.movil)); });
     if(conPos.length===1) m.setView([conPos[0].lat,conPos[0].lng],14); else m.fitBounds(conPos.map(a=>[a.lat,a.lng]),{padding:[30,30],maxZoom:14});
     setTimeout(()=>m.invalidateSize(),150); });
   $("mcL"+cual).innerHTML=A.map(a=>`<div data-mr="${esc(a.movil)}" style="border:1px solid #e3e8f0;border-radius:12px;padding:10px;margin-top:6px;cursor:pointer">
-    <b>Móvil ${esc(a.movil)}</b> <span style="font-size:12px;border-radius:10px;padding:2px 8px;background:${!a.en_linea?"#eee":a.libre?"#e6f4e6":"#e3edfb"};color:${!a.en_linea?"#666":a.libre?"#1e6b22":"#0b3d91"}">${!a.en_linea?"Sin señal":a.libre?"Libre":"Ocupado"}</span>
+    <b>Móvil ${esc(a.movil)}${a.ra?" · RA "+esc(a.ra):""}</b> <span style="font-size:12px;border-radius:10px;padding:2px 8px;background:${!a.en_linea?"#eee":a.libre?"#e6f4e6":"#e3edfb"};color:${!a.en_linea?"#666":a.libre?"#1e6b22":"#0b3d91"}">${!a.en_linea?"Sin señal":a.libre?"Libre":"Ocupado"}</span>
     <div class="muted" style="font-size:13px;margin-top:4px">${a.chofer?"Chofer: "+esc(a.chofer)+" · ":""}Hoy: ${nf(a.viajes)} viajes por la app · ${nf(a.km_oc)} km ocupado · ${nf(a.km_lib)} km libre · ${nf(a.horas)} h${a.visto?" · última señal "+esc(a.visto):""}</div>
     <div style="font-size:13px;color:#0b3d91;margin-top:4px">Ver recorrido de hoy ›</div></div>`).join("");
   $("mcL"+cual).onclick=e=>{ const c=e.target.closest("[data-mr]"); if(c) mcRecorrido(cual,c.dataset.mr); };
