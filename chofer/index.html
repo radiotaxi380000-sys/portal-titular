@@ -518,6 +518,7 @@ function ahorro(){ try{
   const necesita = activo && (libre || !!viaje);
   if(necesita) despertar(); else if(lock){ lock.release().catch(()=>{}); lock = null; }
   if(APP && ubicApp && watch != null){ navigator.geolocation.clearWatch(watch); watch = null; }
+  else if(activo && !ubicApp && watch == null && navigator.geolocation) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }, e => {}, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
 }catch(e){} }
 </script>
 </body>
