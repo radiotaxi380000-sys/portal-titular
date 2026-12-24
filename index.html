@@ -338,7 +338,14 @@
       </div>
       <div class="card">
         <h2>Choferes de tu móvil</h2>
+        <div id="revBox" class="hidden" style="background:#fff4d6;border:2px solid #e0a800;border-radius:14px;padding:12px;margin:6px 0 10px">
+          <b style="color:#5d4300">🗓️ Revisión del mes: ¿siguen manejando estos choferes?</b>
+          <div class="muted" style="margin:4px 0 8px">Si alguno ya no maneja tu auto, tocá <b>Quitar</b>. Si están todos bien, confirmalo.</div>
+          <button class="btn btn-primary" id="revOk" type="button" style="margin:0">✔ Sí, están todos bien</button>
+        </div>
         <ul class="list" id="lChof"></ul>
+        <ul class="list" id="lChofV"></ul>
+        <p class="muted" style="margin:8px 0;background:#eef4ff;border-radius:10px;padding:8px 10px">⚠️ <b>Importante:</b> si un chofer deja de manejar tu auto, sacalo de acá o avisá a la administración por WhatsApp (341 313-8944). Si no, puede seguir tomando viajes de la app con tu móvil.</p>
         <div id="chVacio" class="aviso" style="background:var(--celeste-claro);border-color:var(--borde);color:#24385a">Todavía no tenemos cargados los choferes de este móvil. Cuando puedas, cargalos acá abajo, o mandanos una foto por WhatsApp y los cargamos nosotros.</div>
         <label for="chNom">Nombre y apellido del chofer</label>
         <input id="chNom" maxlength="80" placeholder="Ej.: Juan Pérez">
@@ -628,8 +635,9 @@ $("aBtn").addEventListener("click", async () => {
 /* Choferes del móvil: los carga el titular o la oficina */
 function pintarChoferes(r){
   const ch = (r.choferes || []).filter(c => c && typeof c === "object");
-  $("lChof").innerHTML = ch.map(c => `<li><div class="row"><span class="f">👤 ${esc(lindo(c.nombre))}</span><button class="copy" data-chq="${esc(c.id)}">Quitar</button></div></li>`).join("");
+  $("lChof").innerHTML = ch.map(c => `<li><div class="row"><span class="f">👤 ${esc(lindo(c.nombre))}<span class="d" data-uso="${esc(String(c.dni||"").replace(/\D/g,"").replace(/^0+/,""))}"></span></span><button class="copy" data-chq="${esc(c.id)}">Quitar</button></div></li>`).join("");
   $("chVacio").classList.toggle("hidden", ch.length > 0);
+  chExtra(r, ch.length);
   const msg = `Hola, soy ${lindo(datos.nombre)}, del móvil ${r.movil}. Les mando la foto con los choferes de mi móvil para que los carguen.`;
   $("chFoto").href = `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
 }
@@ -702,6 +710,21 @@ async function mcRecorrido(cual,mv){ try{ const d=await rpc("portal_recorrido",{
   const P=d.puntos||[]; mcLinea[cual]=L.layerGroup(); for(let i=1;i<P.length;i++) L.polyline([[P[i-1][0],P[i-1][1]],[P[i][0],P[i][1]]],{color:P[i-1][2]?"#2e7d32":"#0b3d91",weight:4}).addTo(mcLinea[cual]); mcLinea[cual].addTo(m);
   if(P.length>1) m.fitBounds(P.map(p=>[p[0],p[1]]),{padding:[20,20]}); $("mcT"+cual).textContent=P.length>1?`Recorrido de hoy del móvil ${mv}: verde libre, azul ocupado.`:`El móvil ${mv} todavía no tiene recorrido hoy.`; $("mcMap"+cual).scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }
 setInterval(()=>{ if(!sesion) return; if(!$("vFlota").classList.contains("hidden")) mcPintar("F"); else if(!$("vCuenta").classList.contains("hidden")&&actual) mcPintar("C",actual.movil); },60000);
+
+/* Choferes: los de la lista vieja que usan la app, último uso y revisión mensual (a pedido de Daniel) */
+async function chExtra(r, nCarg){ $("lChofV").innerHTML=""; $("revBox").classList.add("hidden");
+  try{ const d = await rpc("portal_choferes_ver",{p_movil:sesion.movil,p_dni:sesion.dni,p_auto:r.movil}); if(!d || d.error) return;
+    const U = d.usos || {};
+    document.querySelectorAll("#lChof [data-uso]").forEach(el => { const u = U[el.dataset.uso]; el.textContent = u ? "Usó la app el " + u : "Todavía no usó la app"; el.style.display="block"; });
+    const V = d.viejos || [];
+    $("lChofV").innerHTML = V.map(c => `<li><div class="row"><span class="f">👤 ${esc(lindo(c.nombre))}<span class="d" style="display:block">Usó la app el ${esc(c.ultimo)}</span></span><button class="copy" data-chb="${esc(c.dni)}">Quitar</button></div></li>`).join("");
+    if(V.length) $("chVacio").classList.add("hidden");
+    $("revBox").classList.toggle("hidden", !!d.revisado || (nCarg + V.length) === 0);
+  }catch(e){} }
+document.addEventListener("click", async e => { const b = e.target.closest("[data-chb]"); if(!b) return;
+  if(b.dataset.ok !== "1"){ b.dataset.ok = "1"; b.textContent = "¿Seguro?"; setTimeout(() => { b.dataset.ok = ""; b.textContent = "Quitar"; }, 4000); return; }
+  b.disabled = true; try{ await rpc("portal_chofer_baja",{p_movil:sesion.movil,p_dni:sesion.dni,p_auto:actual.movil,p_dni_chofer:b.dataset.chb}); await refrescar(); }catch(err){ b.disabled = false; } });
+$("revOk").addEventListener("click", async () => { $("revOk").disabled = true; try{ await rpc("portal_revision_ok",{p_movil:sesion.movil,p_dni:sesion.dni}); $("revBox").innerHTML = '<b style="color:#1e6b22">✔ Gracias, quedó revisado este mes.</b>'; }catch(e){ $("revOk").disabled = false; } });
 </script>
 </body>
 </html>
