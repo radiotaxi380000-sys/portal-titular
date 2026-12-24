@@ -86,6 +86,19 @@ button.pri{background:#0b3d91;color:#fff;border-color:#0b3d91}
       </div>
     </div>
   </div>
+  <div class="card" style="margin-top:14px">
+    <h2 style="margin:0 0 4px;font-size:17px;color:#0b3d91">Buscar qué auto hizo un recorrido</h2>
+    <p style="margin:0 0 10px;font-size:13px;color:#5b6577">Para objetos perdidos o reclamos: poné de dónde a dónde fue el pasajero y la hora aproximada. Podés escribir la dirección o tocar el mapa.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:end">
+      <label style="font-size:13px;color:#5b6577">Desde (origen)<div style="display:flex;gap:6px"><input id="bo" placeholder="Ej: Córdoba 1500" style="flex:1;padding:8px 10px;border:1px solid #cfd6e3;border-radius:8px;font-size:14px"><button id="bom" title="Marcar en el mapa">📍</button></div></label>
+      <label style="font-size:13px;color:#5b6577">Hasta (destino)<div style="display:flex;gap:6px"><input id="bd" placeholder="Ej: Oroño y Pellegrini" style="flex:1;padding:8px 10px;border:1px solid #cfd6e3;border-radius:8px;font-size:14px"><button id="bdm" title="Marcar en el mapa">📍</button></div></label>
+      <label style="font-size:13px;color:#5b6577">Día<input id="bf" type="date" style="width:100%;padding:8px 10px;border:1px solid #cfd6e3;border-radius:8px;font-size:14px"></label>
+      <label style="font-size:13px;color:#5b6577">Hora aproximada<div style="display:flex;gap:6px"><input id="bh" type="time" style="flex:1;padding:8px 10px;border:1px solid #cfd6e3;border-radius:8px;font-size:14px"><select id="bm" style="padding:8px;border:1px solid #cfd6e3;border-radius:8px;font-size:14px"><option value="1">± 1 h</option><option value="2" selected>± 2 h</option><option value="4">± 4 h</option><option value="12">Todo el día</option></select></div></label>
+      <button class="pri" id="bbus">Buscar</button>
+    </div>
+    <div id="bmsg" aria-live="polite" style="font-size:13px;color:#5b6577;margin-top:8px"></div>
+    <div id="bres" style="margin-top:8px"></div>
+  </div>
 </main>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -124,7 +137,7 @@ async function elegir(m){sel=m;tabla();const u=U.find(x=>x.movil===m);
   }catch(e){$("info").textContent="No se pudo cargar el recorrido.";}}
 async function cargar(){try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}U=d.unidades||[];$("hora").textContent="Actualizado "+d.hora;pintar();}catch(e){}}
 function salir(){localStorage.removeItem("ente_tok");$("app").hidden=true;$("login").hidden=false;$("lerr").textContent=tok?"Clave incorrecta.":"";}
-async function entrar(t){tok=t;try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}localStorage.setItem("ente_tok",tok);$("login").hidden=true;$("app").hidden=false;if(!mapa)iniciarMapa();U=d.unidades||[];$("hora").textContent="Actualizado "+d.hora;pintar();setTimeout(()=>mapa.invalidateSize(),100);setInterval(()=>{cargar();if(sel)elegir(sel);},20000);}catch(e){$("lerr").textContent="Sin conexión. Probá de nuevo.";$("login").hidden=false;}}
+async function entrar(t){tok=t;try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}localStorage.setItem("ente_tok",tok);$("login").hidden=true;$("app").hidden=false;if(!mapa){iniciarMapa();engancharMapa();}U=d.unidades||[];$("hora").textContent="Actualizado "+d.hora;pintar();setTimeout(()=>mapa.invalidateSize(),100);setInterval(()=>{cargar();if(sel)elegir(sel);},20000);}catch(e){$("lerr").textContent="Sin conexión. Probá de nuevo.";$("login").hidden=false;}}
 $("entrar").onclick=()=>{const v=$("clave").value.trim();if(!v){$("lerr").textContent="Escribí la clave.";return;}entrar(v);};
 $("clave").addEventListener("keydown",e=>{if(e.key==="Enter")$("entrar").click();});
 $("buscar").oninput=tabla;
@@ -132,6 +145,37 @@ $("tb").onclick=e=>{const r=e.target.closest("tr[data-m]");if(r)elegir(r.dataset
 document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{orden={k:th.dataset.k,d:orden.k===th.dataset.k?-orden.d:1};tabla();});
 $("csv").onclick=()=>{const f=[["Movil","Estado","Viajes","Km ocupados","Km libres","Horas trabajadas"]].concat(U.map(u=>[u.movil,estado(u)[0],u.viajes,u.km_oc,u.km_lib,u.horas]));
   const b=new Blob(["\ufeff"+f.map(r=>r.join(";")).join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="monitoreo-"+new Date().toISOString().slice(0,10)+".csv";a.click();};
+
+let pO=null,pD=null,mO=null,mD=null,marcando=null;
+const hoyStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+$("bf").value=hoyStr();
+function ponerPunto(cual,lat,lng,txt){const c=cual==="o"?"#2e7d32":"#c62828",ic=L.divIcon({className:"",html:`<div style="background:${c};color:#fff;border-radius:6px;padding:2px 6px;font:600 12px system-ui;border:2px solid #fff">${cual==="o"?"Origen":"Destino"}</div>`,iconSize:null});
+  if(cual==="o"){pO=[lat,lng];if(mO)mapa.removeLayer(mO);mO=L.marker(pO,{icon:ic}).addTo(mapa);if(txt)$("bo").value=txt;}else{pD=[lat,lng];if(mD)mapa.removeLayer(mD);mD=L.marker(pD,{icon:ic}).addTo(mapa);if(txt)$("bd").value=txt;}}
+$("bom").onclick=()=>{marcando="o";$("bmsg").textContent="Tocá en el mapa el punto de origen.";$("mapa").scrollIntoView({behavior:"smooth"});};
+$("bdm").onclick=()=>{marcando="d";$("bmsg").textContent="Tocá en el mapa el punto de destino.";$("mapa").scrollIntoView({behavior:"smooth"});};
+function engancharMapa(){mapa.on("click",e=>{if(!marcando)return;ponerPunto(marcando,e.latlng.lat,e.latlng.lng,"Punto marcado en el mapa");$("bmsg").textContent=(marcando==="o"?"Origen":"Destino")+" marcado.";marcando=null;});}
+async function geo(q){const u="https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=-60.80,-32.85,-60.55,-33.05&bounded=1&q="+encodeURIComponent(q+", Rosario, Santa Fe");const r=await fetch(u,{headers:{"Accept-Language":"es"}});const d=await r.json();return d&&d[0]?[+d[0].lat,+d[0].lon]:null;}
+$("bbus").onclick=async()=>{
+  $("bres").innerHTML="";
+  try{
+    if(!pO||$("bo").value!=="Punto marcado en el mapa"&&$("bo").dataset.g!==$("bo").value){if(!$("bo").value.trim()&&!pO){$("bmsg").textContent="Poné el origen (dirección o tocando el mapa).";return;}if($("bo").value.trim()&&$("bo").value!=="Punto marcado en el mapa"){const g=await geo($("bo").value.trim());if(!g){$("bmsg").textContent="No encontré la dirección de origen. Probá con calle y número, o marcala en el mapa.";return;}ponerPunto("o",g[0],g[1]);$("bo").dataset.g=$("bo").value;}}
+    if(!pD||$("bd").value!=="Punto marcado en el mapa"&&$("bd").dataset.g!==$("bd").value){if(!$("bd").value.trim()&&!pD){$("bmsg").textContent="Poné el destino (dirección o tocando el mapa).";return;}if($("bd").value.trim()&&$("bd").value!=="Punto marcado en el mapa"){const g=await geo($("bd").value.trim());if(!g){$("bmsg").textContent="No encontré la dirección de destino. Probá con calle y número, o marcala en el mapa.";return;}ponerPunto("d",g[0],g[1]);$("bd").dataset.g=$("bd").value;}}
+    if(!$("bf").value){$("bmsg").textContent="Elegí el día.";return;}
+    const m=+$("bm").value;let d1,d2;
+    if(m>=12||!$("bh").value){d1=new Date($("bf").value+"T00:00:00-03:00");d2=new Date($("bf").value+"T23:59:59-03:00");}
+    else{const c=new Date($("bf").value+"T"+$("bh").value+":00-03:00");d1=new Date(c-m*3600e3);d2=new Date(+c+m*3600e3);}
+    $("bmsg").textContent="Buscando…";
+    const r=await rpc("ente_buscar_viaje",{p_tok:tok,p_lat1:pO[0],p_lng1:pO[1],p_lat2:pD[0],p_lng2:pD[1],p_desde:d1.toISOString(),p_hasta:d2.toISOString()});
+    const Lr=r.lista||[];
+    if(!Lr.length){$("bmsg").textContent="No encontré ningún auto que haya hecho ese recorrido en ese horario. Probá ampliando el horario.";return;}
+    $("bmsg").textContent=Lr.length===1?"Encontré 1 auto:":"Encontré "+Lr.length+" autos (el que iba ocupado es el más probable):";
+    Lr.sort((a,b)=>b.ocupado-a.ocupado);
+    $("bres").innerHTML=Lr.map((x,i)=>`<div data-i="${i}" style="border:1px solid #dde3ee;border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer"><b style="font-size:16px">Móvil ${esc(x.movil)}</b>${x.chofer?" · "+esc(x.chofer):""}<br><span style="font-size:13px;color:#5b6577">Salió ${esc(x.sale)} · llegó ${esc(x.llega)} (${x.min} min) · ${x.ocupado>=50?"iba ocupado":"iba libre"}</span></div>`).join("");
+    $("bres").onclick=async e=>{const c=e.target.closest("[data-i]");if(!c)return;const x=Lr[+c.dataset.i];const t=await rpc("ente_tramo",{p_tok:tok,p_movil:x.movil,p_desde:x.desde_iso,p_hasta:x.hasta_iso});
+      if(linea){mapa.removeLayer(linea);linea=null;}const P=t.puntos||[];linea=L.layerGroup();for(let i=1;i<P.length;i++)L.polyline([[P[i-1][0],P[i-1][1]],[P[i][0],P[i][1]]],{color:"#e08a00",weight:5}).addTo(linea);linea.addTo(mapa);
+      if(P.length>1)mapa.fitBounds(P.map(p=>[p[0],p[1]]),{padding:[30,30]});$("info").textContent=`Recorrido del móvil ${x.movil} de ${x.sale} a ${x.llega}.`;$("mapa").scrollIntoView({behavior:"smooth"});};
+  }catch(e){$("bmsg").textContent="No se pudo buscar. Probá de nuevo.";}
+};
 if(tok)entrar(tok);else $("login").hidden=false;
 </script>
 </body>
