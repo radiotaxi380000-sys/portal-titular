@@ -115,7 +115,7 @@ const SB="https://muemdhlrsjlmxvfraljp.supabase.co", KEY="sb_publishable_WMpo3vP
 const $=id=>document.getElementById(id);
 let tok=new URLSearchParams(location.search).get("k")||localStorage.getItem("ente_tok")||"";
 let U=[], mapa, capas={}, linea=null, sel=null, orden={k:"linea",d:1};
-async function rpc(f,b){const r=await fetch(SB+"/rest/v1/rpc/"+f,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},body:JSON.stringify(b)});if(!r.ok)throw new Error(r.status);return r.json();}
+async function rpc(f,b){let err;for(let i=0;i<3;i++){try{const r=await fetch(SB+"/rest/v1/rpc/"+f,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},body:JSON.stringify(b)});if(r.ok)return r.json();err=new Error(r.status);}catch(e){err=e;}await new Promise(ok=>setTimeout(ok,800*(i+1)));}throw err;}
 const num=v=>Number(v||0).toLocaleString("es-AR",{maximumFractionDigits:1});
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function estado(u){if(!u.en_linea)return["Sin señal","e-off","#9aa3b2"];if(u.con_pasajero)return["Con pasajero","e-pas","#e08a00"];if(u.libre)return["Libre","e-lib","#2e7d32"];return["Ocupado","e-oc","#0b3d91"];}
@@ -147,7 +147,7 @@ async function elegir(m){sel=m;tabla();const u=U.find(x=>x.movil===m);
   }catch(e){$("info").textContent="No se pudo cargar el recorrido.";}}
 async function cargar(){try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}U=d.unidades||[];PAN=d.panicos||[];$("hora").textContent="Actualizado "+d.hora;pintar();}catch(e){}}
 function salir(){localStorage.removeItem("ente_tok");$("app").hidden=true;$("login").hidden=false;$("lerr").textContent=tok?"Clave incorrecta.":"";}
-async function entrar(t){tok=t;try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}localStorage.setItem("ente_tok",tok);$("login").hidden=true;$("app").hidden=false;if(!mapa){iniciarMapa();engancharMapa();}U=d.unidades||[];PAN=d.panicos||[];$("hora").textContent="Actualizado "+d.hora;pintar();alertas();setTimeout(()=>mapa.invalidateSize(),100);setInterval(()=>{cargar();if(sel)elegir(sel);},20000);}catch(e){$("lerr").textContent="Sin conexión. Probá de nuevo.";$("login").hidden=false;}}
+async function entrar(t){tok=t;try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}localStorage.setItem("ente_tok",tok);$("login").hidden=true;$("app").hidden=false;if(!mapa){iniciarMapa();engancharMapa();}U=d.unidades||[];PAN=d.panicos||[];$("hora").textContent="Actualizado "+d.hora;pintar();alertas();setTimeout(()=>mapa.invalidateSize(),100);setInterval(()=>{cargar();if(sel)elegir(sel);},20000);}catch(e){$("lerr").textContent="No se pudo conectar (fijate que el celu tenga internet) y probá de nuevo.";$("login").hidden=false;}}
 $("entrar").onclick=()=>{const v=$("clave").value.trim();if(!v){$("lerr").textContent="Escribí la clave.";return;}entrar(v);};
 $("clave").addEventListener("keydown",e=>{if(e.key==="Enter")$("entrar").click();});
 $("buscar").oninput=tabla;
