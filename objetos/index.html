@@ -203,8 +203,8 @@
           <div id="mpLista" style="margin-bottom:16px"></div>
           <div id="mpBusV" style="margin-bottom:12px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>🔎 Buscar un viaje</b><input id="mpBusQ" placeholder="Dirección, nombre, teléfono o móvil" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--borde);border-radius:8px;font-size:15px"><button class="b pri" id="mpViajeB">Buscar</button></div><div class="m" style="margin-top:4px">Busca en los viajes de los últimos 4 meses (los de la app y WhatsApp).</div><div id="mpBusR"></div></div>
           <details id="mpCerr" class="hidden" style="margin-bottom:16px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700"><span id="mpCerrT"></span></summary><div id="mpCerrL"></div></details>
-          <div class="mpsec">🚕 Móviles en servicio</div>
-          <div id="mpServ"></div>
+          <details id="mpServD" style="margin-bottom:12px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:800;color:#0b3d91">🚕 Móviles en servicio <span id="mpServN" style="font-weight:600;color:#5b6b85"></span> <span style="font-weight:500;font-size:13px;color:#5b6b85">(tocá para ver la lista)</span></summary>
+          <div id="mpServ" style="margin-top:8px"></div></details>
         </div>
         <div style="flex:1 1 380px;min-width:300px">
           <div class="mpsec" style="display:flex;justify-content:space-between;align-items:center">🗺️ Mapa <label style="font-size:13px;font-weight:600;color:#5b6b85"><input type="checkbox" id="mpZonas"> zonas con pasajeros y puntos</label></div>
@@ -751,7 +751,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-24c";
+const VERSION = "2026-12-24d";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -879,6 +879,7 @@ async function mpCargar(){
     }
     { const at = P.filter(p=>p.estado==="central"||p.estado==="reserva").length; $("mpK1").querySelector("b").textContent = at; $("mpK1").style.background = at ? "#fdecea" : "#fff"; }
     $("mpRes").innerHTML = `🟢 Libres: <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados: <b>${T.filter(t=>!t.libre).length}</b> · Pedidos activos: <b>${P.length}</b>`;
+    { const n = $("mpServN"); if(n) n.textContent = `· 🟢 ${T.filter(t=>t.libre).length} libres · 🟠 ${T.filter(t=>!t.libre).length} ocupados`; }
     const mpPas = p => !!p.pasado_en && (p.estado==="central"||p.estado==="reserva");
     const mpViejo = p => p.estado==="central" && !mpPas(p) && !p.tomado_por && (Date.now()-new Date(p.creado).getTime()) > 3*60000;
     { const R = P.filter(p => mpPas(p) && p.estado==="central"); if(R.length && Date.now()-(window.__mpRec||0) > 180000){ window.__mpRec = Date.now(); const a = audio(); if(a && a.state!=="suspended") [784,523].forEach((f,i)=>tono(f,i*.35,.3)); } }
@@ -1097,6 +1098,8 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
   document.addEventListener("click", async e=>{ const b=e.target.closest("[data-sos]"); if(!b) return; const nota=prompt("¿Qué pasó? (breve)","Hablé con el chofer, está bien")||""; b.disabled=true; try{ await rpc("sala_panico_atender",{p_clave:clave,p_id:+b.dataset.sos,p_quien:yo||"Sala",p_nota:nota}); }catch(_){} chk(); });
   setInterval(chk,5000); setTimeout(chk,2000);
 })();
+/* Lista de móviles plegable (a pedido de Daniel): se acuerda si la dejaron abierta */
+(function(){ const d = document.getElementById("mpServD"); if(!d) return; if(st.get("mp_serv_abierta")==="1") d.open = true; d.addEventListener("toggle", () => st.set("mp_serv_abierta", d.open ? "1" : "")); })();
 /* ---------- 💬 Chats que el bot pasó a la central (a pedido de Daniel) ---------- */
 (function(){
   const css = document.createElement("style"); css.textContent = `
