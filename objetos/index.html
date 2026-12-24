@@ -400,6 +400,10 @@ window.addEventListener("beforeunload", e => { if(clave && !ofi() && !window.__s
 let actx = null, sonando = false;
 function audio(){ try{ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} return actx; }
 function tono(f, t0, d){ const a = audio(); if(!a) return; const o = a.createOscillator(), g = a.createGain(); o.type="square"; o.frequency.value=f; g.gain.setValueAtTime(.0001,a.currentTime+t0); g.gain.exponentialRampToValueAtTime(.35,a.currentTime+t0+.02); g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d); o.connect(g); g.connect(a.destination); o.start(a.currentTime+t0); o.stop(a.currentTime+t0+d+.05); }
+// Fiestas (20/12 al 6/1): el aviso de pedido nuevo suena con "Jingle Bells" en campanita
+function esNavidad(){ const d=new Date(), m=d.getMonth()+1, x=d.getDate(); return (m===12&&x>=20)||(m===1&&x<=6); }
+function campana(f, t0, d){ const a = audio(); if(!a) return; [1,2.01].forEach((k,j)=>{ const o=a.createOscillator(), g=a.createGain(); o.type="sine"; o.frequency.value=f*k; const v=j?.08:.3; g.gain.setValueAtTime(.0001,a.currentTime+t0); g.gain.exponentialRampToValueAtTime(v,a.currentTime+t0+.01); g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d+.25); o.connect(g); g.connect(a.destination); o.start(a.currentTime+t0); o.stop(a.currentTime+t0+d+.3); }); }
+function jingle(){ const N=[[659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1.5],[587,.5],[659,3]]; let t=0; N.forEach(([f,u])=>{ campana(f,t,u*.17); t+=u*.19; }); }
 function chicharra(){ [880,660,880,660,990].forEach((f,i)=>tono(f,i*.22,.2)); }
 setInterval(() => { if(!sonando) return; const a = audio(); if(a && a.state==="suspended"){ $("sonidoOff").classList.remove("hidden"); return; } $("sonidoOff").classList.add("hidden"); chicharra(); }, 3000);
 /* El navegador arranca mudo hasta el primer clic: con cualquier clic o tecla se activa, y mientras esté mudo se avisa siempre */
@@ -418,7 +422,7 @@ function avisos(){
   if(L.length) box.innerHTML = L.map(o => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0">
       <div><b style="font-size:17px">📣 ${noAp(o)?"No apareció":"Apareció"}: ${esc(o.objeto)}</b><br><span style="opacity:.9;font-size:13px">#${o.nro} · Hay que avisarle ${esCior(o)?"al grupo del 147":"al pasajero"}${o.movil?" · Móvil "+esc(o.movil):""}</span></div>
       <button class="b" style="background:#fff;color:#1e8449;border-color:#fff" data-ir="${o.id}">CONTESTAR</button></div>`).join("");
-  if(L.length && Date.now()-ultAviso > 30000){ ultAviso = Date.now(); const a = audio(); if(a && a.state!=="suspended") [523,659,784].forEach((f,i)=>tono(f,i*.18,.25)); }
+  if(L.length && Date.now()-ultAviso > 30000){ ultAviso = Date.now(); const a = audio(); if(a && a.state!=="suspended"){ if(esNavidad()) jingle(); else [523,659,784].forEach((f,i)=>tono(f,i*.18,.25)); } }
 }
 async function marcarAvisado(id){ try{ await rpc("objetos_avisado",{p_clave:clave,p_id:id,p_quien:yo}); }catch(err){} cargar(); }
 document.addEventListener("click", e => {
@@ -747,7 +751,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-23b";
+const VERSION = "2026-12-24a";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -862,7 +866,7 @@ async function mpCargar(){
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return; mpOkAt = Date.now(); { const u = document.getElementById("mpAct"); if(u){ u.textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); u.style.color = "#1e8449"; } }
     const P = d.pedidos||[], T = d.taxis||[]; mpT = T; mpP = P; { const B = d.bases||[]; $("mpBases").innerHTML = B.length ? "🅿️ <b>En base:</b> " + B.map(x => '<span style="display:inline-block;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:999px;padding:3px 10px;margin:2px">' + esc(x.nombre||"") + ": " + (x.moviles||[]).map((m,i) => (i+1) + "° " + esc(m)).join(" · ") + '</span>').join(" ") : ""; } const _x = 0, cen = P.filter(p=>p.estado==="central"||p.estado==="reserva");
     $("n8").textContent = cen.length || "";
-    cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ try{ chicharra(); }catch(e){} } } }); mpPrimera = false;
+    cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ try{ esNavidad() ? jingle() : chicharra(); }catch(e){} } } }); mpPrimera = false;
     if(filtro==="mapa" && mpM){
     mpCapa.clearLayers();
     if(mpExtra && $("mpZonas").checked){ const mx = Math.max(1, ...(mpExtra.demanda||[]).map(z => z.p));
