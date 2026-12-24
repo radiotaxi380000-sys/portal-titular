@@ -747,7 +747,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-23a";
+const VERSION = "2026-12-23b";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1061,6 +1061,25 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
   if(g("smTodos")) g("smTodos").addEventListener("click",smTodos);
   if(g("smEnv")){ g("smEnv").addEventListener("click",smEnviar); g("smTxt").addEventListener("keydown",e=>{ if(e.key==="Enter") smEnviar(); }); smLista(); setInterval(smLista,20000); }
 }
+</script>
+<div id="sosSala" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(120,0,0,.88);color:#fff;align-items:center;justify-content:center;padding:20px">
+  <div style="background:#c0392b;border:4px solid #fff;border-radius:18px;padding:22px;max-width:520px;width:100%;text-align:center;font-family:system-ui">
+    <div style="font-size:34px;font-weight:900">🚨 BOTÓN DE PÁNICO</div>
+    <div id="sosSalaL" style="font-size:20px;margin:12px 0"></div>
+    <div style="font-size:15px;opacity:.9">Llamá al chofer desde el teléfono de la sala. Si no responde o hay peligro, llamá al 911 y pasá la ubicación.</div>
+  </div>
+</div>
+<script>
+/* Pánico de choferes (a pedido de Daniel) */
+(function(){ let sonando=null, vistos="";
+  function sirena(){ try{ const c=new (window.AudioContext||window.webkitAudioContext)(); const o=c.createOscillator(), g=c.createGain(); o.type="square"; o.connect(g); g.connect(c.destination); g.gain.value=0.25; o.start(); let up=true; const iv=setInterval(()=>{ o.frequency.setValueAtTime(up?1200:700,c.currentTime); up=!up; },400); return ()=>{ clearInterval(iv); try{o.stop(); c.close();}catch(e){} }; }catch(e){ return ()=>{}; } }
+  async function chk(){ if(!clave) return; try{ const d=await rpc("sala_panicos",{p_clave:clave}); const L=(d&&d.lista)||[]; const box=document.getElementById("sosSala");
+    if(!L.length){ box.style.display="none"; if(sonando){ sonando(); sonando=null; } return; }
+    document.getElementById("sosSalaL").innerHTML=L.map(x=>'<div style="background:rgba(0,0,0,.2);border-radius:12px;padding:10px;margin:8px 0"><b style="font-size:26px">Móvil '+esc(x.movil)+'</b><br>'+esc(x.chofer||"")+' · desde las '+esc(x.hora)+' ('+x.min+' min)<br>'+(x.lat?'<a target="_blank" style="color:#fff;font-weight:800" href="https://maps.google.com/?q='+x.lat+','+x.lng+'">📍 Ver ubicación en el mapa</a><br>':'')+'<button data-sos="'+x.id+'" style="margin-top:10px;font-size:18px;font-weight:800;padding:10px 18px;border-radius:12px;border:0;background:#fff;color:#c0392b">✔ Lo atendí</button></div>').join("");
+    box.style.display="flex"; if(!sonando) sonando=sirena(); }catch(e){} }
+  document.addEventListener("click", async e=>{ const b=e.target.closest("[data-sos]"); if(!b) return; const nota=prompt("¿Qué pasó? (breve)","Hablé con el chofer, está bien")||""; b.disabled=true; try{ await rpc("sala_panico_atender",{p_clave:clave,p_id:+b.dataset.sos,p_quien:yo||"Sala",p_nota:nota}); }catch(_){} chk(); });
+  setInterval(chk,5000); setTimeout(chk,2000);
+})();
 </script>
 </body>
 </html>

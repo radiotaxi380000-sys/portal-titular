@@ -58,6 +58,7 @@ button.pri{background:#0b3d91;color:#fff;border-color:#0b3d91}
   <span class="vivo">● En vivo</span>
 </header>
 <main>
+  <div id="sosE" aria-live="assertive"></div>
   <div class="kpis">
     <div class="kpi"><span>Unidades en línea</span><b id="k1">-</b></div>
     <div class="kpi"><span>Libres</span><b id="k2">-</b></div>
@@ -112,7 +113,9 @@ const num=v=>Number(v||0).toLocaleString("es-AR",{maximumFractionDigits:1});
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function estado(u){if(!u.en_linea)return["Sin señal","e-off","#9aa3b2"];if(u.con_pasajero)return["Con pasajero","e-pas","#e08a00"];if(u.libre)return["Libre","e-lib","#2e7d32"];return["Ocupado","e-oc","#0b3d91"];}
 function iniciarMapa(){mapa=L.map("mapa",{zoomControl:true}).setView([-32.95,-60.66],12);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);}
-function pintar(){
+let PAN=[];
+function pintarSos(){ $("sosE").innerHTML=PAN.map(x=>`<div style="background:#c0392b;color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:700">🚨 BOTÓN DE PÁNICO · Móvil ${esc(x.movil)} ${x.chofer?"· "+esc(x.chofer):""} · desde las ${esc(x.hora)} (${x.min} min) ${x.lat?`· <a style="color:#fff" href="#" data-ir="${x.lat},${x.lng}">ver en el mapa</a>`:""}</div>`).join(""); }
+function pintar(){ pintarSos();
   const on=U.filter(u=>u.en_linea);
   $("k1").textContent=on.length;$("k2").textContent=on.filter(u=>u.libre&&!u.con_pasajero).length;$("k3").textContent=on.filter(u=>!u.libre||u.con_pasajero).length;
   $("k4").textContent=num(U.reduce((a,u)=>a+ +u.viajes,0));$("k5").textContent=num(U.reduce((a,u)=>a+ +u.km_oc,0));$("k6").textContent=num(U.reduce((a,u)=>a+ +u.km_lib,0));$("k7").textContent=num(U.reduce((a,u)=>a+ +u.horas,0));
@@ -135,12 +138,13 @@ async function elegir(m){sel=m;tabla();const u=U.find(x=>x.movil===m);
     if(P.length>1)mapa.fitBounds(P.map(p=>[p[0],p[1]]),{padding:[30,30]});else if(u&&u.lat)mapa.setView([u.lat,u.lng],15);
     $("info").textContent=`Móvil ${m}: ${num(u&&u.viajes)} viajes, ${num(u&&u.km_oc)} km ocupados, ${num(u&&u.km_lib)} km libres y ${num(u&&u.horas)} horas hoy. Verde = libre, azul = ocupado.`;
   }catch(e){$("info").textContent="No se pudo cargar el recorrido.";}}
-async function cargar(){try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}U=d.unidades||[];$("hora").textContent="Actualizado "+d.hora;pintar();}catch(e){}}
+async function cargar(){try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}U=d.unidades||[];PAN=d.panicos||[];$("hora").textContent="Actualizado "+d.hora;pintar();}catch(e){}}
 function salir(){localStorage.removeItem("ente_tok");$("app").hidden=true;$("login").hidden=false;$("lerr").textContent=tok?"Clave incorrecta.":"";}
-async function entrar(t){tok=t;try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}localStorage.setItem("ente_tok",tok);$("login").hidden=true;$("app").hidden=false;if(!mapa){iniciarMapa();engancharMapa();}U=d.unidades||[];$("hora").textContent="Actualizado "+d.hora;pintar();setTimeout(()=>mapa.invalidateSize(),100);setInterval(()=>{cargar();if(sel)elegir(sel);},20000);}catch(e){$("lerr").textContent="Sin conexión. Probá de nuevo.";$("login").hidden=false;}}
+async function entrar(t){tok=t;try{const d=await rpc("ente_panel",{p_tok:tok});if(d.error){salir();return;}localStorage.setItem("ente_tok",tok);$("login").hidden=true;$("app").hidden=false;if(!mapa){iniciarMapa();engancharMapa();}U=d.unidades||[];PAN=d.panicos||[];$("hora").textContent="Actualizado "+d.hora;pintar();setTimeout(()=>mapa.invalidateSize(),100);setInterval(()=>{cargar();if(sel)elegir(sel);},20000);}catch(e){$("lerr").textContent="Sin conexión. Probá de nuevo.";$("login").hidden=false;}}
 $("entrar").onclick=()=>{const v=$("clave").value.trim();if(!v){$("lerr").textContent="Escribí la clave.";return;}entrar(v);};
 $("clave").addEventListener("keydown",e=>{if(e.key==="Enter")$("entrar").click();});
 $("buscar").oninput=tabla;
+$("sosE").onclick=e=>{const a=e.target.closest("[data-ir]");if(!a)return;e.preventDefault();const [la,ln]=a.dataset.ir.split(",").map(Number);mapa.setView([la,ln],16);$("mapa").scrollIntoView({behavior:"smooth"});};
 $("tb").onclick=e=>{const r=e.target.closest("tr[data-m]");if(r)elegir(r.dataset.m);};
 document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{orden={k:th.dataset.k,d:orden.k===th.dataset.k?-orden.d:1};tabla();});
 $("csv").onclick=()=>{const f=[["Movil","Estado","Viajes","Km ocupados","Km libres","Horas trabajadas"]].concat(U.map(u=>[u.movil,estado(u)[0],u.viajes,u.km_oc,u.km_lib,u.horas]));
