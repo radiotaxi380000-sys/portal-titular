@@ -214,6 +214,12 @@
       <p class="muted">Tocá un móvil para ver su detalle.</p>
       <ul class="list" id="lFlota"></ul>
     </div>
+    <div class="card" id="mcF">
+      <h2>📍 Dónde están mis autos</h2>
+      <p class="muted" id="mcTF">Ubicación en vivo, recorrido de hoy, kilómetros y horas. Gratis para los titulares de la 380.</p>
+      <div id="mcMapF" style="height:260px;border-radius:12px;margin-top:8px;background:#eef1f6"></div>
+      <div id="mcLF" style="margin-top:8px"></div>
+    </div>
     <button class="btn btn-ghost" id="btnSalir2">Salir</button>
   </section>
 
@@ -240,6 +246,12 @@
       </div>
       <div id="cAviso"></div>
       <div class="alerta hidden" id="cAlerta"></div>
+    </div>
+    <div class="card" id="mcC">
+      <h2>📍 Dónde están mis autos</h2>
+      <p class="muted" id="mcTC">Ubicación en vivo, recorrido de hoy, kilómetros y horas. Gratis para los titulares de la 380.</p>
+      <div id="mcMapC" style="height:260px;border-radius:12px;margin-top:8px;background:#eef1f6"></div>
+      <div id="mcLC" style="margin-top:8px"></div>
     </div>
 
     <a class="canal-wa" href="https://whatsapp.com/channel/0029Vb97SvH3WHTe3PNiUL3M" target="_blank" rel="noopener"><span class="cw-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" fill="#fff"/><path d="M8.6 7.5c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.6 5.6 4.9 2.8 1.1 3.3.9 3.9.8.6-.1 2-.8 2.2-1.6.3-.8.3-1.5.2-1.6l-.6-.4-2-1c-.3-.1-.5-.1-.7.2l-.9 1.1c-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.3z" fill="#25d366"/></svg></span><span class="cw-tx"><b>Sumate al canal oficial de la 380</b><small>Titulares y choferes: avisos, novedades y cambios, directo en tu WhatsApp.</small></span><span class="cw-go">Seguir →</span></a>
@@ -456,10 +468,11 @@ function mostrarFlota(){
   ["vLogin","vCuenta"].forEach(id => $(id).classList.add("hidden"));
   $("vFlota").classList.remove("hidden");
   window.scrollTo(0,0);
+  mcPintar("F");
 }
 
 function mostrar(r){
-  actual = r;
+  actual = r; setTimeout(()=>mcPintar("C", r.movil), 300);
   $("vFlota").classList.add("hidden");
   $("btnVolver").classList.toggle("hidden", misMoviles.length < 2);
   $("cardCuenta").style.marginTop = misMoviles.length > 1 ? "12px" : "";
@@ -658,6 +671,33 @@ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch
 (function(){ try{ const s = JSON.parse(store.get("p380_ses")||"null"); if(s && s.movil && s.dni){ $("vLogin").classList.add("hidden"); ingresar(s.movil, s.dni, true); } }catch(e){} })();
 /* Al volver a abrir la app, refresca */
 document.addEventListener("visibilitychange", () => { if(document.visibilityState==="visible" && sesion){ const k = actual && actual.movil; rpc("portal_ingresar",{p_movil:sesion.movil,p_dni:sesion.dni}).then(d => { if(d && !d.error){ datos=d; if(!$("vCuenta").classList.contains("hidden") && k){ const r = movilDe(k); if(r) mostrar(r); } else if(!$("vFlota").classList.contains("hidden")) mostrarFlota(); } }).catch(()=>{}); } });
+
+/* Mis autos en el mapa (a pedido de Daniel): ubicación, recorrido del día, km y horas */
+let mcData=null, mcMaps={}, mcLinea={};
+function mcLeaflet(cb){ if(window.L) return cb(); const l=document.createElement("link"); l.rel="stylesheet"; l.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(l); const sc=document.createElement("script"); sc.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; sc.onload=cb; document.head.appendChild(sc); }
+const nf=v=>Number(v||0).toLocaleString("es-AR",{maximumFractionDigits:1});
+async function mcPintar(cual, soloMovil){
+  if(!sesion) return; const box=$("mc"+cual); if(!box) return;
+  try{ const d=await rpc("portal_mis_autos",{p_movil:sesion.movil,p_dni:sesion.dni}); if(!d||d.error) return; mcData=d.autos||[]; }catch(e){ return; }
+  let A=mcData; if(soloMovil) A=A.filter(a=>a.movil===String(soloMovil).replace(/^0+/,""));
+  const conPos=A.filter(a=>a.lat!=null);
+  if(!conPos.length){ $("mcMap"+cual).style.display="none"; $("mcL"+cual).innerHTML='<p class="muted" style="margin:0">Todavía no hay datos de ubicación. Aparecen cuando el chofer usa la app de choferes 380mil.</p>'; return; }
+  $("mcMap"+cual).style.display="";
+  mcLeaflet(()=>{ let m=mcMaps[cual]; if(!m){ m=mcMaps[cual]=L.map("mcMap"+cual).setView([-32.95,-60.66],12); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m); m._mk={}; }
+    conPos.forEach(a=>{ const c=!a.en_linea?"#9aa3b2":a.libre?"#2e7d32":"#0b3d91"; const ic=L.divIcon({className:"",html:`<div style="background:${c};color:#fff;border:2px solid #fff;border-radius:12px;padding:1px 6px;font:600 12px system-ui;box-shadow:0 1px 3px rgba(0,0,0,.35)">${esc(a.movil)}</div>`,iconSize:null});
+      if(m._mk[a.movil]) m._mk[a.movil].setLatLng([a.lat,a.lng]).setIcon(ic); else m._mk[a.movil]=L.marker([a.lat,a.lng],{icon:ic}).addTo(m).on("click",()=>mcRecorrido(cual,a.movil)); });
+    if(conPos.length===1) m.setView([conPos[0].lat,conPos[0].lng],14); else m.fitBounds(conPos.map(a=>[a.lat,a.lng]),{padding:[30,30],maxZoom:14});
+    setTimeout(()=>m.invalidateSize(),150); });
+  $("mcL"+cual).innerHTML=A.map(a=>`<div data-mr="${esc(a.movil)}" style="border:1px solid #e3e8f0;border-radius:12px;padding:10px;margin-top:6px;cursor:pointer">
+    <b>Móvil ${esc(a.movil)}</b> <span style="font-size:12px;border-radius:10px;padding:2px 8px;background:${!a.en_linea?"#eee":a.libre?"#e6f4e6":"#e3edfb"};color:${!a.en_linea?"#666":a.libre?"#1e6b22":"#0b3d91"}">${!a.en_linea?"Sin señal":a.libre?"Libre":"Ocupado"}</span>
+    <div class="muted" style="font-size:13px;margin-top:4px">${a.chofer?"Chofer: "+esc(a.chofer)+" · ":""}Hoy: ${nf(a.viajes)} viajes por la app · ${nf(a.km_oc)} km ocupado · ${nf(a.km_lib)} km libre · ${nf(a.horas)} h${a.visto?" · última señal "+esc(a.visto):""}</div>
+    <div style="font-size:13px;color:#0b3d91;margin-top:4px">Ver recorrido de hoy ›</div></div>`).join("");
+  $("mcL"+cual).onclick=e=>{ const c=e.target.closest("[data-mr]"); if(c) mcRecorrido(cual,c.dataset.mr); };
+}
+async function mcRecorrido(cual,mv){ try{ const d=await rpc("portal_recorrido",{p_movil:sesion.movil,p_dni:sesion.dni,p_auto:mv}); const m=mcMaps[cual]; if(!m) return; if(mcLinea[cual]) m.removeLayer(mcLinea[cual]);
+  const P=d.puntos||[]; mcLinea[cual]=L.layerGroup(); for(let i=1;i<P.length;i++) L.polyline([[P[i-1][0],P[i-1][1]],[P[i][0],P[i][1]]],{color:P[i-1][2]?"#2e7d32":"#0b3d91",weight:4}).addTo(mcLinea[cual]); mcLinea[cual].addTo(m);
+  if(P.length>1) m.fitBounds(P.map(p=>[p[0],p[1]]),{padding:[20,20]}); $("mcT"+cual).textContent=P.length>1?`Recorrido de hoy del móvil ${mv}: verde libre, azul ocupado.`:`El móvil ${mv} todavía no tiene recorrido hoy.`; $("mcMap"+cual).scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }
+setInterval(()=>{ if(!sesion) return; if(!$("vFlota").classList.contains("hidden")) mcPintar("F"); else if(!$("vCuenta").classList.contains("hidden")&&actual) mcPintar("C",actual.movil); },60000);
 </script>
 </body>
 </html>
