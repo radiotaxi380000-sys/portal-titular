@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d91">
+<title>Despacho 380mil</title>
+<link rel="icon" href="../icono-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef2f8;color:#14213d}
+header{position:sticky;top:0;z-index:5;background:#0b3d91;color:#fff;padding:10px 12px 0}
+header h1{font-size:17px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+#res{font-size:13px;opacity:.95;margin-bottom:8px}
+.tabs{display:flex;gap:4px}
+.tabs button{flex:1;border:0;background:#26509f;color:#fff;font:700 15px system-ui;padding:10px 6px;border-radius:10px 10px 0 0}
+.tabs button.on{background:#eef2f8;color:#0b3d91}
+.bd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:#c0392b;color:#fff;font-size:12px;margin-left:4px}
+main{padding:10px}
+.card{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px #0002;border-left:6px solid #1e8449}
+.card.rojo{border-left-color:#c0392b}.card.nar{border-left-color:#f0b46a}
+.dir{font-size:17px;font-weight:800;margin:2px 0}
+.m{font-size:13px;color:#5b6577}
+.nota{font-size:13px;margin-top:3px;white-space:pre-wrap}
+.acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.b{border:0;border-radius:10px;padding:10px 12px;font:700 14px system-ui;background:#e4e9f2;color:#14213d}
+.b.az{background:#0b3d91;color:#fff}.b.ve{background:#1e8449;color:#fff}.b.ro{background:#fdecea;color:#c0392b}
+.al{background:#c0392b;color:#fff;font-weight:800;padding:4px 8px;border-radius:6px;margin-bottom:4px}
+.am{background:#fff4d6;border:2px solid #e0a800;border-radius:8px;padding:5px 8px;margin:4px 0;font-weight:700}
+.vac{text-align:center;color:#5b6577;padding:30px 10px}
+h3{font-size:14px;color:#5b6577;margin:16px 4px 8px}
+.hidden{display:none!important}
+#login{max-width:380px;margin:60px auto;background:#fff;border-radius:14px;padding:20px}
+#login input{width:100%;padding:12px;font-size:16px;border:1px solid #c9d2e3;border-radius:10px;margin:6px 0 12px}
+.chi{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#chat{position:fixed;inset:0;background:#efeae2;z-index:10;display:flex;flex-direction:column}
+#chat .top{background:#0b3d91;color:#fff;padding:10px 12px;display:flex;gap:10px;align-items:center}
+#chat .top button{background:none;border:0;color:#fff;font-size:22px}
+#ms{flex:1;overflow:auto;padding:10px}
+.bu{max-width:85%;width:fit-content;margin:6px 0;border-radius:10px;padding:7px 10px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff}
+.bu.out{margin-left:auto;background:#d9fdd3}
+.bu small{display:block;font-size:11px;color:#667;text-align:right}
+#rap{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;background:#f6f6f6}
+#rap button{flex:0 0 auto;border:1px solid #c9d2e3;background:#fff;border-radius:999px;padding:6px 10px;font-size:13px}
+.env{display:flex;gap:6px;padding:8px;background:#f6f6f6;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.env textarea{flex:1;font-size:16px;border-radius:10px;border:1px solid #c9d2e3;padding:8px;resize:none;height:44px}
+.cacc{display:flex;gap:6px;padding:6px 8px;background:#f6f6f6;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="login">
+  <h2 style="margin-top:0;color:#0b3d91">🚕 Despacho 380mil</h2>
+  <label>Clave de la sala</label><input id="lc" type="password" autocomplete="current-password">
+  <label>Tu nombre (así te ven los demás)</label><input id="ln" placeholder="Ej.: Dani casa">
+  <button class="b az" id="lb" style="width:100%">Entrar</button>
+  <div id="le" style="color:#c0392b;margin-top:10px"></div>
+</div>
+<div id="app" class="hidden">
+  <header>
+    <h1><span>🚕 Despacho 380mil</span><span id="act" style="font-size:12px;font-weight:400"></span></h1>
+    <div id="res"></div>
+    <div class="tabs"><button id="tP" class="on">Pedidos <span id="nP" class="bd hidden"></span></button><button id="tC">💬 Chats <span id="nC" class="bd hidden"></span></button></div>
+  </header>
+  <main>
+    <div id="vP"></div>
+    <div id="vC" class="hidden"></div>
+  </main>
+</div>
+<div id="chat" class="hidden">
+  <div class="top"><button id="cX">‹</button><div style="flex:1;min-width:0"><b id="cN">Chat</b><div id="cS" style="font-size:12px;opacity:.9"></div></div></div>
+  <div id="ms"></div>
+  <div class="cacc"><button class="b ve" id="cPed">🚕 Cargar pedido</button><button class="b" id="cRes">📅 Reserva</button><button class="b ro" id="cFin">✔ Terminar</button></div>
+  <div id="rap"></div>
+  <div class="env"><textarea id="cT" placeholder="Escribí…"></textarea><button class="b az" id="cE">Enviar</button></div>
+</div>
+<script>
+const SB_URL="https://muemdhlrsjlmxvfraljp.supabase.co", SB_KEY="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $=id=>document.getElementById(id);
+const st={get(k){try{return localStorage.getItem(k)||""}catch(e){return""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hhmm=t=>new Date(t).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+async function rpc(fn,body){const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",cache:"no-store",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw new Error("http "+r.status);return r.json();}
+let clave=st.get("obj_clave"), P=[], T=[], S=[], CH=[], vistos=new Set(), primera=true, tab="P", sel=null, tc=null, pendAnt=0;
+const pc=()=>st.get("pc_nombre")||"Celu";
+let ac=null; function tono(f,t,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.25,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d+.05);}catch(e){}}
+document.addEventListener("click",()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}},{once:true});
+function salir(m){clave="";st.set("obj_clave","");$("app").classList.add("hidden");$("login").classList.remove("hidden");$("le").textContent=m||"";}
+$("ln").value=st.get("pc_nombre");
+$("lb").onclick=async()=>{const c=$("lc").value,n=$("ln").value.trim();if(!n){$("le").textContent="Poné tu nombre.";return;}
+  try{const d=await rpc("sala_mapa",{p_clave:c});if(!d||d.error){$("le").textContent=d&&d.error==="limite"?"Demasiados intentos. Esperá unos minutos.":"Clave incorrecta.";return;}
+  clave=c;st.set("obj_clave",c);st.set("pc_nombre",n.slice(0,30));entrar();}catch(e){$("le").textContent="Sin conexión.";}};
+function entrar(){$("login").classList.add("hidden");$("app").classList.remove("hidden");cargar();cargarChats();}
+$("tP").onclick=()=>{tab="P";$("tP").classList.add("on");$("tC").classList.remove("on");$("vP").classList.remove("hidden");$("vC").classList.add("hidden");};
+$("tC").onclick=()=>{tab="C";$("tC").classList.add("on");$("tP").classList.remove("on");$("vC").classList.remove("hidden");$("vP").classList.add("hidden");pintarChats();};
+const EST={reserva:"📅 RESERVA",buscando:"⏳ Buscando taxi",aceptado:"✅ En camino",llego:"📍 Taxi en la puerta",abordo:"🟢 Pasajero a bordo",central:"🔴 PARA DESPACHAR"};
+async function cargar(){if(!clave)return;
+  try{const d=await rpc("sala_mapa",{p_clave:clave});if(!d)return;if(d.error){if(d.error==="clave")salir("La clave cambió. Volvé a entrar.");return;}
+    P=d.pedidos||[];T=d.taxis||[];$("act").textContent="act. "+new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    try{const s=await rpc("sala_servicio",{p_clave:clave});if(Array.isArray(s))S=s;}catch(e){}
+    const cen=P.filter(p=>p.estado==="central"||p.estado==="reserva");
+    cen.forEach(p=>{if(!vistos.has(p.id)){vistos.add(p.id);if(!primera)[988,784,988].forEach((f,i)=>tono(f,i*.2,.18));}});primera=false;
+    $("nP").textContent=cen.length;$("nP").classList.toggle("hidden",!cen.length);
+    $("res").innerHTML=`🟢 Libres <b>${T.filter(t=>t.libre).length}</b> · 🟠 Ocupados <b>${T.filter(t=>!t.libre).length}</b> · Activos <b>${P.length}</b>`;
+    pintar();}catch(e){$("act").textContent="⚠️ sin conexión";}}
+function viejo(p){return p.estado==="central"&&!p.pasado_en&&!p.tomado_por&&(Date.now()-new Date(p.creado).getTime())>3*60000;}
+function tarjeta(p){const cen=p.estado==="central"||p.estado==="reserva";const min=Math.floor((Date.now()-new Date(p.creado).getTime())/60000);
+  return `<div class="card ${p.estado==="central"?"rojo":(p.estado==="buscando"?"nar":"")}">
+  ${viejo(p)?`<div class="al">⏰ ESPERANDO HACE ${min} MIN</div>`:""}
+  <div style="font-weight:800;font-size:13px">${EST[p.estado]||esc(p.estado)}${p.movil?" · móvil "+esc(p.movil):p.ofrecido?" · ofrecido al "+esc(p.ofrecido):""}${p.pasado_en&&cen?" · 📨 ya pasado":""}</div>
+  ${p.reserva?`<div style="font-weight:800;color:#0b3d91">📅 ${new Date(p.reserva).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>`:""}
+  <div class="dir">${esc(p.dir)}${p.cantidad>1?` · <span style="color:#c0392b">${p.cantidad} AUTOS</span>`:""}</div>
+  ${p.nota?`<div class="nota">${esc(p.nota)}</div>`:""}
+  ${(p.quieren||[]).length&&p.estado==="central"?p.quieren.map(q=>`<div class="am" style="display:flex;align-items:center;gap:8px"><span style="flex:1">🙋 El móvil ${esc(q.m)} lo quiere${q.km!=null?" ("+String(q.km).replace(".",",")+" km)":""}</span><button class="b ve" data-dar="${p.id}|${esc(q.m)}">Dárselo</button></div>`).join(""):""}
+  ${p.tomado_por&&p.tomado_por!==pc()&&cen?`<div class="am">🖐️ Lo está pasando ${esc(p.tomado_por)}</div>`:""}
+  <div class="m">${esc(p.nombre)} · <a href="tel:${esc(String(p.tel||"").replace(/\D/g,""))}">${esc(p.tel)}</a> · ${hhmm(p.creado)}</div>
+  ${cen?`<div class="acc">
+    ${p.estado==="reserva"?`<button class="b az" data-desp="${p.id}" data-res="1">✔ Ya la cargué</button>`:`<button class="b az" data-desp="${p.id}">✔ Va el móvil…</button>`}
+    ${S.some(x=>x.recibe&&x.libre)&&p.estado==="central"?`<button class="b ve" data-ofre="${p.id}">🚕 Ofrecer en la app</button>`:""}
+    ${!p.pasado_en&&p.estado==="central"?`<button class="b" data-pas="${p.id}">📨 Ya lo pasé</button>`:""}
+    <button class="b ro" data-canc="${p.id}">✖ Cancelar</button></div>`:
+    (p.estado==="aceptado"||p.estado==="llego"||p.estado==="buscando"?`<div class="acc"><button class="b" data-volver="${p.id}">↩ El móvil no fue</button></div>`:"")}
+  </div>`;}
+function pintar(){const cen=P.filter(p=>p.estado==="central"||p.estado==="reserva"),otros=P.filter(p=>!(p.estado==="central"||p.estado==="reserva"));
+  $("vP").innerHTML=(cen.length?"<h3>Para despachar ("+cen.length+")</h3>"+cen.map(tarjeta).join(""):'<div class="vac">✅ No hay pedidos esperando</div>')+(otros.length?"<h3>En curso ("+otros.length+")</h3>"+otros.map(tarjeta).join(""):"");}
+document.addEventListener("click",async e=>{const g=s=>e.target.closest(s);let b;
+  if(b=g("[data-pas]")){b.disabled=true;try{await rpc("sala_pasado",{p_clave:clave,p_id:b.dataset.pas,p_pc:pc()});}catch(x){}return cargar();}
+  if(b=g("[data-dar]")){const[pid,mv]=b.dataset.dar.split("|");try{const d=await rpc("sala_ofrecer",{p_clave:clave,p_id:pid,p_movil:mv});if(d&&d.error==="no_libre")alert("El móvil "+mv+" ya no está libre en la app.");}catch(x){}return cargar();}
+  if(b=g("[data-ofre]")){const p=P.find(x=>x.id===b.dataset.ofre);const L=S.filter(x=>x.recibe&&x.libre).map(x=>{const t=T.find(y=>y.m===x.m);return{m:x.m,ch:x.chofer,km:(p&&t&&p.lat!=null)?Math.hypot((t.lat-p.lat)*111,(t.lng-p.lng)*93):null};}).sort((a,c)=>(a.km==null)-(c.km==null)||(a.km||0)-(c.km||0));
+    const r=prompt("Móviles libres en la app (del más cerca al más lejos):\n"+L.slice(0,8).map(t=>"• "+t.m+" – "+(t.ch||"")+(t.km==null?"":" – a "+t.km.toFixed(1).replace(".",",")+" km")).join("\n")+"\n\n¿A qué móvil se lo ofrecemos?",L.length?L[0].m:"");
+    if(!r)return;try{const d=await rpc("sala_ofrecer",{p_clave:clave,p_id:b.dataset.ofre,p_movil:r});if(d&&d.error==="no_libre")alert("Ese móvil ya no está libre en la app.");}catch(x){}return cargar();}
+  if(b=g("[data-volver]")){if(!confirm("¿El móvil no fue? El pedido vuelve a la central para despacharlo de nuevo."))return;try{await rpc("sala_volver",{p_clave:clave,p_id:b.dataset.volver});}catch(x){}return cargar();}
+  if(b=g("[data-desp]")){let m="";if(b.dataset.res){if(!confirm("¿Ya cargaste esta RESERVA en el sistema?"))return;}else{const r=prompt("¿Qué móvil va? (al pasajero le llega \"va el móvil …\")","");if(r===null)return;m=r.replace(/\D/g,"");if(!m)return;}
+    try{const d=await rpc("sala_pedido",{p_clave:clave,p_id:b.dataset.desp,p_movil:m});if(d&&d.error==="ya_cancelado")alert("⚠️ El pasajero YA CANCELÓ este pedido. Avisale al móvil que no vaya.");}catch(x){}return cargar();}
+  if(b=g("[data-canc]")){const p=P.find(x=>x.id===b.dataset.canc)||{};
+    if(!confirm("📞 ANTES DE CANCELAR: llamalo al pasajero"+(p.tel?" ("+p.tel+")":"")+" y explicale por qué no va el taxi (o para cuándo sí).\n\n¿Ya lo llamaste?"))return;
+    let mot=prompt("¿Qué le dijiste al pasajero? (obligatorio)","");if(mot===null)return;mot=mot.trim();if(mot.length<4){alert("Escribí qué le dijiste al pasajero.");return;}
+    try{await rpc("sala_pedido",{p_clave:clave,p_id:b.dataset.canc,p_movil:"CANCELAR "+mot.slice(0,200)});}catch(x){}return cargar();}
+  if(b=g("[data-chat]")){const c=CH.find(x=>x.pid+"|"+x.wa===b.dataset.chat);if(c)abrir(c);return;}
+});
+/* Chats */
+async function cargarChats(){if(!clave)return;try{const d=await rpc("sala_chats",{p_clave:clave});if(!Array.isArray(d))return;CH=d;const pend=CH.filter(c=>c.pend).length;
+  $("nC").textContent=pend;$("nC").classList.toggle("hidden",!pend);if(pend>pendAnt)[880,1175,880].forEach((f,i)=>tono(f,i*.18,.16));pendAnt=pend;if(tab==="C")pintarChats();}catch(e){}}
+function pintarChats(){$("vC").innerHTML=CH.length?CH.map(c=>`<div class="card ${c.pend?"rojo":""}" data-chat="${esc(c.pid+"|"+c.wa)}"><div class="chi"><b>${esc(c.nombre)}</b><span class="m">${c.ult_at?hhmm(c.ult_at):""}</span></div>
+  <div class="m">${esc(c.num)}${c.pc?" · lo atiende "+esc(c.pc):""}</div><div class="nota">${c.pend?"🔴 ":""}${esc(c.ult||"")}</div></div>`).join(""):'<div class="vac">No hay chats abiertos</div>';}
+const RAP=["¿Desde qué dirección te buscamos?","¿Para qué día y a qué hora lo necesitás?","Listo, ya te cargamos el pedido 👍 Te avisamos por acá qué móvil va.","Listo, te anotamos la reserva 👍","Disculpá la demora, ya lo estamos viendo.","Ahora no tenemos autos libres, disculpá. Probá de nuevo en un rato."];
+$("rap").innerHTML=RAP.map((r,i)=>`<button data-rap="${i}">${esc(r.length>38?r.slice(0,36)+"…":r)}</button>`).join("");
+$("rap").onclick=e=>{const b=e.target.closest("[data-rap]");if(b){$("cT").value=RAP[+b.dataset.rap];$("cT").focus();}};
+function abrir(c){sel=c;$("chat").classList.remove("hidden");$("cN").textContent=c.nombre;$("cS").textContent=(c.tel||"")+(c.num?" · escribió al "+c.num:"");$("ms").innerHTML="";verChat();clearInterval(tc);tc=setInterval(verChat,4000);}
+$("cX").onclick=()=>{sel=null;clearInterval(tc);$("chat").classList.add("hidden");cargarChats();};
+async function verChat(){if(!sel)return;const s=sel;try{const d=await rpc("sala_chat_wa",{p_clave:clave,p_pid:s.pid,p_wa:s.wa});if(s!==sel||!d)return;const box=$("ms"),abajo=box.scrollHeight-box.scrollTop-box.clientHeight<60||!box.innerHTML;
+  box.innerHTML=(d.msgs||[]).map(m=>`<div class="bu ${m.dir==="out"?"out":""}">${esc(m.txt)}<small>${hhmm(m.at)}</small></div>`).join("");if(abajo)box.scrollTop=box.scrollHeight;}catch(e){}}
+$("cE").onclick=async()=>{const t=$("cT").value.trim();if(!t||!sel)return;$("cE").disabled=true;
+  try{const d=await rpc("sala_escribir_wa",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_texto:t,p_pc:pc()});
+    if(d&&d.ok){$("cT").value="";verChat();}else alert(d&&d.error==="viejo"?"Pasaron más de 23 horas desde su último mensaje: no se le puede escribir.":d&&d.error==="muchos"?"Demasiados mensajes seguidos, esperá un poco.":d&&d.error==="silencio"?"El WhatsApp está en silencio total.":"No se pudo enviar.");}catch(e){alert("Sin conexión, probá de nuevo.");}
+  $("cE").disabled=false;};
+$("cFin").onclick=async()=>{if(!sel||!confirm("¿Terminaste con este chat?"))return;try{await rpc("sala_chat_cerrar",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa});}catch(e){}$("cX").onclick();};
+async function cargarPed(conHora){if(!sel)return;let para=null;
+  if(conHora){const h=prompt("¿Para cuándo? Ej.: 26/12 23:30","");if(!h)return;const m=h.match(/(\d{1,2})\s*\/\s*(\d{1,2})\D+(\d{1,2})\s*[:.]\s*(\d{2})/);if(!m){alert("Escribila así: 26/12 23:30");return;}
+    const y=new Date().getFullYear()+((+m[2]<new Date().getMonth()+1)?1:0);para=new Date(Date.UTC(y,+m[2]-1,+m[1],+m[3]+3,+m[4])).toISOString();}
+  const dir=prompt(conHora?"¿Desde qué dirección sale?":"¿Desde qué dirección? (calle y número o esquina)","");if(!dir||dir.trim().length<4)return;
+  try{const d=await rpc("sala_chat_pedido",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_dir:dir.trim(),p_para:para});alert(d&&d.ok?(conHora?"✅ Reserva cargada.":"✅ Pedido cargado: ya está en Pedidos."):"No se pudo cargar.");cargar();}catch(e){alert("Sin conexión.");}}
+$("cPed").onclick=()=>cargarPed(false);$("cRes").onclick=()=>cargarPed(true);
+setInterval(()=>{if(!document.hidden){cargar();cargarChats();}},8000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&clave){cargar();cargarChats();}});
+setInterval(()=>{if(tab==="P")pintar();},30000);
+if(clave)entrar();
+</script>
+</body>
+</html>
