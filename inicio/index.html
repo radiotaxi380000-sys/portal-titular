@@ -105,7 +105,7 @@ document.getElementById('transf').onclick=function(e){
 (function(){
   var ok=false;
   try{ if(/[?&]dani=1/.test(location.search)) localStorage.setItem('soy_dani','1');
-       ok=!!localStorage.getItem('ctl_tok')||localStorage.getItem('soy_dani')==='1'; }catch(e){}
+       ok=localStorage.getItem('soy_dani')==='1'; }catch(e){}
   if(ok) document.getElementById('dani').style.display='block';
 })();
 </script>
