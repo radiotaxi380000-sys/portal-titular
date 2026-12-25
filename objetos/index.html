@@ -751,7 +751,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-24f";
+const VERSION = "2026-12-25a";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1139,7 +1139,7 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
       <div style="font-size:12px;color:#5b6b85;margin-top:4px">Mientras el chat esté abierto acá, el sistema automático no le contesta a este pasajero. Cuando termines, tocá <b>✔ Terminar</b>.</div>
     </div></div></div>`;
   document.body.appendChild(caja);
-  const RAP = ["¿Desde qué dirección te buscamos?", "¿Para qué día y a qué hora lo necesitás?", "Para esta noche no tomamos reservas, pero hay taxis toda la noche: escribinos un ratito antes de salir y te lo mandamos en el momento.", "Listo, ya te cargamos el pedido 👍 Te avisamos por acá qué móvil va.", "Listo, te anotamos la reserva 👍", "Disculpá la demora, ya lo estamos viendo."];
+  const RAP = ["¿Desde qué dirección te buscamos?", "En el mensaje de *Recibimos tu pedido* tocá *Seguir mi taxi*: ahí ves en vivo qué móvil va, la patente y dónde viene.", "Tu taxi ya está en camino, va el móvil ", "¿Para qué día y a qué hora lo necesitás?", "Para esta noche no tomamos reservas, pero hay taxis toda la noche: escribinos un ratito antes de salir y te lo mandamos en el momento.", "Listo, ya te cargamos el pedido 👍 Te avisamos por acá qué móvil va.", "Listo, te anotamos la reserva 👍", "Disculpá la demora, ya lo estamos viendo."];
   $("chRap").innerHTML = RAP.map((t,i)=>`<button type="button" class="b" data-chrap="${i}">${esc(t.length>38?t.slice(0,36)+"…":t)}</button>`).join("");
   let L = [], sel = null, pendAnt = 0, tl = null, tc = null;
   const hhmm = s => new Date(s).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
@@ -1147,7 +1147,7 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
     $("chLista").innerHTML = L.length ? L.map(c=>`<div class="it2${sel&&sel.pid===c.pid&&sel.wa===c.wa?" sel":""}" data-ch="${c.pid}|${c.wa}">
       ${c.pend?'<span style="background:#c0392b;color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:800">SIN CONTESTAR</span> ':'<span style="color:#1e8449;font-size:12px;font-weight:700">✔ contestado</span> '}<span style="font-size:12px;color:#667">${hhmm(c.ult_at)} · ${esc(c.num)}</span><br>
       <b>${esc(c.nombre)}</b> <span style="font-size:12px;color:#667">${esc(c.tel)}</span><div style="font-size:13px;color:#333;margin-top:2px">${esc(c.ult||"")}</div>
-      <div style="font-size:11px;color:#8a94a6">${esc(c.motivo||"")}${c.pc?" · lo atiende "+esc(c.pc):""}</div></div>`).join("") : '<div style="padding:16px;color:#5b6b85">✅ No hay chats esperando.</div>';
+      <div style="font-size:11px;color:#8a94a6"><b style="color:${/NO ENCUENTRA/.test(c.motivo||"")?"#c0392b":"#8a94a6"}">${esc(c.motivo||"")}</b>${c.pc?" · lo atiende "+esc(c.pc):""}</div></div>`).join("") : '<div style="padding:16px;color:#5b6b85">✅ No hay chats esperando.</div>';
   }
   async function cargarLista(){ if(!clave) return; try{ const d = await rpc("sala_chats",{p_clave:clave}); if(!Array.isArray(d)) return; L = d;
       const pend = L.filter(c=>c.pend).length;
