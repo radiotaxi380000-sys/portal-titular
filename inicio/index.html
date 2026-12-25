@@ -19,6 +19,12 @@ a.b{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;bor
 a.b:hover{transform:translateY(-2px)}
 a.b .i{font-size:40px}a.b b{font-size:21px;display:block}a.b span{font-size:13px;opacity:.9}
 h2{font-size:15px;color:#0b3d91;margin:26px 4px 10px;text-transform:uppercase;letter-spacing:.5px}
+
+details.dg{background:#fff;border-radius:12px;margin:8px 0;box-shadow:0 1px 3px #0002}
+details.dg summary{padding:14px;font-weight:700;font-size:17px;cursor:pointer}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 12px 12px}
+.mini a{display:flex;align-items:center;gap:8px;background:#eef2f8;border-radius:10px;padding:10px;color:#0d1b33;text-decoration:none;font-size:14px;font-weight:600}
+.mini a span{font-size:22px}
 </style></head><body>
 <header><div class="logo">$</div><div><h1>COBRANZA 380</h1><small>Todo lo de la cobranza en un solo lugar</small></div></header>
 <main>
@@ -42,6 +48,13 @@ h2{font-size:15px;color:#0b3d91;margin:26px 4px 10px;text-transform:uppercase;le
  <a class="b" data-todo style="background:#b3122a" href="https://claude.ai/artifact/HNdemJXwZMugfxcqD7JTwo" target="art"><div class="i">🚑</div><div><b>Viajes ART / LVC</b><span>Cargar los tickets</span></div></a>
  <a class="b" style="background:#334155" href="https://titular.radiotaxi380mil.com/chofer/" target="chofer"><div class="i">🚕</div><div><b>App chofer</b><span>La que usan los choferes</span></div></a>
  <a class="b" style="background:#009ee3" href="https://www.mercadopago.com.ar/activities" target="mp"><div class="i">💳</div><div><b>Mercado Pago</b><span>Ver si entró un pago</span></div></a>
+</div>
+<div id="dani" style="display:none">
+<h2 style="color:#b91c1c">⭐ Lo de Dani (solo en tu celu)</h2>
+<details class="dg"><summary>📊 Control y números</summary><div class="mini"><a href="https://titular.radiotaxi380mil.com/seguimiento/" target="d_73592"><span>📈</span>Seguimiento de pasajeros</a><a href="https://titular.radiotaxi380mil.com/control-d/" target="d_54336"><span>🛡️</span>Control de WhatsApp</a><a href="https://titular.radiotaxi380mil.com/gasto/" target="d_66390"><span>💵</span>Gasto WhatsApp</a><a href="https://titular.radiotaxi380mil.com/ahorro/" target="d_72497"><span>💰</span>Ahorro WhatsApp</a><a href="https://titular.radiotaxi380mil.com/informe/" target="d_41"><span>🚕</span>Informe de viajes</a><a href="https://titular.radiotaxi380mil.com/ente/" target="d_18440"><span>🛰️</span>Centro de monitoreo</a></div></details>
+<details class="dg"><summary>🎧 Sala y despacho</summary><div class="mini"><a href="https://titular.radiotaxi380mil.com/despacho/" target="d_89779"><span>🚖</span>Despacho (celu)</a><a href="https://titular.radiotaxi380mil.com/objetos/" target="d_38592"><span>🏢</span>Central completa</a><a href="https://titular.radiotaxi380mil.com/wa/" target="d_37341"><span>💬</span>WhatsApp 380 · mensajes</a><a href="https://titular.radiotaxi380mil.com/tele/" target="d_97374"><span>📺</span>Tele de novedades</a></div></details>
+<details class="dg"><summary>👥 Choferes y titulares</summary><div class="mini"><a href="https://titular.radiotaxi380mil.com/" target="d_45281"><span>🪪</span>Portal del Titular</a><a href="https://titular.radiotaxi380mil.com/novedades/" target="d_91530"><span>📰</span>Novedades</a><a href="https://claude.ai/artifact/8J16MypkRg27E1iJFeu7Ps" target="d_59497"><span>⚠️</span>Avisos de deuda</a><a href="https://titular.radiotaxi380mil.com/choferes/" target="d_69190"><span>📋</span>Choferes por móvil</a><a href="https://titular.radiotaxi380mil.com/chofer/" target="d_39338"><span>🚕</span>App chofer</a><a href="https://titular.radiotaxi380mil.com/pedir/" target="d_32765"><span>🙋</span>App pasajero</a></div></details>
+<details class="dg"><summary>🗂️ Gestión</summary><div class="mini"><a href="https://claude.ai/artifact/DdyRaJCahL65ZRGcwoqStK" target="d_68330"><span>🧾</span>Cobros cuenta corriente</a><a href="https://titular.radiotaxi380mil.com/regalo/panel/" target="d_27266"><span>🎁</span>Tarjetas de regalo</a><a href="https://claude.ai/artifact/CDeSk9U2n9v5nUNmHr2xg9" target="d_65542"><span>🔟</span>Cada 10 viajes</a><a href="https://titular.radiotaxi380mil.com/vacaciones/" target="d_91599"><span>🏖️</span>Vacaciones</a><a href="https://turnos-380mil.netlify.app/" target="d_82869"><span>🗓️</span>Turnos de operadores</a><a href="https://tarifador-380mil.netlify.app/" target="d_3619"><span>🧮</span>Tarifador</a></div></details>
 </div>
 </main>
 <script>
@@ -87,6 +100,13 @@ document.getElementById('transf').onclick=function(e){
   t.removeAttribute('data-todo');
   var sp=t.querySelector('span'); if(sp) sp.textContent='Se abre en Firefox';
   t.addEventListener('click',function(e){ e.stopImmediatePropagation(); e.preventDefault(); location.href=t.href; },true);
+})();
+
+(function(){
+  var ok=false;
+  try{ if(/[?&]dani=1/.test(location.search)) localStorage.setItem('soy_dani','1');
+       ok=!!localStorage.getItem('ctl_tok')||localStorage.getItem('soy_dani')==='1'; }catch(e){}
+  if(ok) document.getElementById('dani').style.display='block';
 })();
 </script>
 </body></html>
