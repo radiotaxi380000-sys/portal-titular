@@ -751,7 +751,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-25a";
+const VERSION = "2026-12-25b";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -861,12 +861,29 @@ document.addEventListener("click", async ev => { if(ev.target && ev.target.id===
   if(q===null) return; if(q.trim().length < 2){ alert("Tenés que poner tu nombre."); return; }
   try{ await rpc("sala_lluvia",{p_clave:clave,p_on:on,p_quien:q.trim()}); }catch(e){} mpLlVer(); } });
 setInterval(mpLlVer, 60000); setTimeout(mpLlVer, 1500);
+
+/* A pedido de Daniel: la sala tiene que estar siempre atenta a los pedidos, aunque esté en otra pestaña */
+let despUlt = Date.now(); ["click","keydown","wheel","touchstart"].forEach(ev => document.addEventListener(ev, () => { despUlt = Date.now(); try{ if(window.Notification && Notification.permission==="default") Notification.requestPermission(); }catch(e){} }, {passive:true}));
+function irPedidos(){ filtro = "mapa"; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.f==="mapa")); pintar(); try{ mpCargar(); }catch(e){} window.scrollTo(0,0); }
+function despAviso(cen){
+  let b = document.getElementById("despBan");
+  if(!b){ b = document.createElement("div"); b.id = "despBan"; b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99998;background:#c0392b;color:#fff;font:800 18px system-ui;text-align:center;padding:12px;cursor:pointer;box-shadow:0 3px 10px #0006;animation:despTit 1s infinite"; b.onclick = irPedidos; document.body.appendChild(b);
+    const stl = document.createElement("style"); stl.textContent = "@keyframes despTit{50%{background:#8e1f14}}"; document.head.appendChild(stl); }
+  const n = cen.length, fuera = filtro !== "mapa";
+  b.style.display = n && fuera ? "block" : "none";
+  if(n && fuera) b.textContent = "🔴 Hay " + n + " pedido" + (n>1?"s":"") + " para despachar · TOCÁ ACÁ para ir a Pedidos";
+  if(!window.__despTit0) window.__despTit0 = document.title;
+  document.title = n ? "(" + n + ") 🔴 PEDIDOS · " + window.__despTit0 : window.__despTit0;
+  const viejo = cen.some(p => p.estado==="central" && (Date.now()-new Date(p.creado).getTime()) > 60000);
+  if(n && fuera && viejo && Date.now()-despUlt > 45000) irPedidos();
+}
+function despNotif(p){ try{ if(!document.hidden || !window.Notification || Notification.permission!=="granted") return; const n = new Notification("🔴 Nuevo pedido · Taxi 380mil", {body: String(p.dir||"")+(p.nombre?" · "+p.nombre:""), tag:"ped-"+p.id, requireInteraction:true}); n.onclick = () => { window.focus(); irPedidos(); n.close(); }; }catch(e){} }
 async function mpCargar(){
   if(!clave) return;
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return; mpOkAt = Date.now(); { const u = document.getElementById("mpAct"); if(u){ u.textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); u.style.color = "#1e8449"; } }
     const P = d.pedidos||[], T = d.taxis||[]; mpT = T; mpP = P; { const B = d.bases||[]; $("mpBases").innerHTML = B.length ? "🅿️ <b>En base:</b> " + B.map(x => '<span style="display:inline-block;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:999px;padding:3px 10px;margin:2px">' + esc(x.nombre||"") + ": " + (x.moviles||[]).map((m,i) => (i+1) + "° " + esc(m)).join(" · ") + '</span>').join(" ") : ""; } const _x = 0, cen = P.filter(p=>p.estado==="central"||p.estado==="reserva");
     $("n8").textContent = cen.length || "";
-    cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ try{ esNavidad() ? jingle() : chicharra(); }catch(e){} } } }); mpPrimera = false;
+    cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ despNotif(p); try{ esNavidad() ? jingle() : chicharra(); }catch(e){} } } }); mpPrimera = false; despAviso(cen);
     if(filtro==="mapa" && mpM){
     mpCapa.clearLayers();
     if(mpExtra && $("mpZonas").checked){ const mx = Math.max(1, ...(mpExtra.demanda||[]).map(z => z.p));
