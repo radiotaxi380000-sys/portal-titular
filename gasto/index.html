@@ -47,7 +47,7 @@ h2{font-size:14px;color:#5b6577;margin:18px 4px 8px}
   <h2>Hoy por número</h2><div class="box" id="nums"></div>
   <h2>Hoy hora por hora</h2><div class="box" id="horas"></div>
   <h2>Últimos días</h2><div class="box" id="dias"></div>
-  <div class="cot">Dólar para pasar a pesos: <select id="tipo" style="padding:8px;border-radius:8px;border:1px solid #c9d2e3;font-size:15px"><option value="tarjeta">Tarjeta (con impuestos)</option><option value="oficial">Oficial</option><option value="manual">Lo pongo yo</option></select><input id="cot" type="text" inputmode="numeric" placeholder="ej. 1700" class="hidden"></div><div class="nota" id="cotInfo" style="margin-top:6px"></div>
+  <div class="cot">Dólar para pasar a pesos: <select id="tipo" style="padding:8px;border-radius:8px;border:1px solid #c9d2e3;font-size:15px"><option value="oficial">Oficial</option><option value="tarjeta">Tarjeta (con percepción)</option><option value="manual">Lo pongo yo</option></select><input id="cot" type="text" inputmode="numeric" placeholder="ej. 1700" class="hidden"></div><div class="nota" id="cotInfo" style="margin-top:6px"></div>
   <div class="nota">Los datos los da Meta con unos 30 minutos de atraso; la página se actualiza sola cada 5 minutos. Cada mensaje que sale (bot, sala o envíos masivos) se cobra. El registro empieza el 1/12/2026.</div>
 </main>
 <script>
@@ -58,7 +58,7 @@ const DIAS=["dom","lun","mar","mié","jue","vie","sáb"];
 let D=null;
 const usd=n=>"US$ "+(+n||0).toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
 let AUTO={};
-const tipo=()=>st.get("gasto_tipo")||"tarjeta";
+const tipo=()=>st.get("gasto_tipo")||"oficial";
 const cotiz=()=>{if(tipo()!=="manual")return +(AUTO[tipo()]&&AUTO[tipo()].venta)||0;const t=String(st.get("gasto_cot")||"").replace(/[^\d,]/g,"").replace(",",".");return +t||0;};
 async function dolar(){for(const c of ["tarjeta","oficial"]){try{const r=await fetch("https://dolarapi.com/v1/dolares/"+c,{cache:"no-store"});if(r.ok)AUTO[c]=await r.json();}catch(e){}}pintar();}
 const ars=n=>{const c=cotiz();return c?"$ "+Math.round((+n||0)*c).toLocaleString("es-AR"):"";};
