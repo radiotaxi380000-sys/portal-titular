@@ -23,6 +23,7 @@ h2{font-size:15px;color:#0b3d91;margin:26px 4px 10px;text-transform:uppercase;le
 <header><div class="logo">$</div><div><h1>COBRANZA 380</h1><small>Todo lo de la cobranza en un solo lugar</small></div></header>
 <main>
 <button id="todo">▶ ABRIR TODO PARA COBRAR</button>
+<div id="aviso" style="display:none;background:#fff3cd;border:2px solid #e0a800;border-radius:10px;padding:12px;margin:10px 0;font-size:16px"><b>Chrome no dejó abrir todo.</b> Arriba a la derecha, en la barra de la dirección, tocá el iconito tachado → <b>"Permitir siempre ventanas emergentes"</b> → Listo. Después tocá de nuevo el botón rojo.</div>
 <div class="nota">Abre Cobranza, Transferencias, WhatsApp y Control QR juntos. La primera vez Chrome puede pedir permiso para abrir varias ventanas: tocá "Permitir siempre".</div>
 
 <h2>Para cobrar</h2>
@@ -43,9 +44,11 @@ h2{font-size:15px;color:#0b3d91;margin:26px 4px 10px;text-transform:uppercase;le
 </main>
 <script>
 document.getElementById('todo').onclick=function(){
+  var bloq=0;
   document.querySelectorAll('a[data-todo]').forEach(function(a){
-    if(a.getAttribute('href')&&a.getAttribute('href')!=='#') window.open(a.href,a.target);
+    var w=window.open(a.href,a.target); if(!w) bloq++;
   });
+  document.getElementById('aviso').style.display=bloq?'block':'none';
 };
 document.getElementById('transf').onclick=function(e){
   if(this.getAttribute('href')==='#'){e.preventDefault();alert('Falta configurar la planilla de transferencias. Avisale a Daniel.');}
