@@ -34,7 +34,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 </div><div id="silM" class="det" aria-live="polite" style="margin-top:6px"></div></div>
 <div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
 <div class="card"><h2>✍️ Descargos y consultas de choferes</h2><p class="det" style="margin:0 0 6px">Lo que escriben los choferes cuando reciben un aviso o una falta. Solo lo ves vos.</p><div id="desR" class="det"></div><div id="desL" style="max-height:340px;overflow:auto"></div></div>
-<div class="card"><h2>🚩 Viajes para revisar (últimos 30 días)</h2><p class="det" style="margin:0 0 6px">Viajes que el chofer terminó sin que suba el pasajero, marcó "subió" lejos, o tuvieron calificación de 1 o 2 estrellas.</p><div id="sosR"></div><div id="sosL" style="max-height:340px;overflow:auto"></div></div>
+<div class="card" id="revisar"><h2>🚩 Viajes para revisar (últimos 30 días)</h2><p class="det" style="margin:0 0 6px">Viajes que el chofer terminó sin que suba el pasajero, marcó "subió" lejos, o tuvieron calificación de 1 o 2 estrellas.</p><div id="sosR"></div><div id="sosL" style="max-height:340px;overflow:auto"></div></div>
 <div class="card"><h2>✅ Fotos aprobadas <span id="faN" style="font-weight:400;font-size:14px"></span></h2><input id="faQ" placeholder="Buscar por móvil o nombre" style="width:100%;box-sizing:border-box;margin-bottom:6px"><div id="faL" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px"></div></div>
 <div class="card"><h2>📤 Cargar la foto de un chofer</h2><p class="det" style="margin:0 0 6px">Para los que te mandan la foto por WhatsApp: guardala en el celu o la compu y cargala acá. Queda aprobada directamente.</p>
 <div class="row"><input id="lfM" inputmode="numeric" placeholder="Móvil (ej. 197)" style="width:130px"><button class="b" id="lfB">Buscar choferes</button></div>
@@ -160,4 +160,4 @@ setInterval(()=>{ if(tok) silCargar(); },60000);
 const _cargarD3=cargar; cargar=async function(){ await _cargarD3(); silCargar(); };
 cargar();
 </script>
-</body></html>
+<script>if(location.hash==="#revisar"){let n=0;const t=setInterval(()=>{const e=document.getElementById("revisar");if(e&&e.offsetParent){e.scrollIntoView({block:"start"});e.style.outline="4px solid #d6262f";clearInterval(t)}if(++n>40)clearInterval(t)},500)}</script></body></html>
