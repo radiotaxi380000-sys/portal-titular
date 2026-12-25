@@ -42,8 +42,9 @@ h2{font-size:14px;color:#5b6577;margin:18px 4px 8px}
     <div class="k"><div class="lab">Activaron los avisos</div><div class="v" id="kAv">–</div><div class="s">notificaciones gratis</div></div>
     <div class="k"><div class="lab">Calificación de choferes</div><div class="v" id="kCal">–</div><div class="s" id="kCalS"></div></div>
   </div>
-  <h2>Lo que respondieron en la página</h2>
+  <h2>Lo que respondieron en la página <span style="font-weight:400">(tocá un recuadro para ver quiénes)</span></h2>
   <div class="grid" id="fb"></div>
+  <div id="todas" style="margin-top:10px"></div>
   <h2>⚠️ Problemas que avisaron</h2><div id="malos"></div>
   <h2>💡 Lo que piden los choferes para la app</h2><div id="sug"></div>
   <h2>📞 Pasajeros que pedían seguido y dejaron de pedir</h2>
@@ -56,7 +57,7 @@ const SB="https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/",K="sb_publishab
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let tok=""; try{tok=localStorage.getItem("ctl_tok")||"";}catch(e){}
-let dias=1;
+let dias=1, filT="", TODAS=[];
 const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
 const fh=t=>new Date(t).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 const TIPOS={espero:["🙋 Siguió esperando con demora","g"],llego_ok:["✅ Le llegó el taxi","g"],subi:["✅ Confirmó que subió","g"],bien:["👍 Todo bien","g"],no_llego:["⏳ No le llegó","r"],no_subi:["❌ No subió","r"],mal:["👎 Tuvo un problema","r"]};
@@ -69,11 +70,15 @@ async function cargar(){try{const d=await rpc("seguimiento_resumen",{p_tok:tok,p
   $("kVis").textContent=w.vieron||0;$("kVisS").textContent=pct(w.vieron,w.pedidos)+" de los pedidos";
   $("kAv").textContent=w.avisos||0;
   const c=d.calif||{};$("kCal").textContent=c.n?"⭐ "+String(c.prom).replace(".",","):"–";$("kCalS").textContent=(c.n||0)+" calificaciones";
-  const f=d.fb||{};$("fb").innerHTML=Object.keys(TIPOS).map(t=>`<div class="k"><div class="lab">${TIPOS[t][0]}</div><div class="v" style="color:${TIPOS[t][1]==="r"&&f[t]?"#c0392b":"inherit"}">${f[t]||0}</div></div>`).join("");
+  TODAS=d.todas||[];const f=d.fb||{};$("fb").innerHTML=Object.keys(TIPOS).map(t=>`<div class="k" data-t="${t}" style="cursor:pointer;${filT===t?"outline:3px solid #0b3d91":""}"><div class="lab">${TIPOS[t][0]}</div><div class="v" style="color:${TIPOS[t][1]==="r"&&f[t]?"#c0392b":"inherit"}">${f[t]||0}</div></div>`).join("");
+  pintarTodas();
   const M=d.malos||[];$("malos").innerHTML=M.length?M.map(x=>`<div class="it"><b>${esc((TIPOS[x.tipo]||[x.tipo])[0])}</b>${x.movil?" · móvil "+esc(x.movil):""}<div class="m">${fh(x.at)} · ${esc(x.nombre||"")} · <a href="tel:${esc(String(x.tel||"").replace(/\D/g,""))}">${esc(x.tel||"")}</a></div><div class="m">${esc(x.dir||"")}</div>${x.texto?`<div style="margin-top:4px">"${esc(x.texto)}"</div>`:""}</div>`).join(""):'<div class="vac">✅ Nadie avisó problemas en este período.</div>';
   const S=d.sugerencias||[];$("sug").innerHTML=S.length?S.map(x=>`<div class="it g"><b>Móvil ${esc(x.movil)}</b> · ${esc(x.chofer||"")}<div class="m">${fh(x.at)}</div><div style="margin-top:4px">${esc(x.texto)}</div></div>`).join(""):'<div class="vac">Todavía no mandaron sugerencias.</div>';
   const P=d.perdidos||[];$("perd").innerHTML=P.length?P.map(x=>`<div class="it g"><b>${esc(x.nombre||"Pasajero")}</b> · ${x.viajes} pedidos<div class="m"><a href="tel:${esc(x.tel)}">${esc(x.tel)}</a> · último pedido: ${fh(x.ult)}</div></div>`).join(""):'<div class="vac">Todavía no hay (el sistema arrancó el 19/12: van a empezar a aparecer con el tiempo).</div>';
 }catch(e){$("act").textContent="⚠️ Sin conexión";}}
+const EST={central:"🔴 en la sala, sin móvil",buscando:"⏳ buscando móvil",aceptado:"🚕 en camino",llego:"📍 en la puerta",abordo:"🟢 a bordo",despachado:"✔ despachado",terminado:"✔ terminado",cancelado:"✖ cancelado",reserva:"📅 reserva"};
+function pintarTodas(){const L=TODAS.filter(x=>!filT||x.tipo===filT);$("todas").innerHTML=!filT?"":L.length?L.map(x=>`<div class="it ${(TIPOS[x.tipo]||[])[1]==="r"?"":"g"}"><b>${esc(x.nombre||"Pasajero")}</b> · ${esc((TIPOS[x.tipo]||[x.tipo])[0])}<div class="m">Respondió ${fh(x.at)} · pidió ${fh(x.creado)}</div><div class="m">${esc(x.dir||"")}</div><div class="m"><a href="tel:${esc(String(x.tel||"").replace(/\D/g,""))}">${esc(x.tel||"")}</a>${x.movil?" · móvil "+esc(x.movil):""} · ahora: ${esc(EST[x.estado]||x.estado)}</div>${x.texto?`<div style="margin-top:4px">"${esc(x.texto)}"</div>`:""}</div>`).join(""):'<div class="vac">Nadie en este período.</div>';}
+document.getElementById("fb").addEventListener("click",e=>{const k=e.target.closest("[data-t]");if(!k)return;filT=filT===k.dataset.t?"":k.dataset.t;document.querySelectorAll("#fb [data-t]").forEach(x=>x.style.outline=x.dataset.t===filT?"3px solid #0b3d91":"");pintarTodas();});
 $("lb").onclick=()=>{tok=$("lk").value.trim();try{localStorage.setItem("ctl_tok",tok);}catch(e){}cargar();};
 document.querySelectorAll(".per button").forEach(b=>b.onclick=()=>{dias=+b.dataset.d;document.querySelectorAll(".per button").forEach(x=>x.classList.toggle("on",x===b));cargar();});
 if(tok)cargar();else $("login").classList.remove("hidden");
