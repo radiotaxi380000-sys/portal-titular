@@ -34,6 +34,7 @@ h2{font-size:15px;color:#0b3d91;margin:26px 4px 10px;text-transform:uppercase;le
  <a class="b" data-todo style="background:#e07b00" href="https://claude.ai/artifact/KQ8RMZHeaACVFQ2QqUM19T" target="qr"><div class="i">🏷️</div><div><b>Control QR</b><span>Calcomanías entregadas</span></div></a>
  <a class="b" data-todo style="background:#0f766e" href="https://titular.radiotaxi380mil.com/informe/" target="informe"><div class="i">🚕</div><div><b>Viajes de nuestro despacho</b><span>App, web y WhatsApp</span></div></a>
  <a class="b" style="background:#c2410c" href="https://titular.radiotaxi380mil.com/control-d/#revisar" target="revisar"><div class="i">🚩</div><div><b>Viajes a revisar</b><span>Fotos y reclamos para confirmar</span></div></a>
+ <a class="b" style="background:#1e3a8a" href="https://titular.radiotaxi380mil.com/objetos/" target="sala"><div class="i">🎧</div><div><b>Sala de operadores</b><span>Pedidos, chats y libro del turno</span></div></a>
 </div>
 
 <h2>Otros</h2>
@@ -44,13 +45,24 @@ h2{font-size:15px;color:#0b3d91;margin:26px 4px 10px;text-transform:uppercase;le
 </div>
 </main>
 <script>
+var VENT={};
+function abrir(a){
+  var t=a.target, w=VENT[t];
+  if(w && !w.closed){ try{w.focus();}catch(e){} return true; }
+  w=window.open(a.href,t); if(w){VENT[t]=w; return true;} return false;
+}
 document.getElementById('todo').onclick=function(){
+  var ya=false; try{ya=sessionStorage.getItem('todoAbierto')==='1';}catch(e){}
+  var vivas=Object.keys(VENT).some(function(k){return VENT[k]&&!VENT[k].closed;});
+  if((ya||vivas) && !confirm('Ya abriste todo hace un rato y las pestañas siguen abiertas arriba.\n\n¿Querés abrir todo de nuevo igual? (Se pueden duplicar)')) return;
   var bloq=0;
-  document.querySelectorAll('a[data-todo]').forEach(function(a){
-    var w=window.open(a.href,a.target); if(!w) bloq++;
-  });
+  document.querySelectorAll('a[data-todo]').forEach(function(a){ if(!abrir(a)) bloq++; });
+  try{sessionStorage.setItem('todoAbierto','1');}catch(e){}
   document.getElementById('aviso').style.display=bloq?'block':'none';
 };
+document.querySelectorAll('a.b').forEach(function(a){
+  a.addEventListener('click',function(e){ if(a.getAttribute('href')==='#')return; e.preventDefault(); abrir(a); });
+});
 document.getElementById('transf').onclick=function(e){
   if(this.getAttribute('href')==='#'){e.preventDefault();alert('Falta configurar la planilla de transferencias. Avisale a Daniel.');}
 };
