@@ -66,5 +66,18 @@ document.querySelectorAll('a.b').forEach(function(a){
 document.getElementById('transf').onclick=function(e){
   if(this.getAttribute('href')==='#'){e.preventDefault();alert('Falta configurar la planilla de transferencias. Avisale a Daniel.');}
 };
+
+(function(){
+  var ua=navigator.userAgent||"";
+  var wa=document.querySelector('a[target="wa"]'); if(!wa) return;
+  if(/Android/i.test(ua)){
+    wa.href="intent://send/#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.whatsapp.w4b;end";
+  } else if(/iPhone|iPad|iPod/i.test(ua)){
+    wa.href="whatsapp://";
+  } else return;
+  wa.removeAttribute('data-todo');
+  var sp=wa.querySelector('span'); if(sp) sp.textContent='Abre la app WhatsApp Business';
+  wa.addEventListener('click',function(e){ e.stopImmediatePropagation(); location.href=wa.href; e.preventDefault(); },true);
+})();
 </script>
 </body></html>
