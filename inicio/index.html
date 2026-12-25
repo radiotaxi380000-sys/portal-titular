@@ -106,7 +106,31 @@ document.getElementById('transf').onclick=function(e){
   var ok=false;
   try{ if(/[?&]dani=1/.test(location.search)) localStorage.setItem('soy_dani','1');
        ok=localStorage.getItem('soy_dani')==='1'; }catch(e){}
-  if(ok) document.getElementById('dani').style.display='block';
+  if(!ok) return;
+  var box=document.getElementById('dani');
+  var cont=document.createElement('div'); while(box.children.length>1) cont.appendChild(box.children[1]); box.appendChild(cont);
+  var lock=document.createElement('div');
+  lock.style.cssText='background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px #0002;text-align:center';
+  box.insertBefore(lock,cont); box.style.display='block';
+  async function hash(t){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('380:'+t));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');}
+  var guardado=''; try{guardado=localStorage.getItem('dani_pin')||'';}catch(e){}
+  function abrir(){lock.style.display='none';cont.style.display='block';try{sessionStorage.setItem('dani_ok',String(Date.now()));}catch(e){}}
+  function cerrar(){cont.style.display='none';lock.style.display='block';}
+  var ses=0; try{ses=+sessionStorage.getItem('dani_ok')||0;}catch(e){}
+  if(guardado && Date.now()-ses<10*60e3){abrir();}else{cerrar();}
+  lock.innerHTML=(guardado?'<b>🔒 Poné tu PIN</b>':'<b>🔒 Creá un PIN de 4 números</b><div style="font-size:13px;color:#667;margin-top:4px">Lo vas a usar cada vez que abras esta parte. No se lo digas a nadie.</div>')+
+    '<div><input id="dpin" type="password" inputmode="numeric" maxlength="4" style="font-size:28px;letter-spacing:10px;width:150px;text-align:center;margin:12px 0;padding:8px;border:2px solid #cbd5e1;border-radius:10px"></div>'+
+    (guardado?'':'<div><input id="dpin2" type="password" inputmode="numeric" maxlength="4" placeholder="repetilo" style="font-size:20px;width:150px;text-align:center;padding:6px;border:2px solid #cbd5e1;border-radius:10px"></div>')+
+    '<button id="dok" style="margin-top:10px;font-size:17px;padding:10px 24px;border:0;border-radius:10px;background:#b91c1c;color:#fff">'+(guardado?'Entrar':'Guardar PIN')+'</button><div id="derr" style="color:#b91c1c;margin-top:8px"></div>';
+  var fallos=0;
+  lock.querySelector('#dok').onclick=async function(){
+    var v=lock.querySelector('#dpin').value.trim(), err=lock.querySelector('#derr');
+    if(!/^\d{4}$/.test(v)){err.textContent='Tienen que ser 4 números.';return;}
+    if(!guardado){var v2=lock.querySelector('#dpin2').value.trim(); if(v!==v2){err.textContent='No coinciden, probá de nuevo.';return;}
+      guardado=await hash(v); try{localStorage.setItem('dani_pin',guardado);}catch(e){} abrir(); return;}
+    if(await hash(v)===guardado){fallos=0;abrir();}
+    else{fallos++; err.textContent='PIN incorrecto.'; if(fallos>=5){try{localStorage.removeItem('soy_dani');localStorage.removeItem('ctl_tok');}catch(e){} box.style.display='none';}}
+  };
 })();
 </script>
 </body></html>
