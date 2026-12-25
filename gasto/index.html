@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d91">
+<title>Gasto WhatsApp · Taxi 380mil</title>
+<link rel="icon" href="../icono-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef2f8;color:#14213d}
+header{background:#0b3d91;color:#fff;padding:14px 14px 18px}
+header h1{margin:0;font-size:18px}
+#act{font-size:12px;opacity:.85;margin-top:4px}
+main{padding:12px;max-width:640px;margin:0 auto}
+.big{background:#fff;border-radius:14px;padding:14px;margin-top:-10px;box-shadow:0 2px 6px #0002}
+.big .lab{font-size:13px;color:#5b6577}
+.big .num{font-size:36px;font-weight:800;color:#0b3d91;line-height:1.1}
+.big .ars{font-size:16px;color:#5b6577}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.k{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px #0002}
+.k .lab{font-size:12px;color:#5b6577}.k .v{font-size:20px;font-weight:800}.k .s{font-size:12px;color:#5b6577}
+h2{font-size:14px;color:#5b6577;margin:18px 4px 8px}
+.box{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px #0002}
+.bar{display:grid;grid-template-columns:62px 1fr 64px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:#7aa7e8}
+.bar i.hoy{background:#0b3d91}
+.bar span:last-child{text-align:right;font-weight:700}
+.up{color:#c0392b}.dn{color:#1e8449}
+.cot{display:flex;gap:8px;align-items:center;font-size:13px;color:#5b6577;margin-top:14px}
+.cot input{width:110px;padding:8px;border:1px solid #c9d2e3;border-radius:8px;font-size:15px}
+.nota{font-size:12px;color:#5b6577;margin:14px 4px}
+</style>
+</head>
+<body>
+<header><h1>💬 Gasto de WhatsApp en Meta</h1><div id="act">Cargando…</div></header>
+<main>
+  <div class="big"><div class="lab">Gastado HOY</div><div class="num" id="hoy">–</div><div class="ars" id="hoyA"></div><div class="lab" id="hoyCmp" style="margin-top:6px"></div></div>
+  <div class="grid">
+    <div class="k"><div class="lab">Ayer</div><div class="v" id="ayer">–</div><div class="s" id="ayerS"></div></div>
+    <div class="k"><div class="lab">Esta semana (desde el lunes)</div><div class="v" id="sem">–</div><div class="s" id="semS"></div></div>
+    <div class="k"><div class="lab">Este mes</div><div class="v" id="mes">–</div><div class="s" id="mesS"></div></div>
+    <div class="k"><div class="lab">Si sigue así, el mes cierra en</div><div class="v" id="proy">–</div><div class="s" id="proyS"></div></div>
+  </div>
+  <h2>Hoy por número</h2><div class="box" id="nums"></div>
+  <h2>Hoy hora por hora</h2><div class="box" id="horas"></div>
+  <h2>Últimos días</h2><div class="box" id="dias"></div>
+  <div class="cot">Dólar para ver en pesos: <input id="cot" type="number" inputmode="decimal" placeholder="ej. 1450"></div>
+  <div class="nota">Los datos los da Meta con unos 30 minutos de atraso; la página se actualiza sola cada 5 minutos. Cada mensaje que sale (bot, sala o envíos masivos) se cobra. El registro empieza el 12/12/2026.</div>
+</main>
+<script>
+const U="https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/gasto_meta",K="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $=id=>document.getElementById(id);
+const st={get(k){try{return localStorage.getItem(k)||""}catch(e){return""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const DIAS=["dom","lun","mar","mié","jue","vie","sáb"];
+let D=null;
+const usd=n=>"US$ "+(+n||0).toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const ars=n=>{const c=+st.get("gasto_cot");return c?"$ "+Math.round((+n||0)*c).toLocaleString("es-AR"):"";};
+const msj=v=>(+v||0).toLocaleString("es-AR")+" mensajes";
+$("cot").value=st.get("gasto_cot");
+$("cot").addEventListener("input",()=>{st.set("gasto_cot",$("cot").value);pintar();});
+function barras(L,lab,hoyKey){const mx=Math.max(0.01,...L.map(x=>+x.c));return L.map(x=>`<div class="bar"><span>${lab(x)}</span><i class="${hoyKey&&hoyKey(x)?"hoy":""}" style="width:${Math.max(2,Math.round(+x.c/mx*100))}%"></i><span>${usd(x.c).replace("US$ ","")}</span></div>`).join("");}
+function pintar(){if(!D)return;
+  const a=D.actualizado?new Date(D.actualizado):null;
+  $("act").textContent=a?"Datos de Meta hasta las "+a.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})+" · se actualiza solo":"";
+  $("hoy").textContent=usd(D.hoy.c);$("hoyA").textContent=[ars(D.hoy.c),msj(D.hoy.v)].filter(Boolean).join(" · ");
+  const amh=+D.ayer_misma_hora;if(amh>0){const p=Math.round((D.hoy.c-amh)/amh*100);$("hoyCmp").innerHTML=`Ayer a esta hora: ${usd(amh)} · <b class="${p>0?"up":"dn"}">${p>0?"+":""}${p}%</b>`;}
+  $("ayer").textContent=usd(D.ayer.c);$("ayerS").textContent=[ars(D.ayer.c),msj(D.ayer.v)].filter(Boolean).join(" · ");
+  $("sem").textContent=usd(D.semana.c);$("semS").textContent=[ars(D.semana.c),msj(D.semana.v)].filter(Boolean).join(" · ");
+  $("mes").textContent=usd(D.mes.c);$("mesS").textContent=[ars(D.mes.c),"desde el 12/12"].filter(Boolean).join(" · ");
+  const dias=(D.dias||[]), hoyS=new Date().toLocaleDateString("sv-SE",{timeZone:"America/Argentina/Cordoba"});
+  const comp=dias.filter(x=>x.d<hoyS).slice(-7);const prom=comp.length?comp.reduce((s,x)=>s+ +x.c,0)/comp.length:0;
+  const resto=Math.max(0,D.dias_mes-D.dia_actual);const proy=+D.mes.c+prom*resto;
+  $("proy").textContent=usd(proy);$("proyS").textContent=[ars(proy),"promedio "+usd(prom).replace("US$ ","US$")+" por día"].filter(Boolean).join(" · ");
+  $("nums").innerHTML=(D.numeros_hoy||[]).length?barras(D.numeros_hoy,x=>x.n):'<div style="color:#5b6577">Todavía sin datos hoy.</div>';
+  $("horas").innerHTML=(D.horas||[]).length?barras(D.horas,x=>String(x.h).padStart(2,"0")+" hs"):'<div style="color:#5b6577">Todavía sin datos hoy.</div>';
+  $("dias").innerHTML=barras(dias.slice(-14),x=>{const f=new Date(x.d+"T12:00:00");return DIAS[f.getDay()]+" "+x.d.slice(8)+"/"+x.d.slice(5,7);},x=>x.d===hoyS);
+}
+async function cargar(){try{const r=await fetch(U,{method:"POST",cache:"no-store",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw 0;D=await r.json();pintar();}catch(e){$("act").textContent="⚠️ Sin conexión, reintentando…";}}
+cargar();setInterval(cargar,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)cargar();});
+</script>
+</body>
+</html>
