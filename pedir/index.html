@@ -196,9 +196,17 @@ details.mas summary{color:var(--texto);font-size:15px}
       <div id="eCalif" class="hidden" style="margin-top:10px;background:#eef4ff;border-radius:12px;padding:12px">
         <b>¿Cómo estuvo el viaje?</b><div id="eEst" style="display:inline-block;font-size:34px;margin:6px 0;cursor:pointer;letter-spacing:4px">☆☆☆☆☆</div>
         <input id="eCom" maxlength="200" placeholder="Comentario, queja o sugerencia (opcional)" style="width:100%">
-        <button class="btn pri" id="bCal" type="button">Enviar</button><div class="sub" id="eCalOk"></div></div></div>
+        <button class="btn pri" id="bCal" type="button">Enviar</button><div class="sub" id="eCalOk"></div></div>
+      <div id="eSeg" class="hidden" style="margin-top:10px;background:#eef4ff;border-radius:12px;padding:12px">
+        <b id="eSegT"></b><div class="sub" id="eSegS" style="margin-top:4px"></div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" id="bSegSi" type="button" style="margin:0"></button><button class="btn sec" id="bSegNo" type="button" style="margin:0"></button></div>
+        <input id="eSegCom" class="hidden" maxlength="250" placeholder="Contanos qué pasó (opcional)" style="width:100%;margin-top:8px"><button class="btn pri hidden" id="bSegEnv" type="button">Enviar</button>
+        <div class="sub" id="eSegOk" style="margin-top:6px;font-weight:700"></div></div></div>
     <div id="avP" class="hidden" style="margin-top:12px;background:#eef4ff;border-radius:12px;padding:10px 12px;font-size:14px">🔔 <b>¿Te avisamos cuando venga el taxi?</b> Así no tenés que tener esta pantalla abierta.
       <button class="btn pri" id="bAvP" style="margin-top:8px;padding:12px">🔔 Sí, avisame</button></div>
+    <div id="eDem" class="hidden" style="margin-top:12px;background:#fff4d6;border:2px solid #e0a800;border-radius:12px;padding:12px">⏳ <b>Estamos con demora</b>, hay mucha demanda en este momento. 🙏 ¿Lo seguís esperando?
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" id="bDemSi" type="button" style="margin:0">🙋 Sí, lo espero</button><button class="btn sec" id="bDemNo" type="button" style="margin:0">Ya no lo necesito</button></div>
+      <div class="sub" id="eDemOk" style="font-weight:700"></div></div>
     <button class="btn sec" id="bCanc">Cancelar el pedido</button>
     <button class="btn sec hidden" id="bOtro">Pedir otro taxi</button>
   </div>
@@ -365,10 +373,11 @@ async function seguir(){
   if(!ped) return;
   try{ const d = await rpc("pedido_ver", {p_id:ped.id, p_token:ped.token});
     if(d.error){ fin("No encontramos el pedido."); return; }
-    yo.setLatLng([d.lat, d.lng]);
+    if(d.lat != null) yo.setLatLng([d.lat, d.lng]);
     $("eBus").classList.toggle("hidden", d.estado !== "buscando");
     $("eCen").classList.toggle("hidden", d.estado !== "central");
     $("eRes").classList.toggle("hidden", d.estado !== "reserva");
+    { const espMin = (Date.now() - new Date(d.creado).getTime())/60000; $("eDem").classList.toggle("hidden", VISTA || demRespondio || d.feedback === "espero" || !((d.estado === "central" || d.estado === "buscando") && espMin >= 5)); }
     if(d.estado === "reserva"){ const r = new Date(d.reserva); $("eResT").innerHTML = "Para el <b>" + r.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"numeric"}) + " a las " + r.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}) + "</b>" + (d.cantidad>1 ? " · " + d.cantidad + " autos" : "") + ".<br>La central ya la tiene. Si necesitás cambiar algo, llamá al 4-380.000." + (((r.getMonth()===11&&r.getDate()===25)||(r.getMonth()===0&&r.getDate()===1)) ? "<br>⚠️ Como es feriado, queda sujeta a los autos que haya trabajando: la central te confirma." : ""); }
     if(d.estado === "central"){ $("eCenT").textContent = d.cantidad>1 ? "✅ La central ya tiene tu pedido de " + d.cantidad + " autos" : "✅ La central ya tiene tu pedido"; $("eCenS").textContent = "Te estamos mandando " + (d.cantidad>1 ? "los taxis" : "un taxi") + ". Apenas sale, te avisamos acá el número de móvil. Si necesitás algo, llamá al 4-380.000."; }
     if(d.estado === "central"){ const nom = st.get("pd_nom") || "";
@@ -386,18 +395,18 @@ async function seguir(){
       $("eTit").textContent = llegaYa ? "🚕 ¡Tu taxi llegó!" : "¡Tu taxi está en camino!";
       $("eMin").textContent = llegaYa ? "Te está esperando en " + (d.dir||"el lugar") + "." : d.min ? "Llega en aprox. " + d.min + " min" : "";
       if(d.tlat){ if(!miTaxi) miTaxi = L.marker([d.tlat,d.tlng], {icon:icTaxi}).addTo(mapa); else miTaxi.setLatLng([d.tlat,d.tlng]);
-        if(ultimo !== d.estado) mapa.fitBounds([[d.lat,d.lng],[d.tlat,d.tlng]], {padding:[60,60], maxZoom:16}); }
+        if(ultimo !== d.estado && d.lat != null) mapa.fitBounds([[d.lat,d.lng],[d.tlat,d.tlng]], {padding:[60,60], maxZoom:16}); }
       if(ultimo !== d.estado && navigator.vibrate) navigator.vibrate([200,100,200]);
       { const quien = (d.ra ? "taxi R A " + d.ra : d.movil ? "móvil " + d.movil : "taxi") + (d.patente ? ", patente " + deletrear(d.patente) : "");
         if(llegaYa) hablar("Tu taxi llegó. Te está esperando el " + quien + ".", "llego" + ped.id);
         else hablar("Tu taxi está en camino. Va el " + quien + (d.min ? ". Llega en unos " + d.min + " minutos." : "."), "camino" + ped.id); }
       $("bCanc").classList.toggle("hidden", d.estado === "llego" || enVivo);
       $("eMsg").classList.toggle("hidden", enVivo && d.estado === "despachado"); pintarMsgP(d.msgs||[]);
-    } else if(ultimo !== d.estado) mapa.setView([d.lat,d.lng], 16);
-    if(d.estado === "abordo"){ hablar("¡Buen viaje!", "abordo" + ped.id); fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); return; }
+    } else if(ultimo !== d.estado && d.lat != null) mapa.setView([d.lat,d.lng], 16);
+    if(d.estado === "abordo"){ hablar("¡Buen viaje!", "abordo" + ped.id); segPed = ped; segD = d; fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); if(!VISTA) segPintar(); return; }
     if(d.estado === "terminado"){ const mv = d.movil; fin("¡Gracias por viajar con la 380!"); if(mv && !VISTA) calificar(mv); return; }
     if(enVivo){ ultimo = d.estado; setTimeout(seguir, 5000); return; }
-    if(d.estado === "despachado"){ hablar("Ya sale tu taxi." + (d.ra ? " Va el taxi R A " + d.ra + (d.patente ? ", patente " + deletrear(d.patente) : "") + "." : d.movil ? " Va el móvil " + d.movil + "." : ""), "desp" + ped.id); fin(d.ra ? "🚕 ¡Ya sale tu taxi! Va el taxi R.A. " + d.ra + (d.patente ? " (patente " + fmtPat(d.patente) + ")" : "") + "." : d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); return; }
+    if(d.estado === "despachado"){ segPed = ped; segD = d; hablar("Ya sale tu taxi." + (d.ra ? " Va el taxi R A " + d.ra + (d.patente ? ", patente " + deletrear(d.patente) : "") + "." : d.movil ? " Va el móvil " + d.movil + "." : ""), "desp" + ped.id); fin(d.ra ? "🚕 ¡Ya sale tu taxi! Va el taxi R.A. " + d.ra + (d.patente ? " (patente " + fmtPat(d.patente) + ")" : "") + "." : d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); if(!VISTA) segPintar(); return; }
     if(d.estado === "cancelado"){ hablar("Tu pedido se canceló.", "canc" + ped.id); fin("El pedido se canceló."); return; }
     if(d.estado === "whatsapp"){ fin("Seguí el pedido por WhatsApp 💬"); return; }
     ultimo = d.estado;
@@ -405,6 +414,32 @@ async function seguir(){
   setTimeout(seguir, 5000);
 }
 
+/* Seguimiento del pasajero (a pedido de Daniel): todo por la página, sin WhatsApp */
+let segPed = null, segD = null, segT = null, demRespondio = false;
+async function fb(tipo, texto, p){ p = p || segPed || ped; if(!p) return null; try{ return await rpc("pedido_feedback",{p_id:p.id,p_token:p.token,p_tipo:tipo,p_texto:texto||null}); }catch(e){ return null; } }
+function segPintar(){ const d = segD; if(!d) return; const box = $("eSeg"); box.classList.remove("hidden"); clearTimeout(segT);
+  const si = $("bSegSi"), no = $("bSegNo"); si.classList.remove("hidden"); no.classList.remove("hidden"); si.disabled = false; no.disabled = false;
+  $("eSegCom").classList.add("hidden"); $("bSegEnv").classList.add("hidden");
+  if(d.feedback === "llego_ok" || d.feedback === "subi"){ $("eSegT").textContent = "¡Buen viaje! 🚕"; $("eSegS").textContent = "¿Todo bien con el chofer y el auto?"; si.textContent = "👍 Todo bien"; no.textContent = "👎 Hubo un problema"; si.dataset.t = "bien"; no.dataset.t = "mal"; return; }
+  if(d.feedback === "bien" || d.feedback === "mal" || d.feedback === "no_llego" || d.feedback === "no_subi"){ box.classList.add("hidden"); return; }
+  if(d.estado === "abordo"){ if(!(d.abordo_km > 0.4)){ box.classList.add("hidden"); return; }
+    $("eSegT").textContent = "¿Ya subiste al taxi?"; $("eSegS").textContent = "El chofer marcó que subiste. Si no es así, avisanos y te mandamos otro."; si.textContent = "✅ Sí, ya estoy arriba"; no.textContent = "❌ No subí"; si.dataset.t = "subi"; no.dataset.t = "no_subi"; return; }
+  const min = d.fin_en ? (Date.now() - new Date(d.fin_en).getTime())/60000 : 99;
+  $("eSegT").textContent = "¿Ya llegó tu taxi?"; si.textContent = "✅ Sí, ya subí"; si.dataset.t = "llego_ok"; no.dataset.t = "no_llego";
+  if(min < 8){ const f = Math.ceil(8 - min); no.disabled = true; no.textContent = "⏳ Todavía no (en " + f + " min)"; $("eSegS").textContent = "Si en unos minutos no llegó, avisanos desde acá y lo vemos al toque."; segT = setTimeout(segPintar, 30000); }
+  else { no.textContent = "⏳ Todavía no llegó"; $("eSegS").textContent = "Si todavía no llegó, avisanos y la central te llama y te manda otro."; } }
+async function segResp(t){ if(!t) return; $("bSegSi").disabled = true; $("bSegNo").disabled = true;
+  if(t === "mal"){ $("eSegCom").classList.remove("hidden"); $("bSegEnv").classList.remove("hidden"); $("bSegEnv").dataset.t = "mal"; $("bSegSi").classList.add("hidden"); $("bSegNo").classList.add("hidden"); $("eSegCom").focus(); return; }
+  const r = await fb(t); if(!r || !r.ok){ $("eSegOk").textContent = "No se pudo enviar. Probá de nuevo."; $("bSegSi").disabled = false; $("bSegNo").disabled = false; return; }
+  segD.feedback = t;
+  if(t === "no_llego" || t === "no_subi"){ $("eSegOk").textContent = "🙏 Perdón. Ya le avisamos a la central: te van a llamar y te mandan otro taxi."; $("eSeg").classList.add("hidden");
+    ped = segPed; st.set("pd_actual", JSON.stringify(ped)); $("eFin").classList.add("hidden"); $("bOtro").classList.add("hidden"); ultimo = null; setTimeout(seguir, 1500); return; }
+  if(t === "bien"){ $("eSegOk").textContent = "¡Gracias! Que tengas un lindo día 😊"; $("eSeg").classList.add("hidden"); $("eFinT").textContent += " ¡Gracias por avisarnos! 😊"; return; }
+  segPintar(); }
+$("bSegSi").onclick = () => segResp($("bSegSi").dataset.t); $("bSegNo").onclick = () => segResp($("bSegNo").dataset.t);
+$("bSegEnv").onclick = async () => { const r = await fb("mal", $("eSegCom").value); $("eSeg").classList.add("hidden"); $("eFinT").textContent = r && r.ok ? "🙏 Gracias por contarnos. Lo pasamos a la oficina y lo vamos a revisar." : "No se pudo enviar. Llamanos al 4-380.000."; };
+$("bDemSi").onclick = async () => { const r = await fb("espero", null, ped); if(r && r.ok){ demRespondio = true; $("eDemOk").textContent = "¡Gracias por esperar! 🙏 Seguimos buscando tu taxi."; setTimeout(() => $("eDem").classList.add("hidden"), 2500); } };
+$("bDemNo").onclick = () => { if(ped) $("cMot").style.display = "flex"; };
 const FRP=[["salgo","Ya salgo"],["cinco","Dame 5 minutos"],["puerta","Estoy en la puerta"],["esquina","Estoy en la esquina"]];
 let msgPV=null;
 function escP(t){return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}

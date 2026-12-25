@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d91">
+<meta name="robots" content="noindex">
+<title>Seguimiento de pasajeros · Taxi 380mil</title>
+<link rel="icon" href="../icono-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef2f8;color:#14213d}
+header{background:#0b3d91;color:#fff;padding:14px}
+header h1{margin:0;font-size:18px}
+main{padding:12px;max-width:640px;margin:0 auto}
+.per{display:flex;gap:6px;margin-bottom:10px}
+.per button{flex:1;border:0;border-radius:10px;padding:10px;font:700 14px system-ui;background:#dfe6f2;color:#14213d}
+.per button.on{background:#0b3d91;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px #0002}
+.k .lab{font-size:12px;color:#5b6577}.k .v{font-size:24px;font-weight:800}.k .s{font-size:12px;color:#5b6577}
+h2{font-size:14px;color:#5b6577;margin:18px 4px 8px}
+.it{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 3px #0002;border-left:5px solid #c0392b}
+.it.g{border-left-color:#7aa7e8}
+.m{font-size:13px;color:#5b6577}
+.vac{color:#5b6577;text-align:center;padding:14px}
+#login{max-width:360px;margin:60px auto;background:#fff;border-radius:14px;padding:20px}
+#login input{width:100%;padding:12px;font-size:16px;border:1px solid #c9d2e3;border-radius:10px;margin:8px 0}
+.b{border:0;border-radius:10px;padding:12px;font:700 15px system-ui;background:#0b3d91;color:#fff;width:100%}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div id="login" class="hidden"><h3 style="margin-top:0">Seguimiento de pasajeros</h3><div class="m">Poné la clave de tu control.</div><input id="lk" type="password"><button class="b" id="lb">Entrar</button><div id="le" style="color:#c0392b;margin-top:8px"></div></div>
+<div id="app" class="hidden">
+<header><h1>👥 Seguimiento de pasajeros</h1><div id="act" style="font-size:12px;opacity:.85;margin-top:4px"></div></header>
+<main>
+  <div class="per"><button data-d="1" class="on">Hoy (24 h)</button><button data-d="7">7 días</button><button data-d="30">30 días</button></div>
+  <div class="grid">
+    <div class="k"><div class="lab">Pedidos por WhatsApp</div><div class="v" id="kPed">–</div><div class="s" id="kPedS"></div></div>
+    <div class="k"><div class="lab">Abrieron "Seguir mi taxi"</div><div class="v" id="kVis">–</div><div class="s" id="kVisS"></div></div>
+    <div class="k"><div class="lab">Activaron los avisos</div><div class="v" id="kAv">–</div><div class="s">notificaciones gratis</div></div>
+    <div class="k"><div class="lab">Calificación de choferes</div><div class="v" id="kCal">–</div><div class="s" id="kCalS"></div></div>
+  </div>
+  <h2>Lo que respondieron en la página</h2>
+  <div class="grid" id="fb"></div>
+  <h2>⚠️ Problemas que avisaron</h2><div id="malos"></div>
+  <h2>📞 Pasajeros que pedían seguido y dejaron de pedir</h2>
+  <div class="m" style="margin:0 4px 8px">Pidieron 3 o más veces y hace más de 7 días que no piden. Se los puede llamar desde la oficina (no gasta WhatsApp).</div>
+  <div id="perd"></div>
+</main>
+</div>
+<script>
+const SB="https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/",K="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let tok=""; try{tok=localStorage.getItem("ctl_tok")||"";}catch(e){}
+let dias=1;
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
+const fh=t=>new Date(t).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const TIPOS={espero:["🙋 Siguió esperando con demora","g"],llego_ok:["✅ Le llegó el taxi","g"],subi:["✅ Confirmó que subió","g"],bien:["👍 Todo bien","g"],no_llego:["⏳ No le llegó","r"],no_subi:["❌ No subió","r"],mal:["👎 Tuvo un problema","r"]};
+async function rpc(fn,b){const r=await fetch(SB+fn,{method:"POST",cache:"no-store",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify(b)});if(!r.ok)throw 0;return r.json();}
+async function cargar(){try{const d=await rpc("seguimiento_resumen",{p_tok:tok,p_dias:dias});
+  if(d.error){$("app").classList.add("hidden");$("login").classList.remove("hidden");$("le").textContent=tok?"Clave incorrecta.":"";return;}
+  $("login").classList.add("hidden");$("app").classList.remove("hidden");
+  $("act").textContent="Actualizado "+new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+  const w=d.wa||{};$("kPed").textContent=w.pedidos||0;$("kPedS").textContent=(w.con_movil||0)+" salieron con móvil ("+pct(w.con_movil,w.pedidos)+")";
+  $("kVis").textContent=w.vieron||0;$("kVisS").textContent=pct(w.vieron,w.pedidos)+" de los pedidos";
+  $("kAv").textContent=w.avisos||0;
+  const c=d.calif||{};$("kCal").textContent=c.n?"⭐ "+String(c.prom).replace(".",","):"–";$("kCalS").textContent=(c.n||0)+" calificaciones";
+  const f=d.fb||{};$("fb").innerHTML=Object.keys(TIPOS).map(t=>`<div class="k"><div class="lab">${TIPOS[t][0]}</div><div class="v" style="color:${TIPOS[t][1]==="r"&&f[t]?"#c0392b":"inherit"}">${f[t]||0}</div></div>`).join("");
+  const M=d.malos||[];$("malos").innerHTML=M.length?M.map(x=>`<div class="it"><b>${esc((TIPOS[x.tipo]||[x.tipo])[0])}</b>${x.movil?" · móvil "+esc(x.movil):""}<div class="m">${fh(x.at)} · ${esc(x.nombre||"")} · <a href="tel:${esc(String(x.tel||"").replace(/\D/g,""))}">${esc(x.tel||"")}</a></div><div class="m">${esc(x.dir||"")}</div>${x.texto?`<div style="margin-top:4px">"${esc(x.texto)}"</div>`:""}</div>`).join(""):'<div class="vac">✅ Nadie avisó problemas en este período.</div>';
+  const P=d.perdidos||[];$("perd").innerHTML=P.length?P.map(x=>`<div class="it g"><b>${esc(x.nombre||"Pasajero")}</b> · ${x.viajes} pedidos<div class="m"><a href="tel:${esc(x.tel)}">${esc(x.tel)}</a> · último pedido: ${fh(x.ult)}</div></div>`).join(""):'<div class="vac">Todavía no hay (el sistema arrancó el 19/12: van a empezar a aparecer con el tiempo).</div>';
+}catch(e){$("act").textContent="⚠️ Sin conexión";}}
+$("lb").onclick=()=>{tok=$("lk").value.trim();try{localStorage.setItem("ctl_tok",tok);}catch(e){}cargar();};
+document.querySelectorAll(".per button").forEach(b=>b.onclick=()=>{dias=+b.dataset.d;document.querySelectorAll(".per button").forEach(x=>x.classList.toggle("on",x===b));cargar();});
+if(tok)cargar();else $("login").classList.remove("hidden");
+setInterval(cargar,120000);
+</script>
+</body>
+</html>
