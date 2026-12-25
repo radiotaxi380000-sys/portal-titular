@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COBRANZA 380</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono192.png">
+<meta name="theme-color" content="#0b3d91">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#eef2f8;color:#0d1b33}
+header{background:#0b3d91;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+header .logo{width:46px;height:46px;border-radius:10px;background:#fff;color:#0b3d91;font-weight:900;display:grid;place-items:center;font-size:22px}
+header h1{margin:0;font-size:24px;letter-spacing:.5px}header small{opacity:.8;display:block;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:20px}
+#todo{width:100%;border:0;border-radius:14px;background:#d6262f;color:#fff;font-size:26px;font-weight:800;padding:20px;cursor:pointer;box-shadow:0 4px 12px #d6262f55}
+#todo:hover{filter:brightness(1.08)}
+.nota{font-size:13px;color:#555;margin:6px 4px 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+a.b{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;border-radius:14px;padding:18px;min-height:96px;box-shadow:0 3px 8px #0002}
+a.b:hover{transform:translateY(-2px)}
+a.b .i{font-size:40px}a.b b{font-size:21px;display:block}a.b span{font-size:13px;opacity:.9}
+h2{font-size:15px;color:#0b3d91;margin:26px 4px 10px;text-transform:uppercase;letter-spacing:.5px}
+</style></head><body>
+<header><div class="logo">$</div><div><h1>COBRANZA 380</h1><small>Todo lo de la cobranza en un solo lugar</small></div></header>
+<main>
+<button id="todo">▶ ABRIR TODO PARA COBRAR</button>
+<div class="nota">Abre Cobranza, Transferencias, WhatsApp y Control QR juntos. La primera vez Chrome puede pedir permiso para abrir varias ventanas: tocá "Permitir siempre".</div>
+
+<h2>Para cobrar</h2>
+<div class="grid">
+ <a class="b" data-todo style="background:#0b3d91" href="https://claude.ai/artifact/PceawL97JvY6msK65z8PRu" target="cob"><div class="i">💰</div><div><b>Cobranza</b><span>Cobrar abonos y caja</span></div></a>
+ <a class="b" data-todo id="transf" style="background:#1b7f3b" href="#" target="transf"><div class="i">🏦</div><div><b>Transferencias</b><span>Planilla de transferencias</span></div></a>
+ <a class="b" data-todo style="background:#128c4a" href="https://web.whatsapp.com" target="wa"><div class="i">💬</div><div><b>WhatsApp oficina</b><span>Comprobantes que mandan</span></div></a>
+ <a class="b" data-todo style="background:#e07b00" href="https://claude.ai/artifact/KQ8RMZHeaACVFQ2QqUM19T" target="qr"><div class="i">🏷️</div><div><b>Control QR</b><span>Calcomanías entregadas</span></div></a>
+</div>
+
+<h2>Otros</h2>
+<div class="grid">
+ <a class="b" style="background:#b3122a" href="https://claude.ai/artifact/HNdemJXwZMugfxcqD7JTwo" target="art"><div class="i">🚑</div><div><b>Viajes ART / LVC</b><span>Cargar los tickets</span></div></a>
+ <a class="b" style="background:#334155" href="https://titular.radiotaxi380mil.com/chofer/" target="chofer"><div class="i">🚕</div><div><b>App chofer</b><span>La que usan los choferes</span></div></a>
+ <a class="b" style="background:#5b3cc4" href="https://titular.radiotaxi380mil.com/control/" target="control"><div class="i">🛰️</div><div><b>Control de choferes</b><span>Quién está trabajando</span></div></a>
+ <a class="b" style="background:#009ee3" href="https://www.mercadopago.com.ar/activities" target="mp"><div class="i">💳</div><div><b>Mercado Pago</b><span>Ver si entró un pago</span></div></a>
+</div>
+</main>
+<script>
+document.getElementById('todo').onclick=function(){
+  document.querySelectorAll('a[data-todo]').forEach(function(a){
+    if(a.getAttribute('href')&&a.getAttribute('href')!=='#') window.open(a.href,a.target);
+  });
+};
+document.getElementById('transf').onclick=function(e){
+  if(this.getAttribute('href')==='#'){e.preventDefault();alert('Falta configurar la planilla de transferencias. Avisale a Daniel.');}
+};
+</script>
+</body></html>
