@@ -170,6 +170,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <button class="btn sec" id="bMis">🧾 Mis viajes (últimas 48 hs)</button>
     <div id="misV" class="hidden" style="margin-top:8px"></div>
     <div class="info">Mientras estás en servicio, el pasajero que escanea el QR del auto ve tu nombre y que el auto está trabajando. Si te olvidás de terminar, se apaga solo a las 14 horas.</div>
+    <button class="btn sec" id="bSug" style="border-color:#1e8449;color:#1e8449;font-weight:800">💡 ¿Qué le mejorarías a la app?</button>
     <button class="btn sec" id="bSalir">Cambiar de móvil o de chofer</button>
   </div>
   <div class="ofe hidden" id="vCan" style="background:rgba(120,20,10,.92)"><div class="card">
@@ -252,6 +253,8 @@ $("lBtn").onclick = async () => {
 $("bOn").onclick = async () => { $("bOn").disabled = true; await llamar("prender", "aErr"); $("bOn").disabled = false; };
 $("bOff").onclick = async () => { if(viaje){ alert("Tenés un viaje en curso: terminalo antes de cerrar el turno."); return; } if(!confirm("¿Terminaste de trabajar?")) return; $("bOff").disabled = true; await llamar("apagar", "aErr"); $("bOff").disabled = false; };
 $("bSalir").onclick = salir;
+$("bSug").onclick = async () => { const t = prompt("Contanos qué le mejorarías o agregarías a la app (lo lee la empresa):", ""); if(!t || t.trim().length < 3) return;
+  try{ const d = await rpc("chofer_sugerencia", {p_movil:mov, p_dni:dni, p_texto:t.trim()}); alert(d && d.ok ? "¡Gracias! 🙌 Lo leemos y lo vamos sumando." : d && d.error==="muchos" ? "Ya mandaste varias, gracias. Probá más tarde." : "No se pudo enviar. Probá de nuevo."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } };
 
 
 /* ---------- Avisos (notificaciones) ---------- */
@@ -517,7 +520,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV="2026-12-24e";
+const APPV="2026-12-25a";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV="([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */

@@ -120,6 +120,7 @@ details.mas summary{color:var(--texto);font-size:15px}
 #ver h3{margin:0 0 6px;font-size:19px;color:#123a8c}#ver p{margin:6px 0;font-size:15px;line-height:1.4}
 #vCod{width:100%;box-sizing:border-box;font-size:30px;letter-spacing:12px;text-align:center;padding:12px;border:2px solid #b9c4da;border-radius:12px;margin-top:8px}
 #ver .vl{display:flex;justify-content:space-between;margin-top:12px;font-size:14px}#ver .vl a{color:#123a8c;cursor:pointer;text-decoration:underline}
+.por{margin:18px 0 8px}.por h3{font-size:15px;margin:0 0 8px;color:var(--texto)}.pg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pg div{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px}.pg span{font-size:22px;display:block}.pg b{display:block;font-size:14px;margin-top:2px}.pg small{display:block;font-size:12px;color:var(--suave);margin-top:2px}.parada{display:flex;gap:6px;margin-top:6px}.parada input{flex:1}.parada button{border:0;background:var(--gris);border-radius:10px;padding:0 12px}
 </style>
 </head>
 <body>
@@ -138,6 +139,8 @@ details.mas summary{color:var(--texto);font-size:15px}
       <div class="rsep"></div>
       <div class="rl"><span class="ico d"></span><label>Destino <span class="opc">(opcional, para ver el precio)</span><input id="fDes" maxlength="120" placeholder="¿A dónde vas?"></label></div>
     </div>
+    <div id="paradas"></div>
+    <button type="button" id="bParada" style="border:0;background:none;color:var(--azul,#0b3d91);font-weight:700;padding:6px 2px;font-size:14px">➕ Agregar una parada</button>
     <p class="sub hint">Si el punto azul no está justo donde estás, mové el mapa.</p>
     <div class="puntos" id="recDir"></div>
     <div class="puntos" id="recDes"></div>
@@ -164,6 +167,19 @@ details.mas summary{color:var(--texto);font-size:15px}
       <div class="dRow"><input id="fNom" maxlength="60" autocomplete="given-name" placeholder="Nombre *"><input id="fTel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Celular *"></div></div>
     <div class="pie"><button class="btn pri" id="bPedir">Pedir taxi</button></div>
     <div class="err" id="pErr"></div>
+    <div class="por">
+      <h3>¿Por qué viajar con la 380?</h3>
+      <div class="pg">
+        <div><span>🙋</span><b>Gente de verdad, 24 hs</b><small>Si algo pasa, te atiende una persona.</small></div>
+        <div><span>🏆</span><b>Desde 1980</b><small>La primera radio taxi de Rosario.</small></div>
+        <div><span>💰</span><b>Precio antes de pedir</b><small>Tarifa municipal, sin sorpresas.</small></div>
+        <div><span>📍</span><b>Seguís tu taxi en vivo</b><small>Ves el auto, el chofer y la patente.</small></div>
+        <div><span>🛡️</span><b>Taxis habilitados</b><small>Choferes y autos autorizados por la Municipalidad.</small></div>
+        <div><span>📤</span><b>Compartí tu viaje</b><small>Que tu familia vea dónde vas.</small></div>
+        <div><span>🏢</span><b>Cuentas para empresas</b><small>Viajes con cuenta corriente y cupón digital.</small></div>
+        <div><span>🎁</span><b>Regalá viajes</b><small><a href="../regalo/">Tarjetas de regalo</a> para quien quieras.</small></div>
+      </div>
+    </div>
   </div>
 
   <div id="vEst" class="hidden">
@@ -344,7 +360,7 @@ $("bPedir").onclick = async () => {
   if(dir.length < 3){ $("pErr").textContent = "Escribí la dirección o una referencia."; return; }
   $("bPedir").disabled = true; $("pErr").textContent = "";
   const c = await puntoPedido(dir);
-  const des = $("fDes").value.trim(), nota = [...opcionesTxt(), des ? "Va a: " + des : "", $("fTar").value === "2" ? "Tarifa 2" : "", precioTxt].filter(Boolean).join(" · ");
+  const des = $("fDes").value.trim(), pars = [...document.querySelectorAll(".parada input")].map(i=>i.value.trim()).filter(Boolean), nota = [...opcionesTxt(), pars.length ? "🛑 Paradas: " + pars.join(" → ") : "", des ? "Va a: " + des : "", $("fTar").value === "2" ? "Tarifa 2" : "", precioTxt].filter(Boolean).join(" · ");
   let res = null; if(reservar){ const v = $("fRes").value; if(!v || new Date(v) < new Date(Date.now()+15*60000)){ $("pErr").textContent = "Para reservar elegí un horario con al menos 15 minutos de anticipación."; $("bPedir").disabled = false; return; } res = new Date(v).toISOString(); }
   if(/Cuenta/.test($("fPago").value) && $("fEmp").value.trim().length < 3){ $("pErr").textContent = "Poné la empresa de la cuenta corriente."; $("bPedir").disabled = false; return; }
   if(!(await verificarTel(tel))){ $("bPedir").disabled = false; return; }
@@ -407,7 +423,7 @@ async function seguir(){
     if(d.estado === "terminado"){ const mv = d.movil; fin("¡Gracias por viajar con la 380!"); if(mv && !VISTA) calificar(mv); return; }
     if(enVivo){ ultimo = d.estado; setTimeout(seguir, 5000); return; }
     if(d.estado === "despachado"){ segPed = ped; segD = d; hablar("Ya sale tu taxi." + (d.ra ? " Va el taxi R A " + d.ra + (d.patente ? ", patente " + deletrear(d.patente) : "") + "." : d.movil ? " Va el móvil " + d.movil + "." : ""), "desp" + ped.id); fin(d.ra ? "🚕 ¡Ya sale tu taxi! Va el taxi R.A. " + d.ra + (d.patente ? " (patente " + fmtPat(d.patente) + ")" : "") + "." : d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); if(!VISTA) segPintar(); return; }
-    if(d.estado === "cancelado"){ hablar("Tu pedido se canceló.", "canc" + ped.id); fin("El pedido se canceló."); return; }
+    if(d.estado === "cancelado"){ hablar("Tu pedido se canceló.", "canc" + ped.id); fin(d.anulado_solo ? "🙏 Perdón: no conseguimos un taxi a tiempo y el pedido se anuló. Si todavía lo necesitás, pedí de nuevo o llamá al 4-380.000." : "El pedido se canceló."); return; }
     if(d.estado === "whatsapp"){ fin("Seguí el pedido por WhatsApp 💬"); return; }
     ultimo = d.estado;
   }catch(e){}
@@ -518,6 +534,11 @@ function opcionesTxt(){ const o = [];
   o.push("💵 " + $("fPago").value + (/Cuenta/.test($("fPago").value) && $("fEmp").value.trim() ? ": " + $("fEmp").value.trim() : ""));
   if($("fCom").value.trim()) o.push("💬 " + $("fCom").value.trim());
   return o; }
+/* Paradas (a pedido de Daniel) */
+$("bParada").onclick = () => { const n = document.querySelectorAll(".parada").length; if(n >= 3) return; const d = document.createElement("div"); d.className = "parada";
+  d.innerHTML = '<input maxlength="100" placeholder="Parada ' + (n+1) + ' (calle y número)"><button type="button" aria-label="Quitar">✕</button>'; d.querySelector("button").onclick = () => { d.remove(); $("bParada").style.display = ""; pintarParadaNota(); };
+  d.querySelector("input").addEventListener("input", pintarParadaNota); $("paradas").appendChild(d); d.querySelector("input").focus(); if(n+1 >= 3) $("bParada").style.display = "none"; };
+function pintarParadaNota(){ const hay = [...document.querySelectorAll(".parada input")].some(i=>i.value.trim()); const p = $("precio"); if(!p || p.classList.contains("hidden")) return; let n = document.getElementById("parNota"); if(hay && !n){ n = document.createElement("div"); n.id = "parNota"; n.className = "sub"; n.style.marginTop = "4px"; n.textContent = "Con paradas el precio final puede ser un poco más (lo marca el reloj del taxi)."; p.appendChild(n); } else if(!hay && n) n.remove(); }
 /* ---------- Precio estimado (igual que el tarifador) ---------- */
 let TAR = {t1:{bajada:2752,ficha:116},t2:{bajada:2148,ficha:101},fichas10:13}, precioTxt = "";
 fetch("https://script.google.com/macros/s/AKfycbx04IqE0ldXN-cHvTViRAfzCFyYea0o39AAByjyRT_L3qr1gKA9ctDjMsbRlLuKRlwi/exec",{cache:"no-store"}).then(r=>r.json()).then(d=>{ if(d && d.tarifas && d.tarifas.t1) TAR = d.tarifas; }).catch(()=>{});

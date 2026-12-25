@@ -45,6 +45,7 @@ h2{font-size:14px;color:#5b6577;margin:18px 4px 8px}
   <h2>Lo que respondieron en la página</h2>
   <div class="grid" id="fb"></div>
   <h2>⚠️ Problemas que avisaron</h2><div id="malos"></div>
+  <h2>💡 Lo que piden los choferes para la app</h2><div id="sug"></div>
   <h2>📞 Pasajeros que pedían seguido y dejaron de pedir</h2>
   <div class="m" style="margin:0 4px 8px">Pidieron 3 o más veces y hace más de 7 días que no piden. Se los puede llamar desde la oficina (no gasta WhatsApp).</div>
   <div id="perd"></div>
@@ -70,6 +71,7 @@ async function cargar(){try{const d=await rpc("seguimiento_resumen",{p_tok:tok,p
   const c=d.calif||{};$("kCal").textContent=c.n?"⭐ "+String(c.prom).replace(".",","):"–";$("kCalS").textContent=(c.n||0)+" calificaciones";
   const f=d.fb||{};$("fb").innerHTML=Object.keys(TIPOS).map(t=>`<div class="k"><div class="lab">${TIPOS[t][0]}</div><div class="v" style="color:${TIPOS[t][1]==="r"&&f[t]?"#c0392b":"inherit"}">${f[t]||0}</div></div>`).join("");
   const M=d.malos||[];$("malos").innerHTML=M.length?M.map(x=>`<div class="it"><b>${esc((TIPOS[x.tipo]||[x.tipo])[0])}</b>${x.movil?" · móvil "+esc(x.movil):""}<div class="m">${fh(x.at)} · ${esc(x.nombre||"")} · <a href="tel:${esc(String(x.tel||"").replace(/\D/g,""))}">${esc(x.tel||"")}</a></div><div class="m">${esc(x.dir||"")}</div>${x.texto?`<div style="margin-top:4px">"${esc(x.texto)}"</div>`:""}</div>`).join(""):'<div class="vac">✅ Nadie avisó problemas en este período.</div>';
+  const S=d.sugerencias||[];$("sug").innerHTML=S.length?S.map(x=>`<div class="it g"><b>Móvil ${esc(x.movil)}</b> · ${esc(x.chofer||"")}<div class="m">${fh(x.at)}</div><div style="margin-top:4px">${esc(x.texto)}</div></div>`).join(""):'<div class="vac">Todavía no mandaron sugerencias.</div>';
   const P=d.perdidos||[];$("perd").innerHTML=P.length?P.map(x=>`<div class="it g"><b>${esc(x.nombre||"Pasajero")}</b> · ${x.viajes} pedidos<div class="m"><a href="tel:${esc(x.tel)}">${esc(x.tel)}</a> · último pedido: ${fh(x.ult)}</div></div>`).join(""):'<div class="vac">Todavía no hay (el sistema arrancó el 19/12: van a empezar a aparecer con el tiempo).</div>';
 }catch(e){$("act").textContent="⚠️ Sin conexión";}}
 $("lb").onclick=()=>{tok=$("lk").value.trim();try{localStorage.setItem("ctl_tok",tok);}catch(e){}cargar();};
