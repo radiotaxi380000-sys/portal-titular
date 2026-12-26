@@ -373,7 +373,7 @@ $("bPedir").onclick = async () => {
 
 function mostrarEstado(){ try{ $("gripT").style.display = "none"; }catch(e){}  if("PushManager" in window && "Notification" in window && Notification.permission !== "denied"){ $("avP").classList.remove("hidden"); if(Notification.permission === "granted") setTimeout(() => avisosP(false), 300); } setTimeout(() => mapa.invalidateSize(), 60); $("vPedir").classList.add("hidden"); $("vEst").classList.remove("hidden"); capa.clearLayers(); yo.dragging.disable(); }
 function calificar(mv){ const box = $("eCalif"); box.dataset.m = mv; box.classList.remove("hidden"); }
-function fin(txt){ $("avP").classList.add("hidden"); setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen","eRes"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); st.set("pd_actual", null); ped = null; }
+function fin(txt){ $("avP").classList.add("hidden"); setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen","eRes"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); if(!VISTA) st.set("pd_actual", null); ped = null; }
 let ultimo = "", fotoDe = null, ultMovil = null;
 /* Voz: la app le avisa al pasajero en voz alta (solo con la app abierta) */
 let vozOn = true; try{ vozOn = localStorage.getItem("pd_voz") !== "0"; }catch(e){}
@@ -419,6 +419,17 @@ async function seguir(){
       $("bCanc").classList.toggle("hidden", d.estado === "llego" || enVivo);
       $("eMsg").classList.toggle("hidden", enVivo && d.estado === "despachado"); pintarMsgP(d.msgs||[]);
     } else if(ultimo !== d.estado && d.lat != null) mapa.setView([d.lat,d.lng], 16);
+    if(d.estado === "abordo" && VISTA){ // Vista compartida: seguir al taxi en vivo durante el viaje (26/12, pedido de Daniel)
+      ["eBus","eOk","eCen","eRes","avP","bCanc","bOtro"].forEach(i => { const el = $(i); if(el) el.classList.add("hidden"); });
+      const quien = d.ra ? "taxi R.A. " + d.ra : d.movil ? "móvil " + d.movil : "taxi";
+      $("eFin").classList.remove("hidden");
+      if(d.tlat){ if(!miTaxi) miTaxi = L.marker([d.tlat,d.tlng], {icon:icTaxi}).addTo(mapa); else miTaxi.setLatLng([d.tlat,d.tlng]);
+        if(ultimo !== "abordo") mapa.setView([d.tlat,d.tlng], 15); else mapa.panTo([d.tlat,d.tlng]);
+        $("eFinT").textContent = "🚕 Viajando en el " + quien + " · ubicación en vivo (" + new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}) + ")"; }
+      else $("eFinT").textContent = "🚕 Viajando en el " + quien + ". Esperando la ubicación del taxi…";
+      if(ultimo !== "abordo") setTimeout(() => { try{ mapa.invalidateSize(); }catch(e){} }, 60);
+      ultimo = "abordo"; setTimeout(seguir, 8000); return; }
+    if(d.estado === "terminado" && VISTA){ fin("✅ Llegó a destino. ¡Gracias por viajar con la 380!"); return; }
     if(d.estado === "abordo"){ hablar("¡Buen viaje!", "abordo" + ped.id); segPed = ped; segD = d; fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); if(!VISTA) segPintar(); return; }
     if(d.estado === "terminado"){ const mv = d.movil; fin("¡Gracias por viajar con la 380!"); if(mv && !VISTA) calificar(mv); return; }
     if(enVivo){ ultimo = d.estado; setTimeout(seguir, 5000); return; }
