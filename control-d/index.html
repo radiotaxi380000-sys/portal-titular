@@ -34,6 +34,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 </div><div id="silM" class="det" aria-live="polite" style="margin-top:6px"></div></div>
 <div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
 <div class="card"><h2>✍️ Descargos y consultas de choferes</h2><p class="det" style="margin:0 0 6px">Lo que escriben los choferes cuando reciben un aviso o una falta. Solo lo ves vos.</p><div id="desR" class="det"></div><div id="desL" style="max-height:340px;overflow:auto"></div></div>
+<div class="card" id="sancionC" style="border:2px solid #c0392b"><h2>⛔ Choferes sin viajes de la app</h2><p class="det" style="margin:0 0 6px">Aceptar un viaje y no ir sin avisar: hasta el 31/12, 1 hora. Desde el 1/1: 2 horas la primera vez, el turno completo (12 h) la segunda y la tercera queda bloqueado hasta que pase por la administración (cuenta en 30 días). Cuando hable con ustedes, tocá "Habilitar".</p><div id="sanL"></div><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Últimas veces que aceptaron y no fueron</summary><div id="sanH" class="det"></div></details></div>
 <div class="card" id="revisar"><h2>🚩 Viajes para revisar (últimos 30 días)</h2><p class="det" style="margin:0 0 6px">Viajes que el chofer terminó sin que suba el pasajero, marcó "subió" lejos, o tuvieron calificación de 1 o 2 estrellas.</p><div id="sosR"></div><div id="sosL" style="max-height:340px;overflow:auto"></div></div>
 <div class="card"><h2>✅ Fotos aprobadas <span id="faN" style="font-weight:400;font-size:14px"></span></h2><input id="faQ" placeholder="Buscar por móvil o nombre" style="width:100%;box-sizing:border-box;margin-bottom:6px"><div id="faL" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px"></div></div>
 <div class="card"><h2>📤 Cargar la foto de un chofer</h2><p class="det" style="margin:0 0 6px">Para los que te mandan la foto por WhatsApp: guardala en el celu o la compu y cargala acá. Queda aprobada directamente.</p>
@@ -160,4 +161,20 @@ setInterval(()=>{ if(tok) silCargar(); },60000);
 const _cargarD3=cargar; cargar=async function(){ await _cargarD3(); silCargar(); };
 cargar();
 </script>
-<script>if(location.hash==="#revisar"){let n=0;const t=setInterval(()=>{const e=document.getElementById("revisar");if(e&&e.offsetParent){e.scrollIntoView({block:"start"});e.style.outline="4px solid #d6262f";clearInterval(t)}if(++n>40)clearInterval(t)},500)}</script></body></html>
+<script>if(location.hash==="#revisar"){let n=0;const t=setInterval(()=>{const e=document.getElementById("revisar");if(e&&e.offsetParent){e.scrollIntoView({block:"start"});e.style.outline="4px solid #d6262f";clearInterval(t)}if(++n>40)clearInterval(t)},500)}</script><script>
+/* Sanciones (26/12/2026, pedido de Daniel) */
+(function(){
+  const e=x=>String(x==null?"":x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const f=t=>new Date(t).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  async function pintar(){ if(!tok) return; let d; try{ d=await rpc("dani_suspendidos",{p_tok:tok}); }catch(x){ return; } if(!d||d.error) return;
+    const C=d.choferes||[], M=(d.moviles||[]).filter(m=>!C.some(c=>String(c.movil)===String(m.movil)));
+    const fila=(tit,det,dni,mov,bl)=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div><b>'+tit+'</b>'+(bl?' <span style="background:#c0392b;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px">BLOQUEADO</span>':'')+'<div class="det">'+det+'</div></div><button class="b" data-hab-dni="'+e(dni||"")+'" data-hab-mov="'+e(mov||"")+'">Habilitar</button></div>';
+    document.getElementById("sanL").innerHTML=(C.length||M.length)? C.map(c=>fila("Móvil "+e(c.movil||"?")+" · "+e(c.chofer||c.dni), e(c.motivo||"")+(c.bloqueado?" · hasta que pase por la administración":" · hasta "+f(c.hasta)), c.dni, c.movil, c.bloqueado)).join("")+M.map(m=>fila("Móvil "+e(m.movil), e(m.motivo||"")+" · hasta "+f(m.hasta), "", m.movil, false)).join("") : '<div class="det">Nadie sancionado ahora.</div>';
+    const H=d.nofue||[]; document.getElementById("sanH").innerHTML=H.length? H.map(h=>e(h.c)+' · móvil '+e(h.movil)+(h.chofer?' ('+e(h.chofer)+')':'')+' · '+e(h.dir)+' · '+(h.nivel>=1?('<b>sanción '+h.nivel+'</b>'):'aviso (antes del 1/1)')).join("<br>") : 'Todavía no hay.';
+  }
+  document.addEventListener("click",async ev=>{ const b=ev.target.closest("[data-hab-dni]"); if(!b) return; if(!confirm("¿Habilitarlo para que vuelva a recibir viajes de la app?")) return;
+    try{ await rpc("dani_habilitar",{p_tok:tok,p_dni:b.getAttribute("data-hab-dni"),p_movil:b.getAttribute("data-hab-mov")}); pintar(); }catch(x){ alert("Sin conexión"); } });
+  setTimeout(pintar,800); setInterval(pintar,60000);
+  const be=document.getElementById("bEnt"); if(be) be.addEventListener("click",()=>setTimeout(pintar,800));
+})();
+</script></body></html>
