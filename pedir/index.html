@@ -183,6 +183,11 @@ details.mas summary{color:var(--texto);font-size:15px}
   </div>
 
   <div id="vEst" class="hidden">
+    <div id="avP" class="hidden" style="margin:0 0 12px;background:#fff4d6;border:3px solid #e0a800;border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.35;text-align:center">
+      <b style="font-size:18px">🔔 ¿Te avisamos cuando salga y cuando llegue tu taxi?</b><br><span style="font-size:14px">Te suena en el celu aunque cierres esta pantalla.</span>
+      <button class="btn pri" id="bAvP" style="margin-top:10px;padding:16px;font-size:20px;font-weight:800;background:#e67e22;border:0;animation:avLat 1.6s infinite">🔔 SÍ, AVISAME</button>
+      <div style="font-size:12px;color:#7a5b00;margin-top:6px">Si el celu pregunta, tocá <b>"Permitir"</b>.</div></div>
+    <style>@keyframes avLat{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}</style>
     <div class="buscando" id="eBus"><div class="rueda"></div><div><div class="est">Buscando tu taxi…</div><div class="sub" id="eBusT">Le estamos avisando al taxi libre más cercano.</div></div></div>
     <div id="eOk" class="hidden">
       <button type="button" id="bVoz" style="float:right;border:1px solid #c9d3e3;background:#fff;border-radius:20px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;color:#0b3d91">🔊 Voz</button>
@@ -218,8 +223,6 @@ details.mas summary{color:var(--texto);font-size:15px}
         <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" id="bSegSi" type="button" style="margin:0"></button><button class="btn sec" id="bSegNo" type="button" style="margin:0"></button></div>
         <input id="eSegCom" class="hidden" maxlength="250" placeholder="Contanos qué pasó (opcional)" style="width:100%;margin-top:8px"><button class="btn pri hidden" id="bSegEnv" type="button">Enviar</button>
         <div class="sub" id="eSegOk" style="margin-top:6px;font-weight:700"></div></div></div>
-    <div id="avP" class="hidden" style="margin-top:12px;background:#eef4ff;border-radius:12px;padding:10px 12px;font-size:14px">🔔 <b>¿Te avisamos cuando venga el taxi?</b> Así no tenés que tener esta pantalla abierta.
-      <button class="btn pri" id="bAvP" style="margin-top:8px;padding:12px">🔔 Sí, avisame</button></div>
     <div id="eDem" class="hidden" style="margin-top:12px;background:#fff4d6;border:2px solid #e0a800;border-radius:12px;padding:12px">⏳ <b>Estamos con demora</b>, hay mucha demanda en este momento. 🙏 ¿Lo seguís esperando?
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" id="bDemSi" type="button" style="margin:0">🙋 Sí, lo espero</button><button class="btn sec" id="bDemNo" type="button" style="margin:0">Ya no lo necesito</button></div>
       <div class="sub" id="eDemOk" style="font-weight:700"></div></div>
