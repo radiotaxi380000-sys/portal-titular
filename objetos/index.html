@@ -751,7 +751,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-25b";
+const VERSION = "2026-12-26a";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1131,7 +1131,8 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
   #chLista .it2 b{font-size:15px}
   #chChat{flex:1;display:flex;flex-direction:column;min-width:0}
   #chMs{flex:1;overflow:auto;background:#e7ddd3;padding:10px}
-  .chRap button{font-size:13px;margin:3px 4px 0 0}
+  .chRap{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding-bottom:2px;scrollbar-width:thin}
+  .chRap button{font-size:12px;margin:2px 0 0;padding:4px 8px;white-space:nowrap;flex:none}
   @media (max-width:700px){#chLista{width:42%}}`;
   document.head.appendChild(css);
   const btn = document.createElement("button"); btn.id = "chBtn"; btn.type = "button"; btn.textContent = "💬 Chats"; btn.style.display = "none"; document.body.appendChild(btn);
@@ -1145,7 +1146,7 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
     <div id="chMs"></div>
     <div style="padding:8px 10px;border-top:1px solid #dde3ee">
       <div class="chRap" id="chRap"></div>
-      <textarea id="chTx" maxlength="600" rows="2" spellcheck="true" lang="es" placeholder="Escribile al pasajero (Enter para enviar)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:16px system-ui"></textarea>
+      <textarea id="chTx" maxlength="600" rows="1" spellcheck="true" lang="es" placeholder="Escribile al pasajero (Enter para enviar)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:16px system-ui"></textarea>
       <div id="chPrev" class="hidden" style="margin-top:8px;border:2px solid #e0a800;background:#fffaf0;border-radius:10px;padding:10px">
         <div style="font-weight:800;color:#7a5a00">✏️ Revisá la ortografía antes de mandar. Así va a salir:</div>
         <div id="chPrevTx" style="background:#d9fdd3;border-radius:8px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;font-size:15px"></div>
@@ -1157,7 +1158,7 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
     </div></div></div>`;
   document.body.appendChild(caja);
   const RAP = ["¿Desde qué dirección te buscamos?", "En el mensaje de *Recibimos tu pedido* tocá *Seguir mi taxi*: ahí ves en vivo qué móvil va, la patente y dónde viene.", "Tu taxi ya está en camino, va el móvil ", "¿Para qué día y a qué hora lo necesitás?", "Para esta noche no tomamos reservas, pero hay taxis toda la noche: escribinos un ratito antes de salir y te lo mandamos en el momento.", "Listo, ya te cargamos el pedido 👍 Te avisamos por acá qué móvil va.", "Listo, te anotamos la reserva 👍", "Disculpá la demora, ya lo estamos viendo."];
-  $("chRap").innerHTML = RAP.map((t,i)=>`<button type="button" class="b" data-chrap="${i}">${esc(t.length>38?t.slice(0,36)+"…":t)}</button>`).join("");
+  $("chRap").innerHTML = RAP.map((t,i)=>`<button type="button" class="b" data-chrap="${i}">${esc(t.length>26?t.slice(0,24)+"…":t)}</button>`).join("");
   let L = [], sel = null, pendAnt = 0, tl = null, tc = null;
   const hhmm = s => new Date(s).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
   function pintarLista(){
