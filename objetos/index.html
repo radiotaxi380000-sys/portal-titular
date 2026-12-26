@@ -201,6 +201,7 @@
             <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button id="cvEnviar" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer">🚕 Enviar a los choferes</button><button id="cvCerrar" type="button" style="background:none;border:0;color:#5b6b85;text-decoration:underline;cursor:pointer">Cancelar</button><span id="cvMsg" style="font-size:14px;font-weight:600"></span></div>
           </div>
           <div id="mpLista" style="margin-bottom:16px"></div>
+          <details id="mpRes" style="margin-bottom:12px;background:#f7f0fb;border:2px solid #8e44ad;border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:800;color:#6c3483">📅 Reservas anotadas (<span id="mpResN">…</span>)</summary><div style="font-size:12px;color:#6c3483;margin:4px 0 6px">Acá están los viajes anticipados ya anotados. No aparecen en la lista de arriba hasta 10 minutos antes de la hora: ahí salen solos. Si un pasajero pregunta por su reserva, buscala acá.</div><div id="mpResL"></div></details>
           <div id="mpBusV" style="margin-bottom:12px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>🔎 Buscar un viaje</b><input id="mpBusQ" placeholder="Dirección, nombre, teléfono o móvil" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--borde);border-radius:8px;font-size:15px"><button class="b pri" id="mpViajeB">Buscar</button></div><div class="m" style="margin-top:4px">Busca en los viajes de los últimos 4 meses (los de la app y WhatsApp).</div><div id="mpBusR"></div></div>
           <details id="mpCerr" class="hidden" style="margin-bottom:16px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700"><span id="mpCerrT"></span></summary><div id="mpCerrL"></div></details>
           <details id="mpServD" style="margin-bottom:12px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:800;color:#0b3d91">🚕 Móviles en servicio <span id="mpServN" style="font-weight:600;color:#5b6b85"></span> <span style="font-weight:500;font-size:13px;color:#5b6b85">(tocá para ver la lista)</span></summary>
@@ -751,7 +752,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-26a";
+const VERSION = "2026-12-26b";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1253,11 +1254,30 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
       para = new Date(Date.UTC(y, +m[2]-1, +m[1], +m[3]+3, +m[4])).toISOString(); }
     const dir = prompt(conHora ? "¿Desde qué dirección sale? (y a dónde va, si lo dijo)" : "¿Desde qué dirección? (calle y número o esquina; podés agregar a dónde va)", ""); if(!dir || dir.trim().length < 4) return;
     try{ const d = await rpc("sala_chat_pedido",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_dir:dir.trim(),p_para:para});
-      if(d && d.ok){ alert(conHora ? "✅ Reserva cargada. No aparece en la lista hasta 10 minutos antes de la hora: ahí sale sola, primero a los choferes de la app y, si nadie la toma, te aparece en rojo para pasarla." : "✅ Pedido cargado: ya está en la lista. Cuando le asignes el móvil, al pasajero le llega el aviso."); if(typeof mpCargar==="function") mpCargar(); }
+      if(d && d.ok){ alert(conHora ? "✅ Reserva cargada. La ves en \"📅 Reservas anotadas\" (debajo de la lista). 10 minutos antes de la hora sale sola: primero a los choferes de la app y, si nadie la toma, te aparece en rojo para pasarla." : "✅ Pedido cargado: ya está en la lista. Cuando le asignes el móvil, al pasajero le llega el aviso."); if(typeof mpCargar==="function") mpCargar(); }
       else alert("No se pudo cargar."); }catch(e){ alert("Sin conexión, probá de nuevo."); } }
   $("chPed").onclick = () => cargar(false); $("chRes").onclick = () => cargar(true);
   setInterval(cargarLista, 6000); setTimeout(cargarLista, 1500);
 })();
 </script>
+<script>
+/* Reservas anotadas (26/12/2026, pedido de Daniel): se ven acá y salen solas 10 min antes */
+(function(){
+  const fmt = t => { const d = new Date(t); return d.toLocaleDateString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit"}) + " " + d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}); };
+  const e = s => String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  async function pintar(){
+    if(!clave) return; let d; try{ d = await rpc("sala_reservas",{p_clave:clave}); }catch(x){ return; }
+    const R = (d && d.r) || []; const n = document.getElementById("mpResN"), L = document.getElementById("mpResL"); if(!n || !L) return;
+    n.textContent = R.length;
+    L.innerHTML = R.length ? R.map(r => '<div style="background:#fff;border:1px solid #d7bde2;border-radius:10px;padding:8px 10px;margin:6px 0"><b style="color:#6c3483">'+e(fmt(r.para))+'</b> · '+e(String(r.dir||"").replace(/^📅\s*\d{2}\/\d{2}\s*\d{2}:\d{2}\s*·\s*/,""))+(r.cantidad>1?' · <b>'+r.cantidad+' autos</b>':'')+'<br><span style="color:#555">'+e(r.nombre||"")+' · '+e(r.tel||"")+'</span><div style="margin-top:6px"><button class="b" data-resanular="'+e(r.id)+'" style="background:#fff;border:1px solid #c0392b;color:#c0392b">❌ Anular reserva</button></div></div>').join("") : '<div style="color:#888;font-size:13px">No hay reservas anotadas.</div>';
+  }
+  document.addEventListener("click", async ev => { const b = ev.target.closest("[data-resanular]"); if(!b) return;
+    if(!confirm("¿Anular esta reserva? Solo si el pasajero avisó que no la necesita.")) return;
+    try{ const r = await rpc("sala_reserva_anular",{p_clave:clave,p_id:b.getAttribute("data-resanular")}); if(r && r.ok) pintar(); else alert("No se pudo anular (puede que ya haya salido)."); }catch(x){ alert("Sin conexión, probá de nuevo."); } });
+  const D = document.getElementById("mpRes"); if(D) D.addEventListener("toggle", () => { if(D.open) pintar(); });
+  pintar(); setInterval(pintar, 30000);
+})();
+</script>
+
 </body>
 </html>
