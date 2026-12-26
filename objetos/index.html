@@ -1253,7 +1253,7 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
       para = new Date(Date.UTC(y, +m[2]-1, +m[1], +m[3]+3, +m[4])).toISOString(); }
     const dir = prompt(conHora ? "¿Desde qué dirección sale? (y a dónde va, si lo dijo)" : "¿Desde qué dirección? (calle y número o esquina; podés agregar a dónde va)", ""); if(!dir || dir.trim().length < 4) return;
     try{ const d = await rpc("sala_chat_pedido",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_dir:dir.trim(),p_para:para});
-      if(d && d.ok){ alert(conHora ? "✅ Reserva cargada: ya está en la lista de reservas." : "✅ Pedido cargado: ya está en la lista. Cuando le asignes el móvil, al pasajero le llega el aviso."); if(typeof mpCargar==="function") mpCargar(); }
+      if(d && d.ok){ alert(conHora ? "✅ Reserva cargada. No aparece en la lista hasta 10 minutos antes de la hora: ahí sale sola, primero a los choferes de la app y, si nadie la toma, te aparece en rojo para pasarla." : "✅ Pedido cargado: ya está en la lista. Cuando le asignes el móvil, al pasajero le llega el aviso."); if(typeof mpCargar==="function") mpCargar(); }
       else alert("No se pudo cargar."); }catch(e){ alert("Sin conexión, probá de nuevo."); } }
   $("chPed").onclick = () => cargar(false); $("chRes").onclick = () => cargar(true);
   setInterval(cargarLista, 6000); setTimeout(cargarLista, 1500);
