@@ -56,6 +56,17 @@ ol li:before{content:counter(n);position:absolute;left:0;top:-4px;width:66px;hei
 .rkl li:before{content:counter(r);width:74px;height:74px;border-radius:50%;background:#082D67;color:#fff;display:flex;align-items:center;justify-content:center;font-size:40px;flex:none;position:static!important}
 .rkl li:nth-child(1):before{background:#e0a800}.rkl li:nth-child(2):before{background:#9aa5b1}.rkl li:nth-child(3):before{background:#b0703c}
 .rkl li small{margin-left:auto;font-size:34px;color:#3b4a66;font-weight:normal}
+
+.slide.rojo{background:linear-gradient(135deg,#5a0a14,#a3122a 55%,#d6262f)}
+.slide.verde{background:linear-gradient(135deg,#053b23,#0f6b3c 55%,#1a9a57)}
+.slide.naranja{background:linear-gradient(135deg,#5a2a02,#b45309 55%,#e07b00)}
+.slide.violeta{background:linear-gradient(135deg,#2a0e5a,#5b3cc4 55%,#7c5cff)}
+.emo{position:absolute;right:170px;top:230px;font-size:420px;line-height:1;opacity:0;transform:scale(.6)}
+.slide.on .emo{animation:entra 1s .5s cubic-bezier(.3,1.5,.5,1) forwards}
+.num{font-size:260px;font-weight:bold;line-height:1;color:#fff}
+.clima{display:flex;gap:40px;margin-top:50px}
+.clima div{background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.3);border-radius:28px;padding:30px 40px;text-align:center;min-width:330px}
+.clima b{display:block;font-size:44px}.clima i{display:block;font-style:normal;font-size:130px;line-height:1.1}.clima span{font-size:46px}
 </style></head>
 <body>
 <div id="stage">
@@ -171,10 +182,13 @@ ol li:before{content:counter(n);position:absolute;left:0;top:-4px;width:66px;hei
 
 </div>
 <script>
-const st = document.getElementById("stage"), S = [...document.querySelectorAll(".slide")];
-function fit(){ const k = Math.min(innerWidth/1920, innerHeight/1080); st.style.transform = `translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`; }
+const st = document.getElementById("stage"); let S = [...document.querySelectorAll(".slide")];
+function fit(){ const W=innerWidth,H=innerHeight;
+  if(H>W*1.15){ const k=Math.min(H/1920,W/1080); st.style.transform=`translate(${(W+1080*k)/2}px,${(H-1920*k)/2}px) rotate(90deg) scale(${k})`; }
+  else { const k = Math.min(W/1920, H/1080); st.style.transform = `translate(${(W-1920*k)/2}px,${(H-1080*k)/2}px) scale(${k})`; } }
 addEventListener("resize", fit); fit();
-S.forEach(s => { s.insertAdjacentHTML("beforeend", '<div class="barra"></div><div class="flash"></div>'); const d = document.createElement("div"); d.className = "dots"; d.innerHTML = S.map(() => "<i></i>").join(""); s.appendChild(d); });
+function decorar(){ S = [...document.querySelectorAll(".slide")]; S.forEach(s => { s.querySelectorAll(".barra,.flash,.dots").forEach(x=>x.remove()); s.insertAdjacentHTML("beforeend", '<div class="barra"></div><div class="flash"></div>'); const d = document.createElement("div"); d.className = "dots"; d.innerHTML = S.map(() => "<i></i>").join(""); s.appendChild(d); }); }
+decorar();
 let i = 0;
 function show(){ S.forEach((s, j) => { s.classList.toggle("on", j === i); s.querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k === i)); }); }
 show(); setInterval(() => { let k=0; do { i = (i + 1) % S.length; k++; } while (S[i].classList.contains("vacio") && k < S.length); show(); }, 12000);
@@ -183,6 +197,38 @@ function ranking(){ fetch("https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/
   .then(r=>r.json()).then(L=>{ const ol=document.getElementById("rkl"); ol.textContent=""; (Array.isArray(L)?L:[]).forEach(x=>{ const li=document.createElement("li"); li.append("Móvil "+String(x.movil).replace(/\D/g,"")); const sm=document.createElement("small"); sm.textContent=x.n+(x.n==1?" escaneo":" escaneos"); li.append(sm); ol.append(li); });
   document.getElementById("rank").classList.toggle("vacio", !ol.children.length); }).catch(()=>{}); }
 ranking(); setInterval(ranking, 600000);
+/* ---- placas que se arman solas + placas que carga Dani ---- */
+const SBU="https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/", SBK="sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const movN=m=>{m=String(m).replace(/\D/g,"");return m.length>=4&&m[0]==="1"?"A"+m.slice(1):m;};
+function slideHTML(cls,inner,pie){ return `<section class="slide dyn ${cls||""}">${inner}<div class="foot"><span>${esc(pie||"")}</span><span>Taxi 380mil</span></div></section>`; }
+async function dinamicas(){
+  let d=null; try{ d=await (await fetch(SBU+"tele_placas_hoy",{method:"POST",headers:{apikey:SBK,Authorization:"Bearer "+SBK,"Content-Type":"application/json"},body:"{}"})).json(); }catch(e){}
+  let cl=null; try{ cl=await (await fetch("https://api.open-meteo.com/v1/forecast?latitude=-32.95&longitude=-60.65&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FArgentina%2FCordoba&forecast_days=2")).json(); }catch(e){}
+  document.querySelectorAll(".slide.dyn").forEach(x=>x.remove());
+  let html="";
+  if(d&&Array.isArray(d.placas)) d.placas.forEach(p=>{
+    const items=String(p.texto||"").split("|").map(x=>x.trim()).filter(Boolean);
+    const lista=items.length>1?"<ul>"+items.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":(items[0]?'<p class="sub">'+esc(items[0])+'</p>':"");
+    html+=slideHTML(p.color==="azul"?"":p.color,`<div class="top"><div class="tag">${esc(p.etiqueta)}</div><h1>${esc(p.titulo)}${p.resaltado?"<br><span>"+esc(p.resaltado)+"</span>":""}</h1>${lista}</div><div class="emo">${esc(p.emoji||"📢")}</div>`,p.pie);
+  });
+  if(d&&Array.isArray(d.top)&&d.top.length>=3){
+    html+=slideHTML("verde",`<div class="top"><div class="tag">🏆 VIAJES POR LA APP · ÚLTIMOS 7 DÍAS</div><h1>Los que más<br><span>viajes hicieron</span></h1><p class="sub">Ponete en 🟢 Libre en la app<br>y sumá viajes vos también.</p></div><div class="card rk" style="width:640px;top:150px;padding:26px 30px"><ol class="rkl">${d.top.map(x=>`<li>Móvil ${esc(movN(x.movil))}<small>${x.n} viaje${x.n==1?"":"s"}</small></li>`).join("")}</ol><p style="font-size:30px;margin-top:6px">Viajes de la app terminados</p></div>`,"titular.radiotaxi380mil.com/chofer");
+  }
+  if(d&&d.semana>0){
+    html+=slideHTML("",`<div class="top"><div class="tag">🚕 LA APP ESTÁ ANDANDO</div><h1>Esta semana la app<br><span>repartió viajes</span></h1><div style="display:flex;gap:80px;margin-top:40px"><div><div class="num">${d.semana}</div><p class="sub">viajes en 7 días</p></div><div><div class="num">${d.hoy}</div><p class="sub">viajes hoy</p></div></div></div><div class="emo">📲</div>`,"Los viajes de la app solo les llegan a los que están en servicio");
+  }
+  if(cl&&cl.daily){
+    const ic=c=>c>=95?"⛈️":c>=80?"🌦️":c>=61?"🌧️":c>=51?"🌦️":c>=45?"🌫️":c>=3?"☁️":c>=1?"⛅":"☀️";
+    const dd=cl.daily, n=["Hoy","Mañana"];
+    const lluvia=Math.max(...dd.precipitation_probability_max.map(x=>x||0));
+    html+=slideHTML(lluvia>=50?"violeta":"",`<div class="top"><div class="tag">🌦️ EL TIEMPO EN ROSARIO</div><h1>${lluvia>=50?"Se viene lluvia:<br><span>¡va a haber trabajo!</span>":"Pronóstico<br><span>para salir a trabajar</span>"}</h1><div class="clima">${[0,1].map(i=>`<div><b>${n[i]}</b><i>${ic(dd.weathercode[i])}</i><span>${Math.round(dd.temperature_2m_min[i])}° / ${Math.round(dd.temperature_2m_max[i])}°</span><br><span style="font-size:36px">💧 ${dd.precipitation_probability_max[i]||0}%</span></div>`).join("")}</div></div>`,"Con lluvia, quedate en 🟢 Libre en la app");
+  }
+  if(html){ st.insertAdjacentHTML("beforeend",html); }
+  decorar(); if(i>=S.length) i=0; show();
+}
+dinamicas(); setInterval(dinamicas, 600000);
+
 /* se recarga sola cada hora, así toma los cambios que se suban */
 setTimeout(() => location.reload(), 3600000);
 </script>
