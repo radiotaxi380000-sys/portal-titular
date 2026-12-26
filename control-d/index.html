@@ -33,6 +33,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 <button class="b" id="silOff" style="background:#2e7d32;color:#fff;border-color:#2e7d32">Volver a activar</button>
 </div><div id="silM" class="det" aria-live="polite" style="margin-top:6px"></div></div>
 <div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
+<div class="card"><h2>💬 Cómo les fue con la app</h2><p class="det" style="margin:0 0 6px">Lo que contestan los choferes al terminar el turno. Solo lo ves vos.</p><div id="encR" class="det"></div><div id="encL" style="max-height:340px;overflow:auto"></div></div>
 <div class="card"><h2>✍️ Descargos y consultas de choferes</h2><p class="det" style="margin:0 0 6px">Lo que escriben los choferes cuando reciben un aviso o una falta. Solo lo ves vos.</p><div id="desR" class="det"></div><div id="desL" style="max-height:340px;overflow:auto"></div></div>
 <div class="card" id="sancionC" style="border:2px solid #c0392b"><h2>⛔ Choferes sin viajes de la app</h2><p class="det" style="margin:0 0 6px">Aceptar un viaje y no ir sin avisar: hasta el 31/12, 1 hora. Desde el 1/1: 2 horas la primera vez, el turno completo (12 h) la segunda y la tercera queda bloqueado hasta que pase por la administración (cuenta en 30 días). Cuando hable con ustedes, tocá "Habilitar".</p><div id="sanL"></div><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Últimas veces que aceptaron y no fueron</summary><div id="sanH" class="det"></div></details></div>
 <div class="card" id="revisar"><h2>🚩 Viajes para revisar (últimos 30 días)</h2><p class="det" style="margin:0 0 6px">Viajes que el chofer terminó sin que suba el pasajero, marcó "subió" lejos, o tuvieron calificación de 1 o 2 estrellas.</p><div id="sosR"></div><div id="sosL" style="max-height:340px;overflow:auto"></div></div>
@@ -147,6 +148,13 @@ async function descargos(){ try{ const d=await rpc("dani_descargos",{p_tok:tok})
   $("desL").innerHTML = L.length? L.map(x=>'<div style="border-top:1px solid #ddd;padding:8px 0;'+(x.leido?'opacity:.6':'')+'"><b>Móvil '+esc(x.movil)+'</b> · '+esc(x.chofer)+' <span class="det">'+esc(x.cuando)+'</span>'+(x.viaje?'<div class="det">Viaje: '+esc(x.viaje)+'</div>':'')+'<div style="margin:4px 0;white-space:pre-wrap">'+esc(x.texto)+'</div>'+(x.leido?'':'<button data-desl="'+x.id+'" style="padding:6px 10px">✔ Leído</button>')+'</div>').join("") : '<p class="det">Todavía no escribió nadie.</p>';
 }catch(e){} }
 document.addEventListener("click", async ev=>{ const b=ev.target.closest("[data-desl]"); if(!b) return; b.disabled=true; await rpc("dani_descargo_leido",{p_tok:tok,p_id:+b.dataset.desl}); descargos(); });
+async function encuestas(leido){ try{ const d=await rpc("dani_encuesta",{p_tok:tok,p_leido:leido||null}); if(!d||d.error) return; const L=d.lista||[], sl=L.filter(x=>!x.leido).length;
+  $("encR").textContent="Últimos 30 días: 👍 "+d.bien+" · 😕 "+d.problema+" · 💡 "+d.idea+(sl?" · 🔴 sin leer: "+sl:"");
+  const esc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  $("encL").innerHTML=L.length?L.map(x=>'<div style="border-top:1px solid #ddd;padding:8px 0;'+(x.leido?'opacity:.6':'')+'"><b>'+(x.resp==="idea"?"💡":"😕")+' Móvil '+esc(x.movil)+'</b> · '+esc(x.chofer)+' <span class="det">'+esc(x.cuando)+'</span><div style="margin:4px 0;white-space:pre-wrap">'+esc(x.texto)+'</div>'+(x.leido?'':'<button data-encl="'+x.id+'" style="padding:6px 10px">✔ Leído</button>')+'</div>').join(""):'<p class="det">Todavía no contestó nadie.</p>';
+}catch(e){} }
+document.addEventListener("click", ev=>{ const b=ev.target.closest("[data-encl]"); if(!b) return; b.disabled=true; encuestas(+b.dataset.encl); });
+const _cargarEn=cargar; cargar=async function(){ await _cargarEn(); encuestas(); };
 const _cargarD2=cargar; cargar=async function(){ await _cargarD2(); descargos(); };
 
 async function silPintar(d){ if(!d||d.error) return; const e=$("silE");

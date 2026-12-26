@@ -181,6 +181,11 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
   <div id="avM" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px"><div style="background:#fff;border-radius:18px;padding:20px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)">
   <div id="avT" style="font-size:21px;font-weight:800;line-height:1.3;color:#111"></div>
   <div id="avB" style="display:flex;gap:10px;margin-top:18px"></div></div></div>
+<div id="enM" class="hidden" style="position:fixed;inset:0;background:rgba(6,39,95,.92);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto"><div style="background:#fff;border-radius:18px;padding:20px;max-width:420px;width:100%;color:#111">
+  <div id="enT" style="font-size:22px;font-weight:900;color:#0b3d91;line-height:1.25"></div><div id="enP" style="font-size:18px;font-weight:700;margin-top:10px;line-height:1.3"></div>
+  <div id="enOps"><button class="btn" data-r="bien" style="background:#2e7d32;color:#fff">👍 Todo bien</button><button class="btn" data-r="problema" style="background:#c62828;color:#fff">😕 Tuve un problema</button><button class="btn" data-r="idea" style="background:#0b3d91;color:#fff">💡 Tengo una idea</button></div>
+  <div id="enEsc" class="hidden"><textarea id="enTx" rows="4" maxlength="800" placeholder="Escribí acá. Lo lee solo la oficina." style="width:100%;box-sizing:border-box;margin-top:12px;font:inherit;font-size:17px;padding:10px;border-radius:10px;border:1px solid #bbb"></textarea><button class="btn" id="enOk" style="background:#2e7d32;color:#fff">📨 Enviar</button></div>
+  <div id="enErr" style="color:#c62828;font-weight:700;margin-top:8px"></div><button class="btn sec" id="enNo">Ahora no</button></div></div>
 <div id="tutM" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px">
   <video id="tutV" controls playsinline preload="none" style="max-width:100%;max-height:82vh;border-radius:14px;background:#000" poster=""></video>
   <button type="button" id="tutX" class="btn sec" style="margin-top:10px;max-width:420px;background:#fff">Cerrar</button>
@@ -251,8 +256,30 @@ $("lBtn").onclick = async () => {
   $("lBtn").disabled = false;
 };
 $("bOn").onclick = async () => { $("bOn").disabled = true; await llamar("prender", "aErr"); $("bOn").disabled = false; };
-$("bOff").onclick = async () => { if(viaje){ alert("Tenés un viaje en curso: terminalo antes de cerrar el turno."); return; } if(!confirm("¿Terminaste de trabajar?")) return; $("bOff").disabled = true; await llamar("apagar", "aErr"); $("bOff").disabled = false; };
+$("bOff").onclick = async () => { if(viaje){ alert("Tenés un viaje en curso: terminalo antes de cerrar el turno."); return; } if(!confirm("¿Terminaste de trabajar?")) return; $("bOff").disabled = true; const f = await llamar("apagar", "aErr"); $("bOff").disabled = false; if(f && !f.activo) encuesta(); };
 $("bSalir").onclick = salir;
+
+/* ¿Cómo te fue? al terminar el turno (a pedido de Daniel): una vez por semana, o si ese día se le pasó un viaje */
+function noPude(id){ if(!id) return; let L = []; try{ L = JSON.parse(st.get("ch_nop") || "[]"); }catch(e){} L.push(id); st.set("ch_nop", JSON.stringify(L.slice(-40))); }
+let enR = null;
+async function encuesta(){ try{
+  const ult = +(st.get("ch_enc") || 0), dias = (Date.now() - ult) / 864e5; if(dias < 0.5) return;
+  const d = await rpc("chofer_cierre_info", {p_movil:mov, p_dni:dni}); if(!d || !d.ok) return;
+  let nop = []; try{ nop = JSON.parse(st.get("ch_nop") || "[]"); }catch(e){}
+  const per = (d.perdidos || []).filter(x => !nop.includes(x)).length; if(dias < 7 && !per) return;
+  st.set("ch_enc", Date.now()); enR = null;
+  $("enT").textContent = "¡Gracias por tu trabajo de hoy" + (window.choferNombre ? ", " + window.choferNombre : "") + "! 🚕";
+  $("enP").textContent = per ? "Vimos que se te pasó " + (per === 1 ? "un viaje" : per + " viajes") + " de la app. ¿Tuviste algún problema?" : "¿Cómo te fue con la app?";
+  $("enErr").textContent = ""; $("enTx").value = ""; $("enOps").classList.remove("hidden"); $("enEsc").classList.add("hidden"); $("enM").classList.remove("hidden");
+}catch(e){} }
+async function enGuardar(resp, texto){ try{ const r = await rpc("chofer_encuesta_guardar", {p_movil:mov, p_dni:dni, p_resp:resp, p_texto:texto});
+  if(!r || !r.ok){ $("enErr").textContent = "No se pudo enviar. Probá de nuevo."; return; }
+  $("enOps").classList.add("hidden"); $("enEsc").classList.add("hidden"); $("enErr").textContent = ""; $("enP").textContent = resp === "bien" ? "¡Qué bueno! Buen descanso 👋" : "✅ Le llegó a la oficina. ¡Gracias por ayudarnos a mejorar!"; setTimeout(() => $("enM").classList.add("hidden"), 2500);
+ }catch(e){ $("enErr").textContent = "Sin conexión. Probá de nuevo."; } }
+$("enOps").addEventListener("click", e => { const x = e.target.dataset.r; if(!x) return; if(x === "bien"){ enGuardar("bien", ""); return; }
+  enR = x; $("enP").textContent = x === "problema" ? "¿Qué te pasó? ¿Hubo algo que no entendiste?" : "¿Qué le cambiarías o agregarías?"; $("enOps").classList.add("hidden"); $("enEsc").classList.remove("hidden"); $("enTx").focus(); });
+$("enOk").onclick = async () => { const t = $("enTx").value.trim(); if(t.length < 3){ $("enErr").textContent = "Escribí qué pasó, aunque sea cortito."; return; } $("enOk").disabled = true; await enGuardar(enR, t); $("enOk").disabled = false; };
+$("enNo").onclick = () => $("enM").classList.add("hidden");
 $("bSug").onclick = async () => { const t = prompt("Contanos qué le mejorarías o agregarías a la app (lo lee la empresa):", ""); if(!t || t.trim().length < 3) return;
   try{ const d = await rpc("chofer_sugerencia", {p_movil:mov, p_dni:dni, p_texto:t.trim()}); alert(d && d.ok ? "¡Gracias! 🙌 Lo leemos y lo vamos sumando." : d && d.error==="muchos" ? "Ya mandaste varias, gracias. Probá más tarde." : "No se pudo enviar. Probá de nuevo."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } };
 
@@ -392,12 +419,12 @@ function mostrarAviso(a){
   else if(a.tipo === "sala"){ bt("✔ Entendido", "ok", "#2e7d32"); setTimeout(beep, 900); setTimeout(beep, 1800); }
   else if(a.tipo === "oficina"){ B.style.flexWrap = "wrap"; bt("👍 Entendido", "ok", "#2e7d32");
     const e = document.createElement("button"); e.textContent = "✍️ Explicar o consultar"; e.style.cssText = "flex:1 1 100%;border:0;border-radius:12px;padding:15px;font-size:17px;font-weight:800;color:#fff;background:#0b3d91";
-    e.onclick = () => { B.innerHTML = '<textarea id="avTx" rows="4" maxlength="800" placeholder="Contá qué pasó en ese viaje o hacé tu consulta. Lo lee solo la oficina." style="flex:1 1 100%;font-size:17px;padding:10px;border-radius:10px;border:1px solid #bbb"></textarea>';
+    e.onclick = () => { B.innerHTML = '<textarea id="avTx" rows="4" oninput="window.avBorr=[avId,this.value]" maxlength="800" placeholder="Contá qué pasó en ese viaje o hacé tu consulta. Lo lee solo la oficina." style="flex:1 1 100%;font-size:17px;padding:10px;border-radius:10px;border:1px solid #bbb"></textarea>';
       const ok = document.createElement("button"); ok.textContent = "📨 Enviar a la oficina"; ok.style.cssText = e.style.cssText.replace("#0b3d91","#2e7d32");
       ok.onclick = async () => { const tx = ($("avTx").value || "").trim(); if(tx.length < 3){ alert("Escribí qué pasó o tu consulta."); return; }
         ok.disabled = true; try{ const r = await rpc("chofer_descargo", {p_movil:mov, p_dni:dni, p_aviso:a.id, p_texto:tx}); if(r && r.error){ alert("No se pudo enviar. Probá de nuevo."); ok.disabled = false; return; } }catch(_){ alert("No se pudo enviar. Probá de nuevo."); ok.disabled = false; return; }
         $("avT").textContent = "✅ Listo, tu mensaje le llegó a la oficina. Gracias."; B.innerHTML = ""; setTimeout(() => $("avM").classList.add("hidden"), 2500); };
-      B.appendChild(ok); setTimeout(() => $("avTx").focus(), 100); };
+      B.appendChild(ok); if(window.avBorr && window.avBorr[0] === a.id) $("avTx").value = window.avBorr[1]; setTimeout(() => $("avTx").focus(), 100); };
     B.appendChild(e); }
   else { bt("OK", "ok", "#0b3d91"); }
   $("avM").classList.remove("hidden");
@@ -433,7 +460,8 @@ async function tick(){ if(mov && dni){ perfilChk(); faltasChk(); } miPos();
       if(d.cancelado && st.get("ch_canc") !== d.cancelado.id){ st.set("ch_canc", d.cancelado.id); $("cDir").textContent = (d.cancelado.dir || "") + (d.cancelado.nombre ? " · " + d.cancelado.nombre : ""); $("vCan").classList.remove("hidden"); beep(); }
       const bs = d.base; $("baseC").classList.toggle("hidden", !bs || !!d.viaje);
       if(bs){ $("bNom").textContent = bs.nombre || ""; $("bPos").textContent = "Sos el " + bs.pos + "° de " + bs.total; const raT = (ra, m) => ra ? "RA " + ra + " (móv. " + m + ")" : "Móvil " + m; $("bAde").textContent = bs.adelante ? raT(bs.adelante_ra, bs.adelante) : "Nadie, sos el primero"; $("bAtr").textContent = bs.atras ? raT(bs.atras_ra, bs.atras) : "—"; }
-      mostrarAviso((d.avisos || [])[0]);
+      { const A = d.avisos || [], urg = A.find(x => x.tipo !== "oficina"), ofi = A.find(x => x.tipo === "oficina") || (d.avisos_of || [])[0];
+        mostrarAviso(o && !d.viaje ? null : urg || (d.viaje ? null : ofi)); }
       viaje = d.viaje; if(viaje && tabAct==="m") tab("t"); $("vVia").classList.toggle("hidden", !viaje); $("bOff").classList.toggle("hidden", !activo || !!viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
@@ -495,7 +523,7 @@ $("aCenEnv").onclick=()=>cenEnviar($("aCenTxt").value);
 $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bSin").onclick = async () => { if(!confirm("¿Seguro que hay un auto ADELANTE tuyo en la base que no tiene esta app? El viaje pasa a la central para que se lo den a él. Queda registrado.")) return; appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; try{ const d = await rpc("chofer_ceder_base", {p_movil:mov, p_dni:dni, p_id:id}); if(d && d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); else alert("Listo, gracias. La central se lo da al primero de la base. No perdés tu lugar en la fila."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); };
-$("bRec").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
+$("bRec").onclick = () => { noPude(ofeId); appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
 $("bLle").onclick = async () => { if(!viaje) return; const v = viaje; if(v.wa && !(v.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||""))){ try{ await rpc("chofer_mensaje",{p_movil:mov,p_dni:dni,p_id:v.id,p_codigo:"llegue"}); }catch(e){} } accion("llegue", v.id); };
 $("bAbo").onclick = () => viaje && accion("abordo", viaje.id);
 $("bFin").onclick = () => { if(viaje && confirm("¿Terminaste el viaje?")) accion("terminar", viaje.id); };
@@ -520,7 +548,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV="2026-12-26b";
+const APPV="2026-12-26c";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV="([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
