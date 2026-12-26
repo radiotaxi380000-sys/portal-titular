@@ -84,7 +84,7 @@ document.getElementById('transf').onclick=function(e){
   var ua=navigator.userAgent||"";
   var wa=document.querySelector('a[target="wa"]'); if(!wa) return;
   if(/Android/i.test(ua)){
-    wa.href="intent://send/#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.whatsapp.w4b;end";
+    wa.href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.whatsapp.w4b;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.whatsapp.w4b;end";
   } else if(/iPhone|iPad|iPod/i.test(ua)){
     wa.href="whatsapp://";
   } else return;
