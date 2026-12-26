@@ -179,7 +179,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <button class="btn grande pri" id="bCanOk" style="margin-top:14px">Entendido</button>
   </div></div>
   <div id="avM" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px"><div style="background:#fff;border-radius:18px;padding:20px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)">
-  <div id="avT" style="font-size:21px;font-weight:800;line-height:1.3;color:#111"></div>
+  <div id="avT" style="font-size:21px;font-weight:800;line-height:1.3;color:#111;white-space:pre-line;overflow-y:auto;max-height:62vh"></div>
   <div id="avB" style="display:flex;gap:10px;margin-top:18px"></div></div></div>
 <div id="enM" class="hidden" style="position:fixed;inset:0;background:rgba(6,39,95,.92);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto"><div style="background:#fff;border-radius:18px;padding:20px;max-width:420px;width:100%;color:#111">
   <div id="enT" style="font-size:22px;font-weight:900;color:#0b3d91;line-height:1.25"></div><div id="enP" style="font-size:18px;font-weight:700;margin-top:10px;line-height:1.3"></div>
@@ -410,7 +410,7 @@ function mostrarAviso(a){
   if(a.tipo==="sala") avAudio(a);
   if(a.tipo==="base" && avId !== a.id){ if(!APP && a.clips) avClips(a.clips); setTimeout(async () => { if(avId === a.id){ $("avM").classList.add("hidden"); } try{ await rpc("chofer_aviso", {p_movil:mov, p_dni:dni, p_id:a.id, p_resp:"ok"}); }catch(e){} }, 7000); }
   if(avId === a.id) return; avId = a.id; beep(); appMsg && appMsg({action:"aviso", texto:a.texto});
-  $("avT").textContent = a.texto; const B = $("avB"); B.innerHTML = "";
+  $("avT").textContent = a.texto; { const L = (a.texto||"").length > 400; $("avT").style.fontSize = L ? "17px" : "21px"; $("avT").style.fontWeight = L ? "600" : "800"; $("avT").scrollTop = 0; } const B = $("avB"); B.innerHTML = "";
   const bt = (txt, resp, color) => { const b = document.createElement("button"); b.textContent = txt; b.style.cssText = "flex:1;border:0;border-radius:12px;padding:15px;font-size:18px;font-weight:800;color:#fff;background:" + color;
     b.onclick = async () => { $("avM").classList.add("hidden"); try{ const r = await rpc("chofer_aviso", {p_movil:mov, p_dni:dni, p_id:a.id, p_resp:resp}); if(r && r.msg){ $("avT").textContent = r.msg; $("avB").innerHTML = '<button style="flex:1;border:0;border-radius:12px;padding:15px;font-size:18px;font-weight:800;color:#fff;background:#0b3d91" onclick="document.getElementById(\'avM\').classList.add(\'hidden\')">OK</button>'; $("avM").classList.remove("hidden"); } }catch(e){} tick(); };
     B.appendChild(b); };
@@ -548,7 +548,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV="2026-12-26c";
+const APPV="2026-12-26d";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV="([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
