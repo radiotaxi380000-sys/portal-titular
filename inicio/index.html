@@ -84,7 +84,11 @@ document.getElementById('transf').onclick=function(e){
   var ua=navigator.userAgent||"";
   var wa=document.querySelector('a[target="wa"]'); if(!wa) return;
   if(/Android/i.test(ua)){
-    wa.href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.whatsapp.w4b;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.whatsapp.w4b;end";
+    // En el celu el WhatsApp de la oficina es la copia (app dual): no hay forma segura de abrir esa copia desde acá
+    wa.removeAttribute('data-todo');
+    var sp0=wa.querySelector('span'); if(sp0) sp0.textContent='Usá el ícono de WhatsApp Business de la oficina';
+    wa.addEventListener('click',function(e){ e.preventDefault(); e.stopImmediatePropagation(); alert('El WhatsApp de la oficina está en tu celu como el SEGUNDO ícono de WhatsApp Business (el que tiene el sello). Abrilo desde la pantalla de inicio.'); },true);
+    return;
   } else if(/iPhone|iPad|iPod/i.test(ua)){
     wa.href="whatsapp://";
   } else return;
