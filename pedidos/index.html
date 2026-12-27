@@ -371,8 +371,9 @@ $("cvTel").addEventListener("input", () => { clearTimeout(cvHT); const t=$("cvTe
   cvHT=setTimeout(async()=>{ box.innerHTML='<span style="color:#5b6b85">Buscando sus direcciones…</span>';
     try{ const d=await rpc("sala_tel_dirs",{p_clave:clave,p_tel:t}); if(t!==$("cvTel").value.replace(/\D/g,"")) return;
       cvHD=(d&&d.dirs)||[]; if(d&&d.nombre&&!$("cvNom").value.trim()) $("cvNom").value=d.nombre;
-      box.innerHTML = !cvHD.length ? '<span style="color:#5b6b85">No pidió antes desde este número. Escribí la dirección (queda guardada para la próxima).</span>'
-        : '<span style="color:#1e8449;font-weight:700">Ya pidió antes, tocá dónde está ahora: </span>' + cvHD.map((x,i)=>`<button type="button" data-cvh="${i}">📍 ${esc(x.dir)} <span style="color:#5b6b85;font-size:11px">· ${x.n} ${x.n>1?"veces":"vez"} · ${esc(x.ult||"")}</span></button>`).join("");
+      const ab=d&&d.abierto, abTxt = ab ? `<div style="background:#fdecea;border:2px solid #c0392b;border-radius:8px;padding:6px 8px;margin:4px 0;font-weight:800;color:#c0392b">⚠️ ESTE NÚMERO YA PIDIÓ hace ${ab.min} min por ${esc(ab.por)}: ${esc(dirLimpia(ab.dir))}${ab.movil?" · móvil "+esc(ab.movil):""}. Fijate en la lista antes de cargarlo de nuevo.</div>` : "";
+      box.innerHTML = abTxt + (!cvHD.length ? '<span style="color:#5b6b85">No pidió antes desde este número. Escribí la dirección (queda guardada para la próxima).</span>'
+        : '<span style="color:#1e8449;font-weight:700">Ya pidió antes, tocá dónde está ahora: </span>' + cvHD.map((x,i)=>`<button type="button" data-cvh="${i}">📍 ${esc(x.dir)} <span style="color:#5b6b85;font-size:11px">· ${x.n} ${x.n>1?"veces":"vez"} · ${esc(x.ult||"")}</span></button>`).join(""));
     }catch(e){ box.innerHTML=""; } },400); });
 $("cvHist").addEventListener("click", e => { const b=e.target.closest("[data-cvh]"); if(!b) return; const x=cvHD[+b.dataset.cvh]; if(!x) return;
   $("cvDir").value=x.dir; $("cvHist").querySelectorAll("[data-cvh]").forEach(o=>o.style.background=o===b?"#e6f4e6":"#fff");
@@ -381,6 +382,7 @@ $("cvEnviar").onclick = async () => { const m=$("cvMsg"); m.style.color="#c0392b
   if(!$("cvDir").value.trim()){ m.textContent="Falta la dirección."; return; }
   if(!cvPt){ m.textContent="Tocá 🔎 Buscar o marcá el punto en el mapa."; return; }
   if($("cvNom").value.trim().length<2){ m.textContent="Falta el nombre."; return; }
+  if($("cvHist").textContent.includes("ESTE NÚMERO YA PIDIÓ") && !confirm("Este número ya tiene un pedido abierto hace pocos minutos. ¿Seguro que es OTRO viaje?")) return;
   if(/Cuenta/.test($("cvPago").value) && !$("cvEmp").value.trim()){ m.textContent="Cuenta corriente: poné la empresa y quién autoriza."; return; }
   $("cvEnviar").disabled=true; m.style.color="#5b6b85"; m.textContent="Enviando…";
   try{ const d=await rpc("sala_cargar",{p_clave:clave,p_nombre:$("cvNom").value,p_tel:$("cvTel").value,p_lat:cvPt.lat,p_lng:cvPt.lng,p_dir:$("cvDir").value.trim(),p_nota:notaCv(),p_movil:$("cvMov").value||null});
