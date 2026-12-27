@@ -93,7 +93,7 @@
       <button data-f="cior" id="tabCior">📋 Pegar reclamo del 147</button>
       <button data-f="pas" id="tabPas">★ Pasajeros<span class="n" id="n5"></span></button>
       <button data-f="cargar">+ Cargar objeto</button>
-      <button data-f="mapa" class="hidden">🗺️ Pedidos app<span class="n" id="n8"></span></button>
+      <button data-f="mapa">🗺️ Mapa y mensajes<span class="n hidden" id="n8"></span></button>
       <button data-f="qr">📲 Calcos QR</button>
       <button data-f="vac">🏖 Vacaciones</button>
       <button data-f="ayuda">Links</button>
@@ -186,7 +186,8 @@
       <div id="mpBases" style="margin:8px 0 10px;font-size:14px;color:#1b5e20"></div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
         <div style="flex:1 1 420px;min-width:320px">
-          <div class="mpsec" style="display:flex;justify-content:space-between;align-items:center">📋 Pedidos <button id="cvAbrir" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer">➕ Cargar viaje</button></div>
+          <div style="background:#e8f0fe;border:2px solid #0b3d91;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-weight:700;color:#0b3d91">📋 Los pedidos ahora se manejan desde el ícono <b>Pedidos 380</b> del escritorio. <button type="button" onclick="irPedidos()" style="margin-left:6px;background:#0b3d91;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Abrir Pedidos 380</button></div>
+          <div class="mpsec hidden" style="display:flex;justify-content:space-between;align-items:center">📋 Pedidos <button id="cvAbrir" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer">➕ Cargar viaje</button></div>
           <div id="cvBox" class="hidden" style="border:2px solid #1e8449;border-radius:12px;padding:12px;margin-bottom:12px;background:#f3fbf6">
             <b>Cargar un viaje para los choferes de la app</b>
             <div style="font-size:13px;color:#5b6b85;margin:2px 0 8px">Poné primero el teléfono: si ya pidió antes, tocás su dirección y listo. Se le ofrece al móvil libre más cercano; si nadie lo toma, vuelve acá en rojo para pasarlo por iTrack.</div>
@@ -201,7 +202,7 @@
             </div>
             <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button id="cvEnviar" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer">🚕 Enviar a los choferes</button><button id="cvCerrar" type="button" style="background:none;border:0;color:#5b6b85;text-decoration:underline;cursor:pointer">Cancelar</button><span id="cvMsg" style="font-size:14px;font-weight:600"></span></div>
           </div>
-          <div id="mpLista" style="margin-bottom:16px"></div>
+          <div id="mpLista" class="hidden" style="margin-bottom:16px"></div>
           <details id="mpReservas" style="margin-bottom:12px;background:#f7f0fb;border:2px solid #8e44ad;border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:800;color:#6c3483">📅 Reservas anotadas (<span id="mpResN">…</span>)</summary><div style="font-size:12px;color:#6c3483;margin:4px 0 6px">Acá están los viajes anticipados ya anotados. No aparecen en la lista de arriba hasta 10 minutos antes de la hora: ahí salen solos. Si un pasajero pregunta por su reserva, buscala acá.</div><div id="mpResL"></div></details>
           <div id="mpBusV" style="margin-bottom:12px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>🔎 Buscar un viaje</b><input id="mpBusQ" placeholder="Dirección, nombre, teléfono o móvil" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--borde);border-radius:8px;font-size:15px"><button class="b pri" id="mpViajeB">Buscar</button></div><div class="m" style="margin-top:4px">Busca en los viajes de los últimos 4 meses (los de la app y WhatsApp).</div><div id="mpBusR"></div></div>
           <details id="mpCerr" class="hidden" style="margin-bottom:16px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700"><span id="mpCerrT"></span></summary><div id="mpCerrL"></div></details>
