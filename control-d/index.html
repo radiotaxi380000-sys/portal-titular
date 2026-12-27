@@ -35,6 +35,8 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 <div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
 <div class="card"><h2>💬 Cómo les fue con la app</h2><p class="det" style="margin:0 0 6px">Lo que contestan los choferes al terminar el turno. Solo lo ves vos.</p><div id="encR" class="det"></div><div id="encL" style="max-height:340px;overflow:auto"></div></div>
 <div class="card"><h2>✍️ Descargos y consultas de choferes</h2><p class="det" style="margin:0 0 6px">Lo que escriben los choferes cuando reciben un aviso o una falta. Solo lo ves vos.</p><div id="desR" class="det"></div><div id="desL" style="max-height:340px;overflow:auto"></div></div>
+<div class="card" id="lugC" style="border:2px solid #1d4ed8"><h2>📍 Puntos 380 (bares, sanatorios, hoteles)</h2><p class="det" style="margin:0 0 6px">Cada lugar tiene su link y su QR. El pasajero lo abre y el pedido sale con la dirección del lugar ya cargada. Mandale el link al lugar para que lo ponga en su Instagram, WhatsApp o carta, o imprimí el QR.</p>
+<div style="display:grid;gap:6px;margin-bottom:8px"><input id="lgN" placeholder="Nombre del lugar (ej: Leblon)" maxlength="60"><input id="lgD" placeholder="Dirección (ej: Güemes 2627)" maxlength="120"><button id="lgB" style="background:#1d4ed8;color:#fff;border:0;border-radius:8px;padding:10px;font-weight:700">➕ Crear punto</button><div id="lgE" class="det"></div></div><div id="lgL"></div></div>
 <div class="card" id="sancionC" style="border:2px solid #c0392b"><h2>⛔ Choferes sin viajes de la app</h2><p class="det" style="margin:0 0 6px">Aceptar un viaje y no ir sin avisar: hasta el 31/12, 1 hora. Desde el 1/1: 2 horas la primera vez, el turno completo (12 h) la segunda y la tercera queda bloqueado hasta que pase por la administración (cuenta en 30 días). Cuando hable con ustedes, tocá "Habilitar".</p><div id="sanL"></div><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Últimas veces que aceptaron y no fueron</summary><div id="sanH" class="det"></div></details></div>
 <div class="card" id="revisar"><h2>🚩 Viajes para revisar (últimos 30 días)</h2><p class="det" style="margin:0 0 6px">Viajes que el chofer terminó sin que suba el pasajero, marcó "subió" lejos, o tuvieron calificación de 1 o 2 estrellas.</p><div id="sosR"></div><div id="sosL" style="max-height:340px;overflow:auto"></div></div>
 <div class="card"><h2>✅ Fotos aprobadas <span id="faN" style="font-weight:400;font-size:14px"></span></h2><input id="faQ" placeholder="Buscar por móvil o nombre" style="width:100%;box-sizing:border-box;margin-bottom:6px"><div id="faL" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px"></div></div>
@@ -184,5 +186,31 @@ cargar();
     try{ await rpc("dani_habilitar",{p_tok:tok,p_dni:b.getAttribute("data-hab-dni"),p_movil:b.getAttribute("data-hab-mov")}); pintar(); }catch(x){ alert("Sin conexión"); } });
   setTimeout(pintar,800); setInterval(pintar,60000);
   const be=document.getElementById("bEnt"); if(be) be.addEventListener("click",()=>setTimeout(pintar,800));
+})();
+</script><script>
+/* Puntos 380 (26/12/2026, pedido de Daniel) */
+(function(){
+  const e=x=>String(x==null?"":x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const link=s=>"https://titular.radiotaxi380mil.com/pedir/?lugar="+s;
+  const qr=s=>"https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data="+encodeURIComponent(link(s));
+  const $=i=>document.getElementById(i);
+  async function pintar(){ if(!tok) return; let d; try{ d=await rpc("dani_lugares",{p_tok:tok}); }catch(x){ return; } if(!d||d.error) return; const L=d.lugares||[];
+    $("lgL").innerHTML=L.length? L.map(l=>'<div style="padding:8px 0;border-bottom:1px solid #eee;'+(l.activo?'':'opacity:.5')+'"><b>'+e(l.nombre)+'</b> · '+e(l.dir)+(l.activo?'':' (apagado)')+
+      '<div class="det">Abrieron el link: '+l.visitas+' · Pedidos: '+l.pedidos+' (esta semana '+l.semana+') · Viajes hechos: '+l.viajes+'</div>'+
+      '<div class="det" style="word-break:break-all">'+e(link(l.slug))+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">'+
+      '<button data-lgc="'+e(l.slug)+'">📋 Copiar link</button><button data-lgw="'+e(l.slug)+'" data-lgn="'+e(l.nombre)+'">💬 Mensaje para el lugar</button><a href="'+qr(l.slug)+'" target="_blank" rel="noopener"><button>🔳 Ver QR para imprimir</button></a>'+
+      '<button data-lga="'+e(l.slug)+'" data-on="'+(l.activo?0:1)+'">'+(l.activo?'⏸ Apagar':'▶ Prender')+'</button></div></div>').join("") : '<div class="det">Todavía no hay puntos. Creá el primero arriba.</div>'; }
+  $("lgB").onclick=async()=>{ const n=$("lgN").value.trim(), dir=$("lgD").value.trim(); $("lgE").textContent=""; if(n.length<2||dir.length<3){ $("lgE").textContent="Poné el nombre y la dirección."; return; }
+    $("lgB").disabled=true; $("lgE").textContent="Buscando la dirección en el mapa…"; let lat=null,lng=null;
+    try{ const g=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&q="+encodeURIComponent(dir+", Rosario, Santa Fe")).then(r=>r.json()); if(g&&g[0]){ lat=+g[0].lat; lng=+g[0].lon; } }catch(x){}
+    try{ const r=await rpc("dani_lugar_guardar",{p_tok:tok,p_slug:"",p_nombre:n,p_dir:dir,p_lat:lat,p_lng:lng}); if(r.error){ $("lgE").textContent="Revisá los datos."; } else { $("lgN").value=""; $("lgD").value=""; $("lgE").textContent=lat?"✅ Listo.":"✅ Listo (no lo encontré en el mapa: el pedido usa la dirección escrita)."; pintar(); } }catch(x){ $("lgE").textContent="Sin conexión."; }
+    $("lgB").disabled=false; };
+  document.addEventListener("click",async ev=>{ const c=ev.target.closest("[data-lgc]"), w=ev.target.closest("[data-lgw]"), a=ev.target.closest("[data-lga]");
+    if(c){ try{ await navigator.clipboard.writeText(link(c.dataset.lgc)); c.textContent="✅ Copiado"; }catch(x){ prompt("Copiá el link:",link(c.dataset.lgc)); } }
+    if(w){ const t="Hola! Te paso el link para que tus clientes pidan un taxi de la 380 directo desde "+w.dataset.lgn+", ya sale con la dirección cargada y ven el auto en el mapa: "+link(w.dataset.lgw)+" . Lo podés poner en tu Instagram, en el WhatsApp o pasárselo a los clientes. Si querés también te mando el QR para imprimir. Gracias! Taxi 380mil";
+      try{ await navigator.clipboard.writeText(t); w.textContent="✅ Mensaje copiado, pegalo en el WhatsApp"; }catch(x){ prompt("Copiá el mensaje:",t); } }
+    if(a){ if(a.dataset.on==="0" && !confirm("¿Apagar este punto? El link deja de cargar la dirección.")) return; await rpc("dani_lugar_activo",{p_tok:tok,p_slug:a.dataset.lga,p_activo:a.dataset.on==="1"}); pintar(); } });
+  setTimeout(pintar,900); setInterval(pintar,120000);
+  const be=document.getElementById("bEnt"); if(be) be.addEventListener("click",()=>setTimeout(pintar,900));
 })();
 </script></body></html>

@@ -132,6 +132,7 @@ details.mas summary{color:var(--texto);font-size:15px}
   <div id="vPedir">
     <div class="libres" id="nLib">Buscando taxis cerca…</div>
     <div class="puntos" id="puntos"></div>
+    <div class="pref hidden" id="lugBox" style="background:#e8f0ff;border-color:#1d4ed8"><span id="lugT"></span></div>
     <div class="pref hidden" id="prefBox"><span id="prefT"></span><button id="prefX" aria-label="Quitar">✕</button></div>
     <h2>¿A dónde vamos?</h2>
     <div class="ruta">
@@ -266,6 +267,12 @@ $("fNom").value = st.get("pd_nom") || ""; $("fTel").value = st.get("pd_tel") || 
 mapa.on("move", () => { if(!ped) yo.setLatLng(mapa.getCenter()); });
 /* ---------- Dirección automática (desde el GPS o el punto del mapa) ---------- */
 let dirManual = false, revT = null, revN = 0;
+/* ---------- Punto 380 (link o QR de un lugar amigo: ?lugar=leblon) ---------- */
+let LUGAR = null; const LUGQ = (new URLSearchParams(location.search).get("lugar")||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+if(LUGQ && !ped){ LUGAR = {slug:LUGQ}; rpc("lugar_info",{p_slug:LUGQ}).then(d => { if(!d || d.error){ LUGAR = null; return; } LUGAR = d;
+  dirManual = true; $("fDir").value = d.dir; $("dirAuto").textContent = "· 📍 " + d.nombre;
+  $("lugT").textContent = "📍 Pedís tu taxi desde " + d.nombre + ". Si estás en otro lado, cambiá la dirección."; $("lugBox").classList.remove("hidden");
+  if(d.lat != null) mapa.setView([d.lat, d.lng], 17); }).catch(() => { LUGAR = null; }); }
 $("fDir").addEventListener("input", () => { dirManual = $("fDir").value.trim() !== ""; $("dirAuto").textContent = ""; });
 /* sin internet externo: calle y altura más cercanas según el mapa del tarifador */
 async function reversoLocal(lat, lng){
@@ -314,7 +321,7 @@ function pintarRecientes(){
   $("recDes").querySelectorAll("button").forEach(b => b.onclick = () => { $("fDes").value = d[+b.dataset.d].t; calcular(); });
 }
 yo.on("dragend", () => mapa.panTo(yo.getLatLng()));
-if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { if(!ped){ mapa.setView([p.coords.latitude, p.coords.longitude], 17); setTimeout(reverso, 300); } }, () => {}, {enableHighAccuracy:true, timeout:10000});
+if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { if(!ped && !LUGAR){ mapa.setView([p.coords.latitude, p.coords.longitude], 17); setTimeout(reverso, 300); } }, () => {}, {enableHighAccuracy:true, timeout:10000});
 
 let pref = null;
 function elegir(m){ pref = m; mapa.closePopup(); $("prefBox").classList.toggle("hidden", !m); if(m) $("prefT").innerHTML = "🚕 Elegiste el <b>móvil " + m + "</b>. Si no puede, va el más cercano."; }
@@ -369,7 +376,7 @@ $("bPedir").onclick = async () => {
   if(!(await verificarTel(tel))){ $("bPedir").disabled = false; return; }
   try{ const d = await rpc("pedido_crear4", {p_vtok:st.get("pd_vtok"), p_nombre:nom, p_tel:tel, p_lat:c.lat, p_lng:c.lng, p_dir:dir, p_nota:nota, p_cantidad:+$("fCant").value, p_reserva:res, p_movil:pref, p_origen:origenPed()});
     if(d.error){ $("pErr").textContent = d.error==="cerrado" ? (d.msg || "En este momento no tenemos autos disponibles.") : d.error==="ubicacion" ? "Esa ubicación está fuera de Rosario." : d.error==="fecha" ? "Las reservas son hasta 30 días antes." : d.error==="muchos" ? "Hiciste muchos pedidos seguidos. Llamanos al 4-380.000." : d.error==="verificar" ? (st.set("pd_vtok",null), st.set("pd_vtel",null), "Tenemos que confirmar tu celular. Tocá Pedir taxi de nuevo.") : "Revisá los datos."; }
-    else { st.set("pd_nom", nom); st.set("pd_tel", tel); guardarReciente("pd_dirs", dir); if($("fDes").value.trim()) guardarReciente("pd_dess", $("fDes").value); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); mostrarEstado(); seguir(); }
+    else { st.set("pd_nom", nom); st.set("pd_tel", tel); guardarReciente("pd_dirs", dir); if($("fDes").value.trim()) guardarReciente("pd_dess", $("fDes").value); ped = {id:d.id, token:d.token}; st.set("pd_actual", JSON.stringify(ped)); if(LUGAR && LUGAR.nombre) rpc("lugar_marcar",{p_id:d.id,p_token:d.token,p_slug:LUGAR.slug}).catch(()=>{}); mostrarEstado(); seguir(); }
   }catch(e){ $("pErr").textContent = "Sin conexión. Probá de nuevo."; }
   $("bPedir").disabled = false;
 };
