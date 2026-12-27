@@ -398,7 +398,10 @@ async function ubicRevisar(){
   }catch(e){}
   ubicT = setTimeout(ubicRevisar, 20000);
 }
-window.appVolvio = () => { if(activo && navigator.geolocation){ if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } activo = false; arrancar(); } };
+/* Al volver a la app (después de escuchar el aviso de viaje), buscar la oferta en el acto: el viaje dura 30 segundos (a pedido de Daniel) */
+let volvT=0; function alVolver(){ if(!activo || document.visibilityState!=="visible" || Date.now()-volvT<1500) return; volvT=Date.now(); try{ tick(); }catch(e){} }
+document.addEventListener("visibilitychange", alVolver); window.addEventListener("focus", alVolver); window.addEventListener("pageshow", alVolver);
+window.appVolvio = () => { setTimeout(alVolver, 50); if(activo && navigator.geolocation){ if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } activo = false; arrancar(); } };
 function parar(){ if(activo) appMsg({action:"stop"}); activo = false; $("vDesp").classList.add("hidden"); $("vOfe").classList.add("hidden"); if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } clearTimeout(loopT); if(lock){ lock.release(); lock = null; } }
 
 // Avisos de la base (¿Seguís en base?, ¿Le cedés el viaje?, novedades)
@@ -553,7 +556,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV="2026-12-27d";
+const APPV="2026-12-27e";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV="([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
