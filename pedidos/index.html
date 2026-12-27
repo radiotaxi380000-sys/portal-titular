@@ -48,10 +48,13 @@ td.nw{white-space:nowrap}
 #cv input{padding:6px 8px;border:1px solid #c9d3e3;border-radius:6px;font-size:14px}
 #cvTel{border:2px solid #1e8449!important;width:190px;font-weight:700}
 #cvHist button{display:inline-block;margin:3px 4px 0 0;padding:4px 8px;border:1px solid #1e8449;border-radius:6px;background:#fff;cursor:pointer;font-size:13px}
-#cvMap{height:200px;border-radius:6px;margin-top:6px}
+#cvMap{height:150px;border-radius:6px;margin-top:6px}
 #tot{display:flex;gap:10px;flex-wrap:wrap;padding:6px 10px;background:#f7faff;border-bottom:1px solid #c9d3e3}
 #tot b{color:#0b3d91}
-.dia{max-height:420px;overflow:auto}
+.dia{max-height:200px;overflow:auto}
+#cv select{padding:6px;border:1px solid #c9d3e3;border-radius:6px;font-size:13px}
+#cv label.ck{white-space:nowrap;font-size:13px;cursor:pointer}
+#cvPre{font-weight:800;color:#0b3d91;font-size:15px}
 #login{max-width:340px;margin:60px auto;background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 10px #0002}
 #login input{width:100%;padding:9px;margin:6px 0;border:1px solid #c9d3e3;border-radius:8px;font-size:15px}
 footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
@@ -89,7 +92,22 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
     </div>
     <div id="cvHist"></div>
     <div class="fila" style="margin-top:6px">
-      <input id="cvNota" placeholder="Observaciones (destino, valijas…)" style="flex:1;min-width:220px">
+      <input id="cvDes" placeholder="Va a… (destino: calcula el presupuesto)" style="flex:1;min-width:220px">
+      <select id="cvTar"><option value="1">Tarifa común</option><option value="2">Tarifa 2 (jubilados, fuerzas, salud)</option></select>
+      <span id="cvPre"></span>
+    </div>
+    <div class="fila" style="margin-top:6px">
+      <select id="cvPago"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta de débito o crédito</option><option>Cuenta corriente (empresa)</option></select>
+      <input id="cvEmp" class="hidden" placeholder="Empresa y quién autoriza" style="width:220px">
+      <label class="ck"><input type="checkbox" id="oVal"> 🧳 Valijas</label>
+      <label class="ck"><input type="checkbox" id="oMas"> 🐕 Mascota</label>
+      <label class="ck"><input type="checkbox" id="oSil"> ♿ Silla de ruedas</label>
+      <label class="ck"><input type="checkbox" id="oBeb"> 👶 Bebé/cochecito</label>
+      <label class="ck"><input type="checkbox" id="oMen"> 🧒 Viaja un menor</label>
+      <select id="cvCho"><option value="">Chofer indistinto</option><option value="mujer">Prefiere mujer</option><option value="hombre">Prefiere hombre</option></select>
+    </div>
+    <div class="fila" style="margin-top:6px">
+      <input id="cvNota" placeholder="Comentario (timbre, esquina…)" style="flex:1;min-width:220px">
       <input id="cvMov" placeholder="Móvil pref." inputmode="numeric" style="width:100px">
       <button class="btn v" id="cvEnviar" style="padding:7px 14px">🚕 Enviar a los choferes</button>
       <button class="btn" id="cvCerrar">Cerrar</button>
@@ -264,6 +282,7 @@ function geo(){ if(cvGeo) return Promise.resolve(cvGeo); if(cvGeoP) return cvGeo
 function mapa(){ if(cvM) return cvM; cvM=L.map("cvMap").setView([-32.95,-60.66],13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(cvM);
   cvM.on("click", e => marcar(e.latlng.lat, e.latlng.lng, "Punto marcado en el mapa.")); return cvM; }
 function marcar(lat,lng,txt){ cvPt={lat,lng}; const m=mapa(); if(!cvMk){ cvMk=L.marker([lat,lng],{draggable:true}).addTo(m); cvMk.on("dragend",()=>{ const q=cvMk.getLatLng(); cvPt={lat:q.lat,lng:q.lng}; $("cvRes").textContent="📍 Punto movido a mano."; }); } else cvMk.setLatLng([lat,lng]); m.setView([lat,lng],16);
+  if($("cvDes").value.trim().length>=4){ clearTimeout(desT); desT=setTimeout(calcular,300); }
   $("cvRes").innerHTML = "📍 "+esc(txt)+' <span style="color:#5b6b85">(si no es ahí, arrastrá el pin o tocá el mapa)</span>'; }
 async function buscar(){ const q=$("cvDir").value.trim(); if(!q) return; $("cvRes").textContent="Buscando…"; cvPt=null;
   try{ const M=await geo(); const r=mGeo(M,q); marcar(M.lat[r.i]/1e5, M.lon[r.i]/1e5, r.txt); return; }
@@ -272,7 +291,36 @@ async function buscar(){ const q=$("cvDir").value.trim(); if(!q) return; $("cvRe
     const r=await (await fetch(u,{headers:{"Accept-Language":"es"}})).json();
     if(r&&r[0]) marcar(+r[0].lat,+r[0].lon,r[0].display_name.split(",").slice(0,3).join(",")); else $("cvRes").innerHTML='⚠️ No la encontré. Escribila distinto o tocá el mapa.'; }
   catch(e){ $("cvRes").innerHTML='⚠️ No pude buscarla. Tocá el mapa donde está el pasajero.'; } }
-function limpiarCv(){ ["cvDir","cvNom","cvTel","cvNota","cvMov"].forEach(i=>$(i).value=""); $("cvHist").innerHTML=""; $("cvRes").textContent=""; if(cvMk){ cvMk.remove(); cvMk=null; } cvPt=null; }
+/* Presupuesto (igual que el tarifador de la app de pasajeros) */
+let TAR={t1:{bajada:2752,ficha:116},t2:{bajada:2148,ficha:101},fichas10:13}, kmRuta=0, rutaCapa=null, desT=null, precioTxt="";
+fetch("https://script.google.com/macros/s/AKfycbx04IqE0ldXN-cHvTViRAfzCFyYea0o39AAByjyRT_L3qr1gKA9ctDjMsbRlLuKRlwi/exec",{cache:"no-store"}).then(r=>r.json()).then(d=>{ if(d&&d.tarifas&&d.tarifas.t1) TAR=d.tarifas; }).catch(()=>{});
+const plata = n => "$ " + Math.round(n).toLocaleString("es-AR");
+function pintarPrecio(){ if(!kmRuta){ precioTxt=""; if(!$("cvDes").value.trim()) $("cvPre").textContent=""; return; }
+  const t2=$("cvTar").value==="2", X=t2?TAR.t2:TAR.t1, imp=X.bajada+Math.floor(kmRuta*TAR.fichas10)*X.ficha;
+  precioTxt="Precio aprox. "+plata(imp)+(t2?" (tarifa 2)":"");
+  $("cvPre").innerHTML = "💲 "+plata(imp)+' <span style="font-weight:500;font-size:12px;color:#5b6b85">· '+kmRuta.toLocaleString("es-AR",{maximumFractionDigits:1})+' km · aprox., el reloj marca el final</span>'; }
+async function calcular(){ const d=$("cvDes").value.trim(); kmRuta=0; if(rutaCapa){ rutaCapa.remove(); rutaCapa=null; }
+  if(d.length<4){ pintarPrecio(); return; }
+  if(!cvPt){ $("cvPre").innerHTML='<span style="font-weight:500;color:#5b6b85">Primero marcá de dónde sale.</span>'; return; }
+  $("cvPre").innerHTML='<span style="font-weight:500;color:#5b6b85">Calculando…</span>';
+  try{ const M=await geo(), A=mCerca(M,cvPt.lat,cvPt.lng), B=mGeo(M,d), r=mRutaP(M,A,B.i); if(!r) throw 0;
+    kmRuta=r.d/1000; rutaCapa=L.polyline(r.path.map(i=>[M.lat[i]/1e5,M.lon[i]/1e5]),{color:"#1a56c8",weight:5,opacity:.8}).addTo(mapa()); mapa().fitBounds(rutaCapa.getBounds(),{padding:[20,20]}); pintarPrecio(); }
+  catch(e){ $("cvPre").innerHTML='<span style="font-weight:500;color:#c0392b">No encontré el destino (probá calle y número).</span>'; } }
+$("cvDes").addEventListener("change", calcular);
+$("cvDes").addEventListener("input", () => { clearTimeout(desT); desT=setTimeout(calcular,1200); });
+$("cvDes").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); clearTimeout(desT); calcular(); } });
+$("cvTar").addEventListener("change", pintarPrecio);
+$("cvPago").addEventListener("change", () => $("cvEmp").classList.toggle("hidden", !/Cuenta/.test($("cvPago").value)));
+function notaCv(){ const o=[];
+  if($("cvCho").value) o.push($("cvCho").value==="mujer"?"👩 Prefiere chofer mujer":"👨 Prefiere chofer hombre");
+  if($("oMen").checked) o.push("🧒 Viaja un menor"); if($("oMas").checked) o.push("🐕 Con mascota"); if($("oVal").checked) o.push("🧳 Valijas/baúl"); if($("oSil").checked) o.push("♿ Silla de ruedas"); if($("oBeb").checked) o.push("👶 Bebé/cochecito");
+  o.push("💵 "+$("cvPago").value+(/Cuenta/.test($("cvPago").value)&&$("cvEmp").value.trim()?": "+$("cvEmp").value.trim():""));
+  if($("cvNota").value.trim()) o.push("💬 "+$("cvNota").value.trim());
+  if($("cvDes").value.trim()) o.push("Va a: "+$("cvDes").value.trim());
+  if($("cvTar").value==="2") o.push("Tarifa 2");
+  if(precioTxt) o.push(precioTxt);
+  return o.join(" · "); }
+function limpiarCv(){ ["cvDir","cvNom","cvTel","cvNota","cvMov","cvDes","cvEmp"].forEach(i=>$(i).value=""); ["oVal","oMas","oSil","oBeb","oMen"].forEach(i=>$(i).checked=false); $("cvPago").selectedIndex=0; $("cvTar").value="1"; $("cvCho").value=""; $("cvEmp").classList.add("hidden"); kmRuta=0; precioTxt=""; $("cvPre").textContent=""; if(rutaCapa){ rutaCapa.remove(); rutaCapa=null; } $("cvHist").innerHTML=""; $("cvRes").textContent=""; if(cvMk){ cvMk.remove(); cvMk=null; } cvPt=null; }
 function abrirCv(){ $("cv").classList.remove("hidden"); mapa(); setTimeout(()=>cvM.invalidateSize(),50); geo().catch(()=>{}); $("cvMsg").textContent=""; $("cvTel").focus(); window.scrollTo(0,0); }
 $("cvAbrir").onclick = () => $("cv").classList.contains("hidden") ? abrirCv() : $("cv").classList.add("hidden");
 $("cvCerrar").onclick = () => { $("cv").classList.add("hidden"); limpiarCv(); };
@@ -292,8 +340,9 @@ $("cvEnviar").onclick = async () => { const m=$("cvMsg"); m.style.color="#c0392b
   if(!$("cvDir").value.trim()){ m.textContent="Falta la dirección."; return; }
   if(!cvPt){ m.textContent="Tocá 🔎 Buscar o marcá el punto en el mapa."; return; }
   if($("cvNom").value.trim().length<2){ m.textContent="Falta el nombre."; return; }
+  if(/Cuenta/.test($("cvPago").value) && !$("cvEmp").value.trim()){ m.textContent="Cuenta corriente: poné la empresa y quién autoriza."; return; }
   $("cvEnviar").disabled=true; m.style.color="#5b6b85"; m.textContent="Enviando…";
-  try{ const d=await rpc("sala_cargar",{p_clave:clave,p_nombre:$("cvNom").value,p_tel:$("cvTel").value,p_lat:cvPt.lat,p_lng:cvPt.lng,p_dir:$("cvDir").value.trim(),p_nota:$("cvNota").value,p_movil:$("cvMov").value||null});
+  try{ const d=await rpc("sala_cargar",{p_clave:clave,p_nombre:$("cvNom").value,p_tel:$("cvTel").value,p_lat:cvPt.lat,p_lng:cvPt.lng,p_dir:$("cvDir").value.trim(),p_nota:notaCv(),p_movil:$("cvMov").value||null});
     if(d&&d.ok){ m.style.color="#1e8449"; m.textContent = d.estado==="central" ? "⚠️ Cargado, pero no hay móviles de la app libres: quedó en rojo para pasarlo por iTrack." : ("✅ Enviado"+(d.movil_ofrecido?" · se le está ofreciendo al "+d.movil_ofrecido:"")+"."); limpiarCv(); cargarVivo(); cargarDia(); }
     else { m.textContent = d&&d.error==="ubicacion" ? "Esa dirección queda fuera de Rosario." : d&&d.error==="clave" ? "Se cerró la sesión, volvé a entrar." : "No se pudo cargar."; } }
   catch(e){ m.textContent="Sin conexión."; }
