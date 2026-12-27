@@ -754,7 +754,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-27c";
+const VERSION = "2026-12-27d";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1299,5 +1299,20 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
 })();
 </script>
 
+<script>
+/* A pedido de Daniel: los mensajes de los choferes se ven en CUALQUIER pestaña (franja roja arriba), no solo en el mapa */
+(function(){ let ultimo=null;
+  function ban(){ let b=document.getElementById("rxBan"); if(!b){ b=document.createElement("div"); b.id="rxBan"; b.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99997;background:#c0392b;color:#fff;font:800 17px system-ui;padding:10px 14px;display:none;box-shadow:0 -3px 10px #0006"; document.body.appendChild(b);
+      b.addEventListener("click", async e=>{ const v=e.target.closest("[data-rxv2]"); if(!v) return; v.disabled=true; try{ await rpc("sala_rx_visto",{p_clave:clave,p_id:+v.dataset.rxv2,p_quien:yo||mpPC()}); }catch(x){} chk(); }); } return b; }
+  function beep(urg){ try{ const a=audio(); if(!a||a.state==="suspended") return; (urg?[0,.3,.6,.9,1.2]:[0,.35,.7]).forEach(t=>tono(urg?1100:880,t,.22)); }catch(e){} }
+  async function chk(){ if(!clave) return; try{ const d=await rpc("sala_rx",{p_clave:clave}); const S=((d&&d.rx)||[]).filter(x=>!x.visto); const b=ban();
+    if(!S.length){ b.style.display="none"; return; }
+    const urg=S.some(x=>/urgente|ayuda|🚨|robo|accidente|choque|peligro/i.test(x.texto||""));
+    b.style.display="block"; b.innerHTML=(urg?"🚨 PEDIDO DE AYUDA · llamalo por radio YA<br>":"📣 Mensaje de chofer<br>")+S.map(x=>'<div style="margin-top:4px">'+esc(x.hora)+" · Móvil "+esc(x.movil)+(x.nombre?" ("+esc(x.nombre)+")":"")+": "+esc(x.texto)+' <button data-rxv2="'+(+x.id)+'" style="margin-left:8px;border:0;border-radius:6px;padding:4px 12px;font-weight:800;cursor:pointer">Visto</button></div>').join("");
+    const top=S[0].id; if(ultimo!==null && top!==ultimo) beep(urg); else if(urg) beep(true); ultimo=top;
+  }catch(e){} }
+  setInterval(chk,10000); setTimeout(chk,2500);
+})();
+</script>
 </body>
 </html>
