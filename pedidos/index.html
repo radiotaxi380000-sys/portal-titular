@@ -85,10 +85,11 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
 </div>
 <div id="app" class="hidden">
 <header>
-  <div class="logo"><span>380</span>Pedidos</div>
+  <div class="logo" style="display:flex;align-items:center;gap:8px"><img src="../icono-192.png" alt="380mil" style="height:34px;width:34px;border-radius:50%;background:#fff">Pedidos 380</div>
   <div class="kp" id="kDesp">🔴 Para despachar: <b>0</b></div>
   <div class="kp" id="kTax">🟢 0 libres · 🟠 0 ocupados</div>
   <button class="btn v" id="cvAbrir">➕ Cargar viaje <small>(F2)</small></button>
+  <button class="btn" id="bsAbrir" style="background:#fff;color:#0b3d91;font-weight:800">🔎 Buscar viaje <small>(Ctrl+B)</small></button>
   <div class="esp"></div>
   <div id="act" style="font-size:12px;opacity:.9"></div>
   <button class="btn" id="bQuien" title="Cambiar de operador">👤 <span id="quien"></span> · cambiar</button>
@@ -618,6 +619,49 @@ let arrancado=false;
 function arrancar(){ $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("quien").textContent = yo||pcNom(); pedirTurno(false);
   cargarServ(); cargarVivo(); cargarDia(); rxLista(); if(!arrancado){ arrancado=true; setInterval(rxLista,8000); setInterval(tick,5000); setInterval(cargarDia,60000); setInterval(pintarVivo,30000); } }
 if(clave) arrancar(); else { $("login").classList.remove("hidden"); $("lNom").value = yo||""; }
+
+/* ---------- Buscar viaje (Ctrl+B) ---------- */
+const BS_EST={buscando:"Buscando móvil",aceptado:"Aceptado",llego:"Móvil en la puerta",abordo:"Pasajero a bordo",terminado:"Terminado (app)",despachado:"Despachado por la central",central:"Esperando en la central",cancelado:"Cancelado",reserva:"Reserva"};
+function bsAbrir(){ $("bsM").classList.remove("hidden"); setTimeout(()=>{ $("bsQ").focus(); $("bsQ").select(); },50); }
+function bsCerrar(){ $("bsM").classList.add("hidden"); }
+async function bsBuscar(){ const q=$("bsQ").value.trim(); if(q.length<3){ $("bsR").innerHTML='<div style="color:#b3261e">Escribí al menos 3 letras o números.</div>'; return; }
+  $("bsR").innerHTML='<div style="color:#5b6577">Buscando…</div>';
+  try{ const d=await rpc("sala_buscar",{p_clave:clave,p_q:q,p_dias:Number($("bsD").value)});
+    if(!d || d.error){ $("bsR").innerHTML='<div style="color:#b3261e">No se pudo buscar'+(d&&d.error==="clave"?": la clave no es correcta":"")+'.</div>'; return; }
+    const L=d.items||[]; if(!L.length){ $("bsR").innerHTML='<div style="color:#5b6577">No se encontraron viajes con eso en esos días. Probá con menos palabras (por ejemplo solo la calle y la altura) o más días.</div>'; return; }
+    const km=v=>v==null?"":(v<0.2?' <span style="color:#1e7b34;font-weight:700">(en la puerta)</span>':' <span style="color:#b3261e;font-weight:700">(a '+String(v).replace(".",",")+' km)</span>');
+    $("bsR").innerHTML='<div style="color:#5b6577;margin-bottom:6px">'+L.length+(L.length===40?" (los 40 más nuevos)":"")+' viaje(s):</div>'+L.map(v=>{
+      const col=v.estado==="cancelado"?"#9aa3b2":(v.estado==="despachado"||v.estado==="central")?"#e67e22":"#1e7b34";
+      return `<div style="border:1px solid #e3e8f0;border-left:6px solid ${col};border-radius:10px;padding:9px 12px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:16px">${esc(v.fecha)} · ${esc(v.dir||"")}</b><span style="font-weight:800;color:${col}">${esc(BS_EST[v.estado]||v.estado)}${v.movil?" · móvil "+esc(v.movil):""}</span></div>
+        <div style="color:#333;margin-top:3px">👤 ${esc(v.nombre||"")} ${v.tel?"· 📞 "+esc(v.tel):""} · ${esc(v.por)}${v.chofer?" · chofer "+esc(v.chofer):""}</div>
+        <div style="color:#333;margin-top:3px">${v.acepto?"✔ Aceptó "+esc(v.acepto):""}${v.llego?" · 📍 Llegó "+esc(v.llego)+km(v.llego_km):(v.acepto?' · <span style="color:#b3261e;font-weight:700">nunca marcó que llegó</span>':"")}${v.subio?" · 🧍 Subió "+esc(v.subio)+km(v.subio_km):""}${v.fin?" · 🏁 Terminó "+esc(v.fin):""}${v.estado==="despachado"?' · <span style="color:#5b6577">lo que pasó después está en el sistema viejo</span>':""}${v.rechazos?" · lo dejaron pasar "+v.rechazos+" móvil(es)":""}</div>
+        ${v.nota?`<div style="color:#5b6577;font-size:13px;margin-top:3px">${esc(v.nota)}</div>`:""}</div>`; }).join("");
+  }catch(e){ $("bsR").innerHTML='<div style="color:#b3261e">Sin conexión. Probá de nuevo.</div>'; } }
+$("bsAbrir").onclick=bsAbrir; $("bsX").onclick=bsCerrar; $("bsGo").onclick=bsBuscar;
+$("bsQ").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); bsBuscar(); } });
+$("bsD").addEventListener("change",()=>{ if($("bsQ").value.trim().length>=3) bsBuscar(); });
+$("bsM").addEventListener("click",e=>{ if(e.target.id==="bsM") bsCerrar(); });
+document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey) && (e.key==="b"||e.key==="B")){ e.preventDefault(); bsAbrir(); } else if(e.key==="Escape" && !$("bsM").classList.contains("hidden")) bsCerrar(); });
+
+/* ---------- Versión: se actualiza sola cuando hay cambios ---------- */
+const VERSION = "2026-12-27a";
+setInterval(async()=>{ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const VERSION = "([^"]+)"/); if(!m||m[1]===VERSION) return;
+  const ab=[...document.querySelectorAll('[id$="M"],[id^="m"]')].some(x=>x.offsetParent!==null && getComputedStyle(x).position==="fixed");
+  if(ab || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return; location.reload(); }catch(e){} }, 5*60000);
 </script>
+
+<!-- Buscar viajes viejos por dirección, teléfono, nombre o móvil (a pedido de Daniel) -->
+<div id="bsM" class="hidden" style="position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding-top:40px">
+ <div style="background:#fff;border-radius:14px;width:min(920px,96vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35)">
+  <div style="display:flex;gap:8px;align-items:center;padding:14px;border-bottom:1px solid #e3e8f0">
+   <b style="font-size:17px;color:#0b3d91;white-space:nowrap">🔎 Buscar viaje</b>
+   <input id="bsQ" placeholder="Dirección, teléfono, nombre o número de móvil" style="flex:1;font-size:17px;padding:9px 12px;border:2px solid #0b3d91;border-radius:10px">
+   <select id="bsD" style="font-size:15px;padding:8px;border-radius:8px"><option value="2">Hoy y ayer</option><option value="7" selected>7 días</option><option value="30">30 días</option><option value="90">90 días</option></select>
+   <button id="bsGo" class="btn v">Buscar</button><button id="bsX" class="btn" style="background:#eef1f6;color:#333">✕</button>
+  </div>
+  <div id="bsR" style="overflow:auto;padding:10px 14px"><div style="color:#5b6577">Escribí la dirección que reclama el pasajero (por ejemplo "entre rios 4339") y apretá Enter. Muestra qué móvil fue, a qué hora llegó y si subió el pasajero.</div></div>
+ </div>
+</div>
 </body>
 </html>
