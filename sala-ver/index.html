@@ -62,7 +62,7 @@ async function cargar(){
     ${(c.msgs||[]).map(m=>`<div class="msg ${m.dir==="out"?"out":"in"}">${m.dir==="out"?"Sala: ":""}${esc(m.t)} <span class="d">${hhmm(m.at)}</span></div>`).join("")}</div>`}).join(""):'<div class="vacio">No hay chats abiertos.</div>';
   $("peds").innerHTML=pe.length?pe.map(p=>{const k=p.estado==="central"?(p.min>=10?"r":"a"):"v";
     return `<div class="it ${k}"><div class="t">${esc(p.dir||"Sin dirección")}</div><div class="d">${EST[p.estado]||p.estado}${p.movil?" · móvil "+esc(p.movil):""} · hace ${p.min} min${p.nombre?" · "+esc(p.nombre):""}${p.tomado?" · lo tomó "+esc(p.tomado):""}</div></div>`}).join(""):'<div class="vacio">No hay pedidos abiertos.</div>';
-  $("libro").innerHTML=(d.libro||[]).map(n=>`<div class="it ${n.imp?"a":""}"><div>${esc(n.t)}</div><div class="d">${esc(n.autor||"")} · ${hhmm(n.creado)}${n.leido?" · leyó "+esc(n.leido):" · nadie lo leyó todavía"}</div></div>`).join("")||'<div class="vacio">Sin notas.</div>';
+  $("libro").innerHTML=(d.libro||[]).map(n=>`<div class="it ${n.res?"v":n.imp?"a":""}"${n.res?' style="opacity:.75"':""}><div>${esc(n.t)}</div><div class="d">${esc(n.autor||"")} · ${hhmm(n.creado)}${n.leido?" · leyó "+esc(n.leido):" · nadie lo leyó todavía"}</div>${n.res?`<div class="d" style="color:#1e7b34;font-weight:700">✅ Resuelto: ${esc(n.res_txt||"lo vio "+(n.res_por||"Daniel"))}</div>`:""}</div>`).join("")||'<div class="vacio">Sin notas.</div>';
 }
 $("ent").onclick=async()=>{clave=$("cl").value.trim();const d=await rpc("monitor_sala",{p_clave:clave});if(d&&!d.error){try{localStorage.setItem("obj_clave",clave);}catch(e){}cargar();}else $("err").textContent="Clave incorrecta.";};
 cargar();setInterval(cargar,15000);

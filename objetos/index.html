@@ -443,7 +443,7 @@ function turnoPend(){ if(ofi()) return null; const t = turnoActual(); if(new Dat
   if(turnosV.some(x => x.turno===t.key)) return null;
   const L = items.filter(o => o.estado==="abierto" && new Date(o.creado) < t.desde);
   const A = auts.filter(a => a.estado==="pendiente" && new Date(a.recibido) < t.desde && new Date(a.recibido) > new Date(Date.now()-2*864e5));
-  const N = notasT.filter(n => !n.leido_en && new Date(n.creado) < t.desde);
+  const N = notasT.filter(n => !n.leido_en && !n.resuelto_at && new Date(n.creado) < t.desde);
   return (L.length || A.length || N.length) ? {t, L, A, N} : null; }
 function alarma(){
   const nuevos = items.filter(o => !o.visto_en && o.estado==="abierto");
@@ -520,7 +520,7 @@ function pintar(){
   document.title = ((abiertos+aPend+artPend)?"("+(abiertos+aPend+artPend)+") ":"") + "Central 380mil";
   $("vAut").classList.toggle("hidden", filtro!=="aut" && filtro!=="art"); if(filtro==="aut"||filtro==="art") pintarAut();
   $("vLibro").classList.toggle("hidden", filtro!=="libro"); if(filtro==="libro") pintarLibro();
-  { const nl = notasT.filter(n=>!n.leido_en).length; $("n6").textContent = nl || ""; }
+  { const nl = notasT.filter(n=>!n.leido_en && !n.resuelto_at).length; $("n6").textContent = nl || ""; }
   $("vPas").classList.toggle("hidden", filtro!=="pas"); if(filtro==="pas") pintarPas(); $("n5").textContent = pas ? (pas.calif.filter(c=>!c.visto && c.estrellas<=3).length + pas.empresas.filter(e=>!e.visto).length) || "" : "";
   $("vCargar").classList.toggle("hidden", filtro!=="cargar"); $("vCior").classList.toggle("hidden", filtro!=="cior"); $("vAyuda").classList.toggle("hidden", filtro!=="ayuda");
   $("vQr").classList.toggle("hidden", filtro!=="qr"); $("vMapa").classList.toggle("hidden", filtro!=="mapa"); if(filtro==="mapa") mpAbrir(); $("vVac").classList.toggle("hidden", filtro!=="vac"); if(filtro==="vac" && !$("vacFr").src) $("vacFr").src = "../vacaciones/";
@@ -742,19 +742,24 @@ setInterval(() => { if(ofi() && clave) cargarPas().then(() => { if(filtro==="pas
 setTimeout(() => { if(ofi() && clave) cargarPas().then(pintar); }, 1500);
 /* ---------- Libro del turno ---------- */
 function pintarLibro(){
-  const L = notasT.slice().sort((a,b) => (!a.leido_en && a.importante ? 1 : 0) < (!b.leido_en && b.importante ? 1 : 0) ? 1 : (!a.leido_en && a.importante) === (!b.leido_en && b.importante) ? new Date(b.creado)-new Date(a.creado) : -1);
-  $("lbLista").innerHTML = L.length ? L.map(n => `<div class="it" style="border-left:5px solid ${n.importante?"#d9534f":"#1f6fe0"}${n.leido_en?";opacity:.8":""}">
+  const L0 = notasT.slice().sort((a,b) => (!a.leido_en && a.importante ? 1 : 0) < (!b.leido_en && b.importante ? 1 : 0) ? 1 : (!a.leido_en && a.importante) === (!b.leido_en && b.importante) ? new Date(b.creado)-new Date(a.creado) : -1);
+  const L = L0.filter(n => !n.resuelto_at).concat(L0.filter(n => n.resuelto_at));
+  $("lbLista").innerHTML = L.length ? L.map(n => `<div class="it" style="border-left:5px solid ${n.importante?"#d9534f":"#1f6fe0"}${n.resuelto_at?";opacity:.7;border-left-color:#1e7b34":n.leido_en?";opacity:.8":""}">
     ${n.importante?'<div style="color:#c0392b;font-weight:700;font-size:13px">IMPORTANTE</div>':""}
     <div style="font-size:16px;margin:4px 0;white-space:pre-wrap">${esc(n.texto)}</div>
     <div class="m">✍️ ${esc(n.autor)} · ${fecha(n.creado)}${n.leido_en?` · 👁 leído por ${esc(n.leido_por)} ${fecha(n.leido_en)}`:" · <b>sin leer</b>"}</div>
     ${n.importante && (n.lecturas||[]).length ? `<div class="m">✔️ Confirmado por turno: ${n.lecturas.map(l => esc(l.por||"")+" ("+fecha(l.en)+")").join(" · ")}</div>`:""}
-    ${ofi()?`<div class="acc"><button class="b" data-lbborrar="${n.id}">Borrar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay novedades anotadas en los últimos 7 días.</div>';
+    ${n.resuelto_at?`<div style="margin-top:6px;padding:6px 8px;background:#e7f6ea;border-radius:6px;color:#1e7b34;font-weight:600">✅ RESUELTO · ${esc(n.resuelto_txt||"Lo vio "+(n.resuelto_por||"Daniel")+" y quedó solucionado.")} <span style="font-weight:400">(${fecha(n.resuelto_at)})</span></div>`:""}
+    ${ofi()?`<div class="acc">${n.resuelto_at?"":`<button class="b" style="background:#1e7b34;color:#fff" data-lbres="${n.id}">✅ Resuelto</button> `}<button class="b" data-lbborrar="${n.id}">Borrar</button></div>`:""}</div>`).join("") : '<div class="vacio">No hay novedades anotadas en los últimos 7 días.</div>';
 }
 $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5){ $("lbMsg").textContent = "Escribí la novedad."; return; } $("lbMsg").textContent = ""; viAbrir(null, "nota", {texto:t, imp:$("lbImp").checked}); };
+document.addEventListener("click", async e => { const b = e.target.closest("[data-lbres]"); if(!b) return;
+  const t = prompt("¿Qué se hizo? (opcional, ej: hablé con el chofer)", ""); if(t === null) return;
+  b.disabled = true; try{ await rpc("turno_nota_resolver",{p_clave:clave,p_id:Number(b.dataset.lbres),p_txt:t?("Lo vio Daniel: "+t):null}); }catch(err){} cargar(); });
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-27d";
+const VERSION = "2026-12-27e";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
