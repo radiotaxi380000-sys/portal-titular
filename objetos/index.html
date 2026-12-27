@@ -93,7 +93,7 @@
       <button data-f="cior" id="tabCior">📋 Pegar reclamo del 147</button>
       <button data-f="pas" id="tabPas">★ Pasajeros<span class="n" id="n5"></span></button>
       <button data-f="cargar">+ Cargar objeto</button>
-      <button data-f="mapa">🗺️ Pedidos app<span class="n" id="n8"></span></button>
+      <button data-f="mapa" class="hidden">🗺️ Pedidos app<span class="n" id="n8"></span></button>
       <button data-f="qr">📲 Calcos QR</button>
       <button data-f="vac">🏖 Vacaciones</button>
       <button data-f="ayuda">Links</button>
@@ -753,7 +753,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-27b";
+const VERSION = "2026-12-27c";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -866,18 +866,20 @@ setInterval(mpLlVer, 60000); setTimeout(mpLlVer, 1500);
 
 /* A pedido de Daniel: la sala tiene que estar siempre atenta a los pedidos, aunque esté en otra pestaña */
 let despUlt = Date.now(); ["click","keydown","wheel","touchstart"].forEach(ev => document.addEventListener(ev, () => { despUlt = Date.now(); try{ if(window.Notification && Notification.permission==="default") Notification.requestPermission(); }catch(e){} }, {passive:true}));
-function irPedidos(){ filtro = "mapa"; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.f==="mapa")); pintar(); try{ mpCargar(); }catch(e){} window.scrollTo(0,0); }
+/* A pedido de Daniel: los pedidos se manejan desde el ícono "Pedidos 380" (página aparte) */
+function irPedidos(){ try{ const w = window.open("../pedidos/","pedidos380"); if(w) { w.focus(); return; } }catch(e){} location.href = "../pedidos/"; }
+function irPedidosViejo(){ filtro = "mapa"; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.f==="mapa")); pintar(); try{ mpCargar(); }catch(e){} window.scrollTo(0,0); }
 function despAviso(cen){
   let b = document.getElementById("despBan");
   if(!b){ b = document.createElement("div"); b.id = "despBan"; b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99998;background:#c0392b;color:#fff;font:800 18px system-ui;text-align:center;padding:12px;cursor:pointer;box-shadow:0 3px 10px #0006;animation:despTit 1s infinite"; b.onclick = irPedidos; document.body.appendChild(b);
     const stl = document.createElement("style"); stl.textContent = "@keyframes despTit{50%{background:#8e1f14}}"; document.head.appendChild(stl); }
   const n = cen.length, fuera = filtro !== "mapa";
   b.style.display = n && fuera ? "block" : "none";
-  if(n && fuera) b.textContent = "🔴 Hay " + n + " pedido" + (n>1?"s":"") + " para despachar · TOCÁ ACÁ para ir a Pedidos";
+  if(n && fuera) b.textContent = "🔴 Hay " + n + " pedido" + (n>1?"s":"") + " para despachar · están en el ícono PEDIDOS 380 (tocá acá para abrirlo)";
   if(!window.__despTit0) window.__despTit0 = document.title;
   document.title = n ? "(" + n + ") 🔴 PEDIDOS · " + window.__despTit0 : window.__despTit0;
   const viejo = cen.some(p => p.estado==="central" && (Date.now()-new Date(p.creado).getTime()) > 60000);
-  if(n && fuera && viejo && Date.now()-despUlt > 45000) irPedidos();
+  /* ya no salta solo: los pedidos están en Pedidos 380 */
 }
 function despNotif(p){ try{ if(!document.hidden || !window.Notification || Notification.permission!=="granted") return; const n = new Notification("🔴 Nuevo pedido · Taxi 380mil", {body: String(p.dir||"")+(p.nombre?" · "+p.nombre:""), tag:"ped-"+p.id, requireInteraction:true}); n.onclick = () => { window.focus(); irPedidos(); n.close(); }; }catch(e){} }
 async function mpCargar(){
@@ -885,7 +887,7 @@ async function mpCargar(){
   try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d || d.error) return; mpOkAt = Date.now(); { const u = document.getElementById("mpAct"); if(u){ u.textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); u.style.color = "#1e8449"; } }
     const P = d.pedidos||[], T = d.taxis||[]; mpT = T; mpP = P; { const B = d.bases||[]; $("mpBases").innerHTML = B.length ? "🅿️ <b>En base:</b> " + B.map(x => '<span style="display:inline-block;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:999px;padding:3px 10px;margin:2px">' + esc(x.nombre||"") + ": " + (x.moviles||[]).map((m,i) => (i+1) + "° " + esc(m)).join(" · ") + '</span>').join(" ") : ""; } const _x = 0, cen = P.filter(p=>p.estado==="central"||p.estado==="reserva");
     $("n8").textContent = cen.length || "";
-    cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ despNotif(p); try{ esNavidad() ? jingle() : chicharra(); }catch(e){} } } }); mpPrimera = false; despAviso(cen);
+    cen.forEach(p => { if(!mpVistos.has(p.id)){ mpVistos.add(p.id); if(!mpPrimera){ despNotif(p); } } }); mpPrimera = false; despAviso(cen);
     if(filtro==="mapa" && mpM){
     mpCapa.clearLayers();
     if(mpExtra && $("mpZonas").checked){ const mx = Math.max(1, ...(mpExtra.demanda||[]).map(z => z.p));
@@ -901,8 +903,8 @@ async function mpCargar(){
     { const n = $("mpServN"); if(n) n.textContent = `· 🟢 ${T.filter(t=>t.libre).length} libres · 🟠 ${T.filter(t=>!t.libre).length} ocupados`; }
     const mpPas = p => !!p.pasado_en && (p.estado==="central"||p.estado==="reserva");
     const mpViejo = p => p.estado==="central" && !mpPas(p) && !p.tomado_por && (Date.now()-new Date(p.creado).getTime()) > 3*60000;
-    { const R = P.filter(p => mpPas(p) && p.estado==="central"); if(R.length && Date.now()-(window.__mpRec||0) > 180000){ window.__mpRec = Date.now(); const a = audio(); if(a && a.state!=="suspended") [784,523].forEach((f,i)=>tono(f,i*.35,.3)); } }
-    { const V = P.filter(mpViejo); if(V.length && Date.now()-(window.__mpBeep||0) > 20000){ window.__mpBeep = Date.now(); const a = audio(); if(a && a.state!=="suspended") [988,784,988,784].forEach((f,i)=>tono(f,i*.2,.18)); } }
+    { const R = P.filter(p => mpPas(p) && p.estado==="central"); if(R.length && Date.now()-(window.__mpRec||0) > 180000){ window.__mpRec = Date.now(); /* sonido en Pedidos 380 */ } }
+    { const V = P.filter(mpViejo); if(V.length && Date.now()-(window.__mpBeep||0) > 20000){ window.__mpBeep = Date.now(); /* sonido en Pedidos 380 */ } }
     $("mpLista").innerHTML = P.length ? P.map(p => `<div class="it${mpViejo(p)?" mpAlerta":""}" style="border-left:5px solid ${p.estado==="central"?"#c0392b":p.estado==="buscando"||mpFue(p)?"#f0b46a":"#1e8449"}">${mpViejo(p)?`<div style="background:#c0392b;color:#fff;font-weight:800;padding:4px 8px;border-radius:6px;margin-bottom:4px">⏰ ESPERANDO HACE ${Math.floor((Date.now()-new Date(p.creado).getTime())/60000)} MIN · ¡PASALO YA!</div>`:""}${p.cedido_por && (p.estado==="central"||p.estado==="reserva") ? `<div style="background:#fff4d6;border:2px solid #e0a800;border-radius:8px;padding:6px 8px;margin-bottom:4px;font-weight:800;color:#5d4300">🅿️ DÁRSELO AL 1° DE LA BASE ${esc((p.cedido_base||"").toUpperCase())} por el sistema de siempre · el móvil ${esc(p.cedido_por)} avisó que hay uno adelante sin la app</div>` : ""}${mpPas(p)?`<div style="background:#e8f0fe;border:2px solid #0b3d91;border-radius:8px;padding:5px 8px;margin-bottom:4px;font-weight:800;color:#0b3d91">📨 Pasado al despacho por ${esc(p.pasado_por||"")} hace ${Math.max(0,Math.floor((Date.now()-new Date(p.pasado_en).getTime())/60000))} min · falta el número de móvil${p.estado==="central"?" (te lo recuerda cada 3 min)":""}</div>`:""}
       <div style="font-weight:700;color:${p.estado==="central"?"#c0392b":"inherit"}">${mpFue(p)?"⚠️ SE FUE DEL LUGAR · confirmar si subió":(mpTxt[p.estado]||esc(p.estado))}${p.movil?" · móvil "+esc(p.movil):p.ofrecido?" · ofrecido al "+esc(p.ofrecido):""}</div>
       ${p.reserva?`<div style="font-size:17px;font-weight:800;color:#0b3d91">📅 ${new Date(p.reserva).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>`:""}
