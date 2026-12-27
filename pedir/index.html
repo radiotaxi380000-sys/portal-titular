@@ -146,7 +146,7 @@ details.mas summary{color:var(--texto);font-size:15px}
     <div class="puntos" id="recDir"></div>
     <div class="puntos" id="recDes"></div>
     <div id="precio" class="hidden" style="background:#eef4ff;border-radius:12px;padding:12px;margin-top:10px"></div>
-        <div id="vouBox" class="hidden" style="margin:10px 0;background:linear-gradient(135deg,#fff8e1,#ffecb3);border:2px dashed #e0a800;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center"><div style="font-size:38px">🎟️</div><div><div style="font-weight:900;font-size:19px;color:#5d4300">Tenés un voucher de <span id="vouM"></span></div><div style="font-size:14px;color:#6b5400;margin-top:2px">Se descuenta de lo que marque el reloj en tu próximo viaje. Regalo de la 380. Vence el <span id="vouV"></span>.</div></div></div> <div class="seg2"><button type="button" id="cAhora" class="on">Ahora</button><button type="button" id="cRes">📅 Reservar</button></div>
+        <div id="vouBox" class="hidden" style="margin:10px 0;background:linear-gradient(135deg,#fff8e1,#ffecb3);border:2px dashed #e0a800;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center"><div style="font-size:38px">🎟️</div><div><div style="font-weight:900;font-size:19px;color:#5d4300">Tenés un voucher de <span id="vouM"></span></div><div style="font-size:14px;color:#6b5400;margin-top:2px">Se descuenta de lo que marque el reloj en tu próximo viaje. Regalo de la 380. Vence el <span id="vouV"></span>.</div></div></div> <div id="cupBox" style="margin:6px 0 10px"><a href="#" id="cupL" style="font-weight:700;color:#0b3d91;text-decoration:none">🎟️ ¿Tenés un cupón o voucher?</a><div id="cupF" class="hidden" style="display:flex;gap:6px;margin-top:6px"><input id="cupC" placeholder="Código (ej.: 380-ABC12)" style="flex:1;text-transform:uppercase"><button type="button" id="cupB" class="btn" style="width:auto;padding:0 16px;background:#e0a800;color:#3d2e00;font-weight:800">Aplicar</button></div><div id="cupM" style="font-size:14px;margin-top:4px"></div></div> <div class="seg2"><button type="button" id="cAhora" class="on">Ahora</button><button type="button" id="cRes">📅 Reservar</button></div>
     <label id="lRes" class="hidden">Día y hora<input id="fRes" type="datetime-local"></label>
     <details class="mas"><summary>Más opciones (chofer, quién viaja, mascota, valijas, pago…)</summary>
       <label>Tarifa<select id="fTar"><option value="1">Común</option><option value="2">Jubilados, fuerzas y salud</option></select></label>
@@ -268,10 +268,22 @@ $("fNom").value = st.get("pd_nom") || ""; $("fTel").value = st.get("pd_tel") || 
 let VOU=null; const plataV = n => "$ " + Math.round(n).toLocaleString("es-AR");
 async function vouVer(){ const t=String($("fTel").value||"").replace(/\D/g,""); if(t.length<10){ VOU=null; $("vouBox").classList.add("hidden"); return; }
   try{ const d=await rpc("voucher_info",{p_tel:t}); VOU = d && d.monto ? d : null; }catch(e){ VOU=null; }
-  $("vouBox").classList.toggle("hidden", !VOU); if(VOU){ $("vouM").textContent=plataV(VOU.monto); $("vouV").textContent=VOU.vence; $("vouEM").textContent=plataV(VOU.monto); }
+  $("vouBox").classList.toggle("hidden", !VOU); try{ $("cupBox").classList.toggle("hidden", !!VOU); }catch(e){} if(VOU){ $("vouM").textContent=plataV(VOU.monto); $("vouV").textContent=VOU.vence; $("vouEM").textContent=plataV(VOU.monto); }
   try{ $("vouEst").classList.toggle("hidden", !(VOU && ped)); }catch(e){} }
 $("fTel").addEventListener("input", () => { clearTimeout(window.__vT); window.__vT=setTimeout(vouVer,600); });
 setTimeout(vouVer, 800);
+/* Cargar un cupón con código (a pedido de Daniel, como Mercado Libre) */
+$("cupL").onclick = e => { e.preventDefault(); $("cupF").classList.toggle("hidden"); $("cupC").focus(); };
+async function cupAplicar(){ const c=$("cupC").value.trim(), t=String($("fTel").value||"").replace(/\D/g,""), m=$("cupM");
+  if(c.length<5){ m.innerHTML='<span style="color:#c0392b">Escribí el código del cupón.</span>'; return; }
+  if(t.length<10){ m.innerHTML='<span style="color:#c0392b">Primero poné tu celular abajo, en "Tus datos" (el cupón queda a tu nombre).</span>'; $("fTel").focus(); return; }
+  m.textContent="Verificando…";
+  try{ const d=await rpc("voucher_codigo",{p_codigo:c,p_tel:t});
+    if(d && d.ok){ m.innerHTML='<span style="color:#1e8449;font-weight:700">✅ Cupón cargado: $ '+Math.round(d.monto).toLocaleString("es-AR")+' para tu próximo viaje.</span>'; $("cupF").classList.add("hidden"); st.set("pd_tel",t); vouVer(); }
+    else m.innerHTML='<span style="color:#c0392b">'+({usado:"Ese cupón ya se usó.",vencido:"Ese cupón está vencido.",otro:"Ese cupón ya está en uso con otro número."}[d&&d.error]||"El código no es válido. Revisalo.")+'</span>';
+  }catch(e){ m.innerHTML='<span style="color:#c0392b">Sin conexión, probá de nuevo.</span>'; } }
+$("cupB").onclick = cupAplicar; $("cupC").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); cupAplicar(); } });
+{ const cq = new URLSearchParams(location.search).get("cupon"); if(cq){ $("cupF").classList.remove("hidden"); $("cupC").value = cq.toUpperCase(); setTimeout(() => { if(String($("fTel").value||"").replace(/\D/g,"").length>=10) cupAplicar(); else $("cupM").innerHTML='<span style="color:#5d4300;font-weight:700">🎟️ Poné tu celular abajo y tocá Aplicar para cargar tu cupón.</span>'; }, 900); } }
 
 mapa.on("move", () => { if(!ped) yo.setLatLng(mapa.getCenter()); });
 /* ---------- Dirección automática (desde el GPS o el punto del mapa) ---------- */
