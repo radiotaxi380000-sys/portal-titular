@@ -43,6 +43,11 @@ td.nw{white-space:nowrap}
 .acc{display:flex;flex-wrap:wrap;gap:4px}
 .acc .btn{padding:3px 8px;font-size:12px}
 .vacio{padding:10px;color:#5b6577}
+.b{border:1px solid #c9d3e3;background:#fff;border-radius:8px;padding:6px 10px;font:700 13px system-ui;cursor:pointer}
+.b.pri{background:#0b3d91;color:#fff;border:0}
+#rxSec.alerta{animation:rxTit 1s infinite}
+@keyframes rxTit{50%{box-shadow:0 0 0 4px #c0392b}}
+.rx{padding:5px 8px;margin:4px 0;border-radius:6px}
 #cv{background:#f3fbf6;border:2px solid #1e8449;border-radius:8px;padding:8px 10px;margin-bottom:10px}
 #cv .fila{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #cv input{padding:6px 8px;border:1px solid #c9d3e3;border-radius:6px;font-size:14px}
@@ -126,6 +131,17 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
     <div style="font-size:12px;color:#5b6577;margin-top:4px">Si nadie de la app lo toma, vuelve en rojo a “Para despachar” y se pasa por iTrack. Si el 1° de la base no tiene la app, el chofer lo cede y también vuelve en rojo.</div>
   </div>
 
+  <div class="sec" id="rxSec">
+    <h2>📣 Mensajes de los choferes <span class="n" id="nRx">0</span><span id="rxSin" style="font-weight:500;color:#5b6577"></span>
+      <span style="flex:1"></span>
+      <input id="smMov" placeholder="Móvil" inputmode="numeric" style="width:70px;padding:3px 6px;border:1px solid #c9d3e3;border-radius:6px">
+      <input id="smTxt" placeholder="Mensaje al móvil (le suena en la app)" list="smFr" style="width:280px;padding:3px 6px;border:1px solid #c9d3e3;border-radius:6px">
+      <datalist id="smFr"><option>Comunicate con la central</option><option>Pasá por la central</option><option>Tenés un viaje por radio, atendé</option><option>Avisá cuando estés libre</option></datalist>
+      <button class="btn a" id="smEnv">Enviar</button></h2>
+    <div id="smRes" style="padding:0 10px"></div>
+    <div id="rxL" style="padding:2px 10px 6px"></div>
+  </div>
+
   <div class="sec urg">
     <h2>🔴 Para despachar <span class="n" id="nDesp">0</span><span style="font-weight:500;color:#7b2a20">Pasalos por iTrack y tocá ✔ con el móvil</span></h2>
     <table><thead><tr><th>Hora</th><th>Espera</th><th>Teléfono</th><th>Nombre</th><th>Dirección</th><th>Observaciones</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="tDesp"></tbody></table>
@@ -135,6 +151,11 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
     <h2>🚕 En curso por la app <span class="n" id="nCur">0</span></h2>
     <table><thead><tr><th>Hora</th><th>Teléfono</th><th>Nombre</th><th>Dirección</th><th>Observaciones</th><th>Móvil</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="tCur"></tbody></table>
   </div>
+
+  <details class="sec" id="cerrD" style="padding-bottom:4px">
+    <summary style="cursor:pointer;font-weight:700;background:#dfe6f2;padding:5px 10px;color:#0b3d91">🕘 Viajes que ya salieron <span id="nCerr"></span> · para llamar o escribirle al pasajero si el chofer no lo encuentra</summary>
+    <div id="cerrL" style="padding:4px 10px"></div>
+  </details>
 
   <div class="sec">
     <h2>📋 Viajes de hoy <span class="n" id="nDia">0</span>
@@ -146,6 +167,13 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
     <div class="dia"><table><thead><tr><th>Hora</th><th>Teléfono</th><th>Demora</th><th>Arribo</th><th>Dirección</th><th>Observaciones</th><th>Móvil</th><th>Estado</th><th>Entró por</th></tr></thead><tbody id="tDia"></tbody></table></div>
   </div>
 </main>
+<div id="sosSala" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(120,0,0,.88);color:#fff;align-items:center;justify-content:center;padding:20px">
+  <div style="background:#c0392b;border:4px solid #fff;border-radius:18px;padding:22px;max-width:520px;width:100%;text-align:center;font-family:system-ui">
+    <div style="font-size:34px;font-weight:900">🚨 BOTÓN DE PÁNICO</div>
+    <div id="sosSalaL" style="font-size:20px;margin:12px 0"></div>
+    <div style="font-size:15px;opacity:.9">Llamá al chofer desde el teléfono de la sala. Si no responde o hay peligro, llamá al 911 y pasá la ubicación.</div>
+  </div>
+</div>
 <footer>Pedidos 380 · una locura de Dani 🚕</footer>
 </div>
 
@@ -206,6 +234,7 @@ function pintarVivo(){
       ${hayLibres?`<button class="btn v" data-ofre="${p.id}">🚕 Ofrecer a la app</button>`:""}
       ${!pasado(p)?`<button class="btn a" data-pas="${p.id}">📨 Ya lo pasé</button>`:""}
       <button class="btn v" data-desp="${p.id}" data-res="${p.estado==="reserva"?1:""}">✔ Cargado (móvil)</button>
+      ${p.wa?wcBoton(p):""}
       <button class="btn" data-canc="${p.id}" data-tel="${esc(String(p.tel||"").replace(/\D/g,""))}" data-yacanc="${/CANCELÓ EL PASAJERO/.test(p.dir||"")?1:""}">✖</button>
     </div></td></tr>`).join("") : '<tr><td colspan="8" class="vacio">✅ No hay pedidos para despachar.</td></tr>';
   $("tCur").innerHTML = C.length ? C.map(p => `<tr>
@@ -220,6 +249,7 @@ function pintarVivo(){
       ${seFue(p)?`<button class="btn v" data-subio="${p.id}">✔ Subió</button>`:""}
       ${p.estado==="abordo"?`<button class="btn v" data-term="${p.id}">✔ Terminó</button>`:""}
       ${["aceptado","llego","abordo"].includes(p.estado)?`<button class="btn" data-volver="${p.id}">↩ No fue</button>`:""}
+      ${p.wa?wcBoton(p):""}
       <button class="btn" data-canc="${p.id}" data-tel="${esc(String(p.tel||"").replace(/\D/g,""))}">✖</button>
     </div></td></tr>`).join("") : '<tr><td colspan="8" class="vacio">No hay viajes en curso por la app.</td></tr>';
 }
@@ -229,7 +259,10 @@ async function cargarVivo(){ if(!clave) return;
     const D = P.filter(p=>p.estado==="central"||p.estado==="reserva");
     D.forEach(p => { if(!vistos.has(p.id)){ vistos.add(p.id); if(!primera) [880,660,880,660,990].forEach((f,i)=>tono(f,i*.22,.2)); } }); primera=false;
     if(P.some(viejo) && Date.now()-(window.__bp||0) > 20000){ window.__bp=Date.now(); [988,784,988,784].forEach((f,i)=>tono(f,i*.2,.18)); }
-    pintarVivo(); }catch(e){ $("act").textContent = "⚠️ Sin conexión"; } }
+    pintarVivo();
+    { const C=d.cerrados||[], nv=C.filter(x=>x.contesto).length; $("nCerr").innerHTML="("+C.length+")"+(nv?' · <b style="color:#c0392b">💬 '+nv+' contestó</b>':""); if(nv) $("cerrD").open=true;
+      $("cerrL").innerHTML = C.length ? C.map(x=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #edf1f7;padding:5px 0"><div><b>${esc(dirLimpia(x.dir))}</b> <span style="color:#5b6577">${esc(x.nombre||"")}${x.movil?" · móvil "+esc(x.movil):""} · ${hm(x.creado)}</span></div>${wcBoton(x)}</div>`).join("") : '<div class="vacio">Todavía no salió ningún viaje.</div>'; }
+  }catch(e){ $("act").textContent = "⚠️ Sin conexión"; } }
 async function cargarServ(){ try{ const d = await rpc("sala_servicio",{p_clave:clave}); if(Array.isArray(d)) S=d; }catch(e){} }
 async function tick(){ if(!clave) return;
   if(Date.now()-fullAt >= 19000){ fullAt=Date.now(); cargarServ(); return cargarVivo(); }
@@ -365,11 +398,221 @@ $("turnoN").addEventListener("keydown", e => { if(e.key==="Enter") $("turnoB").c
 $("bQuien").onclick = () => pedirTurno(true);
 setInterval(() => { if(clave) pedirTurno(false); }, 30000);
 
+/* ---------- Mensajes de los choferes (a pedido de Daniel): arriba de todo, con sonido ---------- */
+const mvT=m=>(+m>=1000&&+m<2000)?"A"+(+m-1000):m;
+let rxPrev=null, rxUrg=false;
+function rxBeep(urg){ try{ const c=audio(); if(!c||c.state==="suspended") return; (urg?[0,.3,.6,.9,1.2]:[0,.35,.7]).forEach(t=>tono(urg?1100:880,t,.22)); }catch(e){} }
+async function rxLista(){ if(!clave) return; try{ const d=await rpc("sala_rx",{p_clave:clave}); const R=((d&&d.rx)||[]);
+  const sin=R.filter(x=>!x.visto); $("nRx").textContent=sin.length; $("nRx").style.background=sin.length?"#c0392b":"#0b3d91";
+  rxUrg = sin.some(x=>/urgente|ayuda|🚨|robo|accidente|choque|peligro/i.test(x.texto||""));
+  $("rxSec").classList.toggle("alerta", sin.length>0); $("rxSin").textContent = sin.length ? (rxUrg ? " · 🚨 HAY UN PEDIDO DE AYUDA: llamalo por radio YA" : " · tocá Visto cuando lo atiendas") : "";
+  const ids=sin.map(x=>x.id).join(","); if(rxPrev!==null && sin.some(x=>!rxPrev.split(",").includes(String(x.id)))) rxBeep(rxUrg); rxPrev=ids;
+  const L=[...sin, ...R.filter(x=>x.visto).slice(0,3)];
+  $("rxL").innerHTML = L.length ? L.map(x=>`<div class="rx" style="${x.visto?"background:#f1f4f9;color:#5b6577":"background:#fdecea;border:1px solid #c0392b;font-weight:700"}">${esc(x.hora)} · Móvil ${esc(mvT(x.movil))}${x.nombre?" ("+esc(x.nombre)+")":""}: ${esc(x.texto)} ${x.visto?'<span style="color:#1e8449;font-weight:400">✔ visto'+(x.visto_por?" por "+esc(x.visto_por):"")+'</span>':`<button class="btn r" data-rxv="${+x.id}" style="margin-left:6px">Visto</button> <button class="btn" data-rxr="${esc(x.movil)}">Responder</button>`}</div>`).join("") : '<div class="vacio" style="padding:4px 0">Sin mensajes de los choferes.</div>';
+}catch(e){} }
+setInterval(()=>{ if(rxUrg) rxBeep(true); }, 15000);
+document.addEventListener("click", async e=>{ const v=e.target.closest("[data-rxv]"); if(v){ v.disabled=true; try{ await rpc("sala_rx_visto",{p_clave:clave,p_id:+v.dataset.rxv,p_quien:yo||pcNom()}); }catch(x){} return rxLista(); }
+  const r=e.target.closest("[data-rxr]"); if(r){ $("smMov").value=r.dataset.rxr; $("smTxt").focus(); } });
+async function smEnviar(){ const m=$("smMov").value.trim(), t=$("smTxt").value.trim(); if(!m||t.length<2){ $("smRes").innerHTML='<span style="color:#c0392b">Poné el móvil y el mensaje.</span>'; return; }
+  $("smEnv").disabled=true; try{ const d=await rpc("sala_msg_movil",{p_clave:clave,p_movil:m,p_texto:t,p_quien:yo||pcNom()});
+    $("smRes").innerHTML = d.ok ? (d.online?'<span style="color:#1e8449;font-weight:700">✅ Enviado al '+esc(mvT(d.movil))+': le está sonando.</span>':'<span style="color:#b9770e;font-weight:700">Enviado al '+esc(mvT(d.movil))+', pero no tiene la app abierta: lo ve cuando la abra.</span>') : '<span style="color:#c0392b">'+({movil:"Ese móvil no existe.",espera:"Esperá unos segundos.",clave:"Volvé a entrar."}[d.error]||"No se pudo enviar.")+'</span>';
+    if(d.ok) $("smTxt").value=""; }catch(e){ $("smRes").innerHTML='<span style="color:#c0392b">Sin conexión.</span>'; } $("smEnv").disabled=false; setTimeout(()=>$("smRes").innerHTML="",8000); }
+$("smEnv").onclick=smEnviar; $("smTxt").addEventListener("keydown",e=>{ if(e.key==="Enter") smEnviar(); });
+
+/* ---------- Chat con el pasajero y chats del bot (igual que en la Central) ---------- */
+const mpDirLimpia = dirLimpia, mpPC = pcNom; function mpCargar(){ cargarVivo(); }
+const wcBoton = p => `<button class="btn${p.contesto?" r":""}" data-wc="${esc(p.id)}">${p.contesto?"💬 ¡Contestó!":"📞 Pasajero"}</button>`;
+/* ---------- Escribirle al pasajero (sale por el WhatsApp donde pidió) ---------- */
+let wcId = null, wcPend = [], wcT = null;
+const wcCaja = document.createElement("div"); wcCaja.id = "wcCaja"; wcCaja.className = "hidden";
+wcCaja.style.cssText = "position:fixed;inset:0;background:#0007;z-index:9000;display:flex;align-items:center;justify-content:center;padding:14px";
+wcCaja.innerHTML = `<div style="background:#fff;border-radius:14px;width:100%;max-width:520px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden">
+  <div style="background:#0b3d91;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b id="wcNom"></b><div id="wcDir" style="font-size:13px;opacity:.9"></div></div><button id="wcX" type="button" style="border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer">✖ Cerrar</button></div>
+  <div id="wcMs" style="flex:1 1 auto;min-height:160px;overflow:auto;background:#e7ddd3;padding:10px"></div>
+  <div style="padding:10px 12px"><div style="background:#fff4d6;border:2px solid #e0a800;border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.45;color:#3d2e00">📞 <b>No le mandes WhatsApp al pasajero:</b> cada mensaje se paga.<br>Si tenés una duda del viaje (si llegó el taxi, la dirección, si ya subió…), <b>llamalo desde el teléfono de la sala, el que termina en 163</b>. Sale más barato.<div style="margin-top:8px;font-size:22px;font-weight:800;color:#0b3d91">Tel. del pasajero: <span id="wcTel">—</span></div><div style="font-size:12px;margin-top:6px;color:#6b5a1e">A pedido de Daniel.</div></div><div style="display:none"><div id="wcRap" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+  <textarea id="wcTx" maxlength="600" rows="2" placeholder="Escribí el mensaje para el pasajero" style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:16px system-ui"></textarea>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button id="wcEnv" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:11px 18px;font-weight:700;font-size:16px;cursor:pointer">Enviar</button><span id="wcMsg2"></span></div></div></div><span id="wcMsg" style="display:block;font-size:13px;color:#5b6b85;margin-top:6px"></span></div>`;
+document.body.appendChild(wcCaja);
+const wcRap = ["¿Pudiste subir al taxi?", "El móvil está en la puerta, ¿podés salir?", "¿Nos confirmás la dirección exacta, por favor?", "Disculpá la demora, ya te mandamos otro móvil."];
+$("wcRap").innerHTML = wcRap.map((t,i) => `<button type="button" class="b" data-wcrap="${i}" style="font-size:13px">${esc(t)}</button>`).join("");
+function wcCerrar(){ wcId = null; clearInterval(wcT); wcCaja.classList.add("hidden"); $("wcTx").value = ""; mpCargar(); }
+async function wcVer(){ const id = wcId; if(!id) return; try{ const d = await rpc("sala_chat",{p_clave:clave,p_id:id}); if(id !== wcId) return; if(!d || d.error){ $("wcMsg").textContent = "No se pudo abrir la conversación."; return; }
+    $("wcNom").textContent = d.nombre || "Pasajero"; { const t = String(d.tel||"").replace(/\D/g,""); $("wcTel").textContent = t.length === 10 ? t.slice(0,3)+" "+t.slice(3,6)+"-"+t.slice(6) : (t || "—"); } $("wcDir").textContent = mpDirLimpia(d.dir) + (d.movil ? " · móvil " + d.movil : "");
+    const M = d.msgs || []; wcPend = wcPend.filter(x => !M.some(m => m.dir === "out" && m.txt === x.txt && new Date(m.at).getTime() > x.srv - 60000));
+    const burb = (t, h, out, col) => `<div style="max-width:85%;width:fit-content;margin:6px 0 6px ${out?"auto":"0"};background:${col||(out?"#d9fdd3":"#fff")};border-radius:10px;padding:7px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(t)}<div style="font-size:11px;color:#667;text-align:right">${h}</div></div>`;
+    const caja = $("wcMs"), abajo = caja.scrollHeight - caja.scrollTop - caja.clientHeight < 60;
+    const html = M.map(m => burb(m.txt, new Date(m.at).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}), m.dir === "out")).join("") + wcPend.map(x => Date.now()-x.at > 20000 ? burb(x.txt, "⚠️ No se pudo confirmar que salió. Probá llamarlo.", true, "#fdecea") : burb(x.txt, "⏳ enviando…", true)).join("");
+    if(caja._h !== html){ caja._h = html; caja.innerHTML = html; if(abajo) caja.scrollTop = caja.scrollHeight; }
+  }catch(e){ $("wcMsg").textContent = "Sin conexión, reintentando…"; } }
+document.addEventListener("click", e => { const b = e.target.closest("[data-wc]"); if(b){ wcId = b.dataset.wc; wcPend = []; $("wcNom").textContent = "Cargando…"; $("wcDir").textContent = ""; $("wcMs").innerHTML = ""; $("wcMs")._h = null; $("wcMsg").textContent = ""; $("wcTel").textContent = "…"; wcCaja.classList.remove("hidden"); $("wcTx").focus(); wcVer(); clearInterval(wcT); wcT = setInterval(wcVer, 3000); return; }
+  const q = e.target.closest("[data-wcrap]"); if(q){ $("wcTx").value = wcRap[+q.dataset.wcrap]; $("wcTx").focus(); } });
+$("wcX").onclick = wcCerrar;
+$("wcEnv").onclick = async () => { const t = $("wcTx").value.trim(), id = wcId; if(t.length < 2 || !id) return; $("wcEnv").disabled = true; $("wcMsg").textContent = "";
+  try{ const d = await rpc("sala_escribir",{p_clave:clave,p_id:id,p_texto:t,p_pc:mpPC()});
+    if(d && d.ok){ if(id === wcId){ wcPend.push({txt:d.texto, at:Date.now(), srv:d.at ? new Date(d.at).getTime() : Date.now()}); $("wcTx").value = ""; wcVer(); } }
+    else $("wcMsg").textContent = d && d.error === "muchos" ? "Ya le mandaron muchos mensajes. Esperá unos minutos." : d && d.error === "viejo" ? "El pedido es viejo: WhatsApp ya no deja escribirle." : "No se pudo enviar.";
+  }catch(e){ $("wcMsg").textContent = "Sin conexión: fijate si salió antes de repetirlo."; } $("wcEnv").disabled = false; };
+$("wcTx").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); if(!$("wcEnv").disabled) $("wcEnv").click(); } });
+
+/* Pánico de choferes (a pedido de Daniel) */
+(function(){ let sonando=null, vistos="";
+  function sirena(){ try{ const c=new (window.AudioContext||window.webkitAudioContext)(); const o=c.createOscillator(), g=c.createGain(); o.type="square"; o.connect(g); g.connect(c.destination); g.gain.value=0.25; o.start(); let up=true; const iv=setInterval(()=>{ o.frequency.setValueAtTime(up?1200:700,c.currentTime); up=!up; },400); return ()=>{ clearInterval(iv); try{o.stop(); c.close();}catch(e){} }; }catch(e){ return ()=>{}; } }
+  async function chk(){ if(!clave) return; try{ const d=await rpc("sala_panicos",{p_clave:clave}); const L=(d&&d.lista)||[]; const box=document.getElementById("sosSala");
+    if(!L.length){ box.style.display="none"; if(sonando){ sonando(); sonando=null; } return; }
+    document.getElementById("sosSalaL").innerHTML=L.map(x=>'<div style="background:rgba(0,0,0,.2);border-radius:12px;padding:10px;margin:8px 0"><b style="font-size:26px">Móvil '+esc(x.movil)+'</b><br>'+esc(x.chofer||"")+' · desde las '+esc(x.hora)+' ('+x.min+' min)<br>'+(x.lat?'<a target="_blank" style="color:#fff;font-weight:800" href="https://maps.google.com/?q='+x.lat+','+x.lng+'">📍 Ver ubicación en el mapa</a><br>':'')+'<button data-sos="'+x.id+'" style="margin-top:10px;font-size:18px;font-weight:800;padding:10px 18px;border-radius:12px;border:0;background:#fff;color:#c0392b">✔ Lo atendí</button></div>').join("");
+    box.style.display="flex"; if(!sonando) sonando=sirena(); }catch(e){} }
+  document.addEventListener("click", async e=>{ const b=e.target.closest("[data-sos]"); if(!b) return; const nota=prompt("¿Qué pasó? (breve)","Hablé con el chofer, está bien")||""; b.disabled=true; try{ await rpc("sala_panico_atender",{p_clave:clave,p_id:+b.dataset.sos,p_quien:yo||"Sala",p_nota:nota}); }catch(_){} chk(); });
+  setInterval(chk,5000); setTimeout(chk,2000);
+})();
+/* Lista de móviles plegable (a pedido de Daniel): se acuerda si la dejaron abierta */
+/* ---------- 💬 Chats que el bot pasó a la central (a pedido de Daniel) ---------- */
+(function(){
+  const css = document.createElement("style"); css.textContent = `
+  #chBtn{position:fixed;right:14px;bottom:14px;z-index:8500;border:0;border-radius:30px;padding:14px 20px;font:800 17px system-ui;background:#0b3d91;color:#fff;box-shadow:0 4px 14px #0005;cursor:pointer}
+  #chBtn.pend{background:#c0392b;animation:chLat 1s infinite}
+  @keyframes chLat{50%{transform:scale(1.07)}}
+  #chCaja{position:fixed;inset:0;background:#0007;z-index:9100;display:flex;align-items:center;justify-content:center;padding:12px}
+  #chCaja .vent{background:#fff;border-radius:14px;width:100%;max-width:980px;height:90vh;display:flex;overflow:hidden}
+  #chLista{width:330px;flex:none;border-right:1px solid #dde3ee;overflow:auto;background:#f6f8fc}
+  #chLista .it2{padding:11px 12px;border-bottom:1px solid #e3e8f2;cursor:pointer}
+  #chLista .it2.sel{background:#dfe9fb}
+  #chLista .it2 b{font-size:15px}
+  #chChat{flex:1;display:flex;flex-direction:column;min-width:0}
+  #chMs{flex:1;overflow:auto;background:#e7ddd3;padding:10px}
+  .chRap{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding-bottom:2px;scrollbar-width:thin}
+  .chRap button{font-size:12px;margin:2px 0 0;padding:4px 8px;white-space:nowrap;flex:none}
+  @media (max-width:700px){#chLista{width:42%}}`;
+  document.head.appendChild(css);
+  const btn = document.createElement("button"); btn.id = "chBtn"; btn.type = "button"; btn.textContent = "💬 Chats"; btn.style.display = "none"; document.body.appendChild(btn);
+  const caja = document.createElement("div"); caja.id = "chCaja"; caja.className = "hidden";
+  caja.innerHTML = `<div class="vent"><div id="chLista"></div><div id="chChat">
+    <div style="background:#0b3d91;color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b id="chNom">Elegí un chat</b><div id="chSub" style="font-size:13px;opacity:.9"></div></div>
+      <button type="button" class="b" id="chPed" style="background:#1e8449;color:#fff;border:0">🚕 Cargar pedido</button>
+      <button type="button" class="b" id="chRes" style="background:#8e44ad;color:#fff;border:0">📅 Cargar reserva</button>
+      <button type="button" class="b" id="chFin" style="background:#fff;color:#0b3d91;border:0">✔ Terminar</button>
+      <button type="button" class="b" id="chX" style="background:#fff;color:#333;border:0">✖</button></div>
+    <div id="chMs"></div>
+    <div style="padding:8px 10px;border-top:1px solid #dde3ee">
+      <div class="chRap" id="chRap"></div>
+      <textarea id="chTx" maxlength="600" rows="1" spellcheck="true" lang="es" placeholder="Escribile al pasajero (Enter para enviar)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:9px;border:1px solid #c9d3e3;border-radius:8px;font:16px system-ui"></textarea>
+      <div id="chPrev" class="hidden" style="margin-top:8px;border:2px solid #e0a800;background:#fffaf0;border-radius:10px;padding:10px">
+        <div style="font-weight:800;color:#7a5a00">✏️ Revisá la ortografía antes de mandar. Así va a salir:</div>
+        <div id="chPrevTx" style="background:#d9fdd3;border-radius:8px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;font-size:15px"></div>
+        <div id="chPrevCb" style="font-size:13px;color:#555"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" id="chPrevOk" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer">✅ Enviar corregido</button><button type="button" id="chPrevOrig" class="b">Enviar como lo escribí</button><button type="button" id="chPrevEd" class="b">✏️ Volver a editar</button></div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button id="chEnv" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:700;font-size:16px;cursor:pointer">Enviar</button><span id="chMsg" style="font-size:13px;color:#a33"></span></div>
+      <div style="font-size:12px;color:#5b6b85;margin-top:4px">Mientras el chat esté abierto acá, el sistema automático no le contesta a este pasajero. Cuando termines, tocá <b>✔ Terminar</b>.</div>
+    </div></div></div>`;
+  document.body.appendChild(caja);
+  const RAP = ["¿Desde qué dirección te buscamos?", "En el mensaje de *Recibimos tu pedido* tocá *Seguir mi taxi*: ahí ves en vivo qué móvil va, la patente y dónde viene.", "Tu taxi ya está en camino, va el móvil ", "¿Para qué día y a qué hora lo necesitás?", "Para esta noche no tomamos reservas, pero hay taxis toda la noche: escribinos un ratito antes de salir y te lo mandamos en el momento.", "Listo, ya te cargamos el pedido 👍 Te avisamos por acá qué móvil va.", "Listo, te anotamos la reserva 👍", "Disculpá la demora, ya lo estamos viendo."];
+  $("chRap").innerHTML = RAP.map((t,i)=>`<button type="button" class="b" data-chrap="${i}">${esc(t.length>26?t.slice(0,24)+"…":t)}</button>`).join("");
+  let L = [], sel = null, pendAnt = 0, tl = null, tc = null;
+  const hhmm = s => new Date(s).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+  function pintarLista(){
+    $("chLista").innerHTML = L.length ? L.map(c=>`<div class="it2${sel&&sel.pid===c.pid&&sel.wa===c.wa?" sel":""}" data-ch="${c.pid}|${c.wa}">
+      ${c.pend?'<span style="background:#c0392b;color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:800">SIN CONTESTAR</span> ':'<span style="color:#1e8449;font-size:12px;font-weight:700">✔ contestado</span> '}<span style="font-size:12px;color:#667">${hhmm(c.ult_at)} · ${esc(c.num)}</span><br>
+      <b>${esc(c.nombre)}</b> <span style="font-size:12px;color:#667">${esc(c.tel)}</span><div style="font-size:13px;color:#333;margin-top:2px">${esc(c.ult||"")}</div>
+      <div style="font-size:11px;color:#8a94a6"><b style="color:${/NO ENCUENTRA/.test(c.motivo||"")?"#c0392b":"#8a94a6"}">${esc(c.motivo||"")}</b>${c.pc?" · lo atiende "+esc(c.pc):""}</div></div>`).join("") : '<div style="padding:16px;color:#5b6b85">✅ No hay chats esperando.</div>';
+  }
+  async function cargarLista(){ if(!clave) return; try{ const d = await rpc("sala_chats",{p_clave:clave}); if(!Array.isArray(d)) return; L = d;
+      const pend = L.filter(c=>c.pend).length;
+      btn.style.display = L.length ? "" : "none"; btn.textContent = pend ? `💬 ${pend} chat${pend>1?"s":""} sin contestar` : `💬 Chats (${L.length})`; btn.classList.toggle("pend", pend>0);
+      if(pend > pendAnt){ try{ const a = audio(); if(a && a.state!=="suspended") [880,1175,880].forEach((f,i)=>tono(f,i*.18,.16)); }catch(e){} }
+      pendAnt = pend; if(!caja.classList.contains("hidden")) pintarLista(); }catch(e){} }
+  async function verChat(){ if(!sel) return; const s = sel; try{ const d = await rpc("sala_chat_wa",{p_clave:clave,p_pid:s.pid,p_wa:s.wa}); if(s!==sel) return;
+      $("chNom").textContent = d.nombre || "Pasajero"; const t = String(d.tel||""); $("chSub").textContent = (t.length===10? t.slice(0,3)+" "+t.slice(3,6)+"-"+t.slice(6) : t) + (s.num ? " · escribió al " + s.num : "");
+      const M = d.msgs||[]; const box = $("chMs"), abajo = box.scrollHeight-box.scrollTop-box.clientHeight < 60;
+      const html = M.map(m=>`<div style="max-width:85%;width:fit-content;margin:6px 0 6px ${m.dir==="out"?"auto":"0"};background:${m.dir==="out"?"#d9fdd3":"#fff"};border-radius:10px;padding:7px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.txt)}<div style="font-size:11px;color:#667;text-align:right">${hhmm(m.at)}</div></div>`).join("");
+      if(box._h!==html){ box._h = html; box.innerHTML = html; if(abajo) box.scrollTop = box.scrollHeight; } }catch(e){} }
+  function abrir(){ caja.classList.remove("hidden"); pintarLista(); clearInterval(tl); tl = setInterval(cargarLista, 4000); }
+  function cerrar(){ caja.classList.add("hidden"); sel = null; clearInterval(tc); clearInterval(tl); }
+  btn.onclick = abrir; $("chX").onclick = cerrar;
+  document.addEventListener("click", e => {
+    const it = e.target.closest("[data-ch]"); if(it){ const [pid,wa] = it.dataset.ch.split("|"); sel = L.find(c=>c.pid===pid&&c.wa===wa) || {pid,wa}; $("chMs").innerHTML=""; $("chMs")._h=null; $("chMsg").textContent=""; pintarLista(); verChat(); clearInterval(tc); tc = setInterval(verChat, 3000); $("chTx").focus(); }
+    const r = e.target.closest("[data-chrap]"); if(r){ $("chTx").value = RAP[+r.dataset.chrap]; $("chTx").focus(); }
+  });
+  /* Corrector de ortografía (a pedido de Daniel): antes de mandar se revisa el texto y se muestra cómo queda */
+  const NO_REGLAS = /VOSEO|SI_AFIRMACION|MISSING_COMMA|WHITESPACE|COMMA_PARENTHESIS|DIACRITICS_VERB_N_ADJ|UNPAIRED/;
+  async function corregir(t){
+    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 5000);
+    try{ const r = await fetch("https://api.languagetool.org/v2/check",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({text:t,language:"es",motherTongue:"es"})});
+      const d = await r.json(); let out = t; const cambios = [];
+      const M = (d.matches||[]).filter(m => m.replacements && m.replacements.length && !NO_REGLAS.test(m.rule.id)).sort((a,b)=>b.offset-a.offset);
+      for(const m of M){ const de = out.substr(m.offset, m.length); let a = m.replacements[0].value;
+        if(m.rule.id !== "UPPERCASE_SENTENCE_START" && !/(^|[.!?¡¿]\s*)$/.test(out.slice(0, m.offset)) && de && de[0] === de[0].toLowerCase() && a[0] !== a[0].toLowerCase() && a.slice(1) === a.slice(1).toLowerCase()) a = a[0].toLowerCase() + a.slice(1);
+        if(a === de) continue; out = out.slice(0, m.offset) + a + out.slice(m.offset + m.length); cambios.unshift([de, a]); }
+      return { texto: out, cambios };
+    }catch(e){ return { texto: t, cambios: [] }; } finally { clearTimeout(to); } }
+  /* Mayúsculas en nombres propios: el nombre del pasajero y las calles de Rosario (con sus tildes) */
+  let CALLES = null;
+  const sinT = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function cargarJs2(src){ return new Promise((ok,mal)=>{ const sc=document.createElement("script"); sc.src=src; sc.onload=ok; sc.onerror=mal; document.head.appendChild(sc); }); }
+  async function calles(){ if(CALLES) return CALLES; try{ if(!window.ROSARIO_MAPA) await cargarJs2("../pedir/rosario-mapa.js"); const n = (window.ROSARIO_MAPA||{}).n || {};
+      const M = new Map(); const NO = /^(mayo|julio|junio|enero|marzo|abril|agosto|octubre|rosario|norte|sur|este|oeste|santa|santo|nuestra|senora|general|doctor|presidente|martin)$/;
+      for(const k of Object.keys(n)){ const v = String(n[k]); const vw = v.split(" "), kw = k.split(" "); const prop = vw.slice(vw.length - kw.length).join(" ");
+        if(k.length >= 4 && !M.has(k)) M.set(k, prop);
+        const ult = kw[kw.length-1]; if(kw.length > 1 && ult.length >= 5 && !NO.test(ult) && !/^\d/.test(ult) && !n[ult] && !M.has(ult)) M.set(ult, prop.split(" ").slice(-1)[0]); }
+      CALLES = [...M.entries()].sort((a,b)=>b[0].length-a[0].length); }catch(e){ CALLES = []; } return CALLES; }
+  function capCalles(out, C){
+    const plano = sinT(out); const marcas = []; const libre = (a,b) => !marcas.some(([x,y]) => a < y && b > x);
+    const enPos = i => { for(const [k, prop] of C){ if(plano.startsWith(k, i) && !/[a-z0-9]/.test(plano[i+k.length]||"")) return [k, prop]; } return null; };
+    for(const [k, prop] of C){ let i = plano.indexOf(k);
+      while(i >= 0){ const fin = i + k.length; const antes = i === 0 || !/[a-z0-9]/.test(plano[i-1]); const despues = plano.slice(fin);
+        if(antes && libre(i, fin)){
+          if(/^\s*(al\s+|n[°º]?\s*)?\d{2,5}\b/.test(despues)) marcas.push([i, fin, prop]);
+          else { const mm = despues.match(/^\s+(y|esquina)\s+/); if(mm){ const j = fin + mm[0].length; const s2 = enPos(j); if(s2 && libre(j, j + s2[0].length)){ marcas.push([i, fin, prop]); marcas.push([j, j + s2[0].length, s2[1]]); } } } }
+        i = plano.indexOf(k, fin); } }
+    marcas.sort((a,b)=>b[0]-a[0]).forEach(([a,b,prop]) => { out = out.slice(0,a) + prop + out.slice(b); });
+    return out; }
+  async function propios(t){
+    let out = t;
+    const nom = (sel && L.find(c=>c.pid===sel.pid&&c.wa===sel.wa) || {}).nombre || "";
+    nom.split(/\s+/).filter(w => w.length >= 3 && /^[a-záéíóúñü]+$/i.test(w)).forEach(w => { const re = new RegExp("(^|[^\\wáéíóúñ])(" + sinT(w).replace(/[aeiou]/g, c => "["+c+"áéíóú".charAt("aeiou".indexOf(c))+"]") + ")(?![\\wáéíóúñ])", "gi"); out = out.replace(re, (m0, p, x) => p + w[0].toUpperCase() + w.slice(1).toLowerCase()); });
+    const C = await calles(); if(C.length) out = capCalles(out, C);
+    return out; }
+  async function mandar(t){ if(!sel || t.length < 2) return; $("chEnv").disabled = true; $("chMsg").textContent = "";
+    try{ const d = await rpc("sala_escribir_wa",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_texto:t,p_pc:mpPC()});
+      if(d && d.ok){ $("chTx").value = ""; $("chPrev").classList.add("hidden"); setTimeout(verChat, 1200); cargarLista(); }
+      else $("chMsg").textContent = d && d.error==="viejo" ? "Pasaron más de 24 hs: WhatsApp no deja escribirle. Llamalo desde el teléfono de la sala." : d && d.error==="muchos" ? "Mandaste muchos mensajes seguidos, esperá un poco." : "No se pudo enviar."; }
+    catch(e){ $("chMsg").textContent = "Sin conexión: fijate si salió antes de repetirlo."; } $("chEnv").disabled = false; }
+  let chCorr = null;
+  $("chEnv").onclick = async () => { const t = $("chTx").value.trim(); if(!sel || t.length < 2) return;
+    if(RAP.includes(t)) return mandar(t);
+    $("chEnv").disabled = true; $("chMsg").style.color = "#5b6b85"; $("chMsg").textContent = "Revisando ortografía…";
+    const c = await corregir(t); const conProp = await propios(c.texto);
+    if(conProp !== c.texto){ const a = c.texto.split(/(\s+)/), b = conProp.split(/(\s+)/); if(a.length === b.length) a.forEach((w,i) => { if(w !== b[i]) c.cambios.push([w, b[i]]); }); else c.cambios.push(["mayúsculas", "nombres y calles"]); c.texto = conProp; }
+    $("chEnv").disabled = false; $("chMsg").textContent = ""; $("chMsg").style.color = "#a33";
+    if(!c.cambios.length) return mandar(t);
+    chCorr = { orig: t, texto: c.texto }; $("chPrevTx").textContent = c.texto;
+    $("chPrevCb").innerHTML = "Cambios: " + c.cambios.map(([a,b]) => `<s style="color:#c0392b">${esc(a)}</s> → <b style="color:#1e8449">${esc(b)}</b>`).join(" · ");
+    $("chPrev").classList.remove("hidden"); $("chPrevOk").focus(); };
+  $("chPrevOk").onclick = () => { if(chCorr) mandar(chCorr.texto); };
+  $("chPrevOrig").onclick = () => { if(chCorr) mandar(chCorr.orig); };
+  $("chPrevEd").onclick = () => { if(chCorr) $("chTx").value = chCorr.texto; $("chPrev").classList.add("hidden"); $("chTx").focus(); };
+  $("chTx").addEventListener("keydown", e => { if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); if(!$("chEnv").disabled) $("chEnv").click(); } });
+  $("chFin").onclick = async () => { if(!sel) return; if(!confirm("¿Terminaste de atender a este pasajero? Desde ahora le vuelve a contestar el sistema automático.")) return;
+    try{ await rpc("sala_chat_cerrar",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa}); }catch(e){} sel = null; $("chMs").innerHTML = ""; $("chNom").textContent = "Elegí un chat"; $("chSub").textContent = ""; clearInterval(tc); cargarLista(); };
+  async function cargar(conHora){ if(!sel) return;
+    let para = null;
+    if(conHora){ const h = prompt("¿Para cuándo? Escribí día y hora, por ejemplo: 25/12 23:30", ""); if(!h) return;
+      const m = h.match(/(\d{1,2})\s*\/\s*(\d{1,2})\D+(\d{1,2})\s*[:.]\s*(\d{2})/); if(!m){ alert("No entendí la fecha. Escribila así: 25/12 23:30"); return; }
+      const y = new Date().getFullYear() + ((+m[2] < new Date().getMonth()+1) ? 1 : 0);
+      para = new Date(Date.UTC(y, +m[2]-1, +m[1], +m[3]+3, +m[4])).toISOString(); }
+    const dir = prompt(conHora ? "¿Desde qué dirección sale? (y a dónde va, si lo dijo)" : "¿Desde qué dirección? (calle y número o esquina; podés agregar a dónde va)", ""); if(!dir || dir.trim().length < 4) return;
+    try{ const d = await rpc("sala_chat_pedido",{p_clave:clave,p_pid:sel.pid,p_wa:sel.wa,p_dir:dir.trim(),p_para:para});
+      if(d && d.ok){ alert(conHora ? "✅ Reserva cargada. La ves en \"📅 Reservas anotadas\" (debajo de la lista). 10 minutos antes de la hora sale sola: primero a los choferes de la app y, si nadie la toma, te aparece en rojo para pasarla." : "✅ Pedido cargado: ya está en la lista. Cuando le asignes el móvil, al pasajero le llega el aviso."); if(typeof mpCargar==="function") mpCargar(); }
+      else alert("No se pudo cargar."); }catch(e){ alert("Sin conexión, probá de nuevo."); } }
+  $("chPed").onclick = () => cargar(false); $("chRes").onclick = () => cargar(true);
+  setInterval(cargarLista, 6000); setTimeout(cargarLista, 1500);
+})();
+
+
 /* ---------- Arranque ---------- */
 function salir(){ clave=""; st.set("obj_clave",""); $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("lErr").textContent="Volvé a entrar con la clave de la sala."; }
 let arrancado=false;
 function arrancar(){ $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("quien").textContent = yo||pcNom(); pedirTurno(false);
-  cargarServ(); cargarVivo(); cargarDia(); if(!arrancado){ arrancado=true; setInterval(tick,5000); setInterval(cargarDia,60000); setInterval(pintarVivo,30000); } }
+  cargarServ(); cargarVivo(); cargarDia(); rxLista(); if(!arrancado){ arrancado=true; setInterval(rxLista,8000); setInterval(tick,5000); setInterval(cargarDia,60000); setInterval(pintarVivo,30000); } }
 if(clave) arrancar(); else { $("login").classList.remove("hidden"); $("lNom").value = yo||""; }
 </script>
 </body>
