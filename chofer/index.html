@@ -170,6 +170,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <button class="btn sec" id="bMis">🧾 Mis viajes (últimas 48 hs)</button>
     <div id="misV" class="hidden" style="margin-top:8px"></div>
     <div class="info">Mientras estás en servicio, el pasajero que escanea el QR del auto ve tu nombre y que el auto está trabajando. Si te olvidás de terminar, se apaga solo a las 14 horas.</div>
+    <button class="btn sec" id="bLug" style="border-color:#1d4ed8;color:#1d4ed8;font-weight:800">📍 Proponer un lugar con movimiento</button>
     <button class="btn sec" id="bSug" style="border-color:#1e8449;color:#1e8449;font-weight:800">💡 ¿Qué le mejorarías a la app?</button>
     <button class="btn sec" id="bSalir">Cambiar de móvil o de chofer</button>
   </div>
@@ -280,6 +281,10 @@ $("enOps").addEventListener("click", e => { const x = e.target.dataset.r; if(!x)
   enR = x; $("enP").textContent = x === "problema" ? "¿Qué te pasó? ¿Hubo algo que no entendiste?" : "¿Qué le cambiarías o agregarías?"; $("enOps").classList.add("hidden"); $("enEsc").classList.remove("hidden"); $("enTx").focus(); });
 $("enOk").onclick = async () => { const t = $("enTx").value.trim(); if(t.length < 3){ $("enErr").textContent = "Escribí qué pasó, aunque sea cortito."; return; } $("enOk").disabled = true; await enGuardar(enR, t); $("enOk").disabled = false; };
 $("enNo").onclick = () => $("enM").classList.add("hidden");
+$("bLug").onclick = async () => { const n = prompt("📍 ¿Qué lugar tiene movimiento? (bar, boliche, sanatorio, hotel…)\nEscribí el nombre:", ""); if(!n || n.trim().length < 2) return;
+  const aca = pos && confirm("¿Estás ahí ahora?\nAceptar = uso tu ubicación actual · Cancelar = escribo la dirección");
+  const d = prompt("Dirección o esquina del lugar:", ""); if(!d || d.trim().length < 3) return;
+  try{ const r = await rpc("chofer_lugar_proponer", {p_movil:mov, p_dni:dni, p_nombre:n.trim(), p_dir:d.trim(), p_lat:aca?pos.latitude:null, p_lng:aca?pos.longitude:null}); alert(r && r.ok ? "¡Gracias! 🙌 La empresa lo revisa y lo suma a la app para que los pasajeros pidan desde ahí." : r && r.error==="muchos" ? "Ya propusiste varios hoy, gracias. Probá mañana." : "No se pudo enviar. Probá de nuevo."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } };
 $("bSug").onclick = async () => { const t = prompt("Contanos qué le mejorarías o agregarías a la app (lo lee la empresa):", ""); if(!t || t.trim().length < 3) return;
   try{ const d = await rpc("chofer_sugerencia", {p_movil:mov, p_dni:dni, p_texto:t.trim()}); alert(d && d.ok ? "¡Gracias! 🙌 Lo leemos y lo vamos sumando." : d && d.error==="muchos" ? "Ya mandaste varias, gracias. Probá más tarde." : "No se pudo enviar. Probá de nuevo."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } };
 
