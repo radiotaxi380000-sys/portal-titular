@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b3d91">
+<title>Pedidos 380</title>
+<link rel="icon" href="../icono-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef2f8;color:#14213d}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:50;background:#0b3d91;color:#fff;display:flex;align-items:center;gap:14px;padding:6px 12px;flex-wrap:wrap}
+header .logo{font-weight:900;font-size:17px;letter-spacing:.3px}
+header .logo span{background:#fff;color:#0b3d91;border-radius:6px;padding:0 6px;margin-right:6px}
+header .kp{background:#26509f;border-radius:8px;padding:3px 10px;font-weight:700}
+header .kp.rojo{background:#c0392b;animation:tit 1s infinite}
+@keyframes tit{50%{background:#8e1f14}}
+header .esp{flex:1}
+header a{color:#cfe0ff}
+.btn{border:0;border-radius:6px;padding:5px 10px;font:700 13px system-ui;cursor:pointer;background:#e9eef7;color:#14213d}
+.btn.v{background:#1e8449;color:#fff}.btn.a{background:#0b3d91;color:#fff}.btn.r{background:#c0392b;color:#fff}
+.btn:disabled{opacity:.5}
+main{padding:8px 12px}
+.sec{background:#fff;border:1px solid #c9d3e3;border-radius:8px;margin-bottom:10px;overflow:hidden}
+.sec h2{margin:0;font-size:13px;background:#dfe6f2;padding:5px 10px;display:flex;align-items:center;gap:8px;color:#0b3d91}
+.sec h2 .n{background:#0b3d91;color:#fff;border-radius:999px;padding:0 8px;font-size:12px}
+.sec.urg h2{background:#fdecea;color:#c0392b}.sec.urg h2 .n{background:#c0392b}
+table{width:100%;border-collapse:collapse}
+th{background:#f3f6fb;text-align:left;font-size:12px;color:#5b6577;font-weight:700;padding:4px 6px;border-bottom:1px solid #c9d3e3;white-space:nowrap;position:sticky;top:0}
+td{padding:4px 6px;border-bottom:1px solid #edf1f7;vertical-align:top}
+tr:hover td{background:#f7faff}
+tr.rojo td{background:#fff3f1}tr.viejo td{background:#ffd9d3}
+tr.cen td{background:#fffbea}
+td.dir{font-weight:700;font-size:14px}
+td.nw{white-space:nowrap}
+.tag{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;font-weight:700}
+.t-WhatsApp{background:#dcf8c6;color:#1e6b22}.t-Teléfono{background:#e3edfb;color:#0b3d91}.t-App,.t-Web{background:#f3e5f5;color:#6c3483}
+.est{font-weight:700;white-space:nowrap}
+.aviso{border-radius:6px;padding:3px 6px;margin-top:3px;font-weight:800;font-size:12px}
+.acc{display:flex;flex-wrap:wrap;gap:4px}
+.acc .btn{padding:3px 8px;font-size:12px}
+.vacio{padding:10px;color:#5b6577}
+#cv{background:#f3fbf6;border:2px solid #1e8449;border-radius:8px;padding:8px 10px;margin-bottom:10px}
+#cv .fila{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#cv input{padding:6px 8px;border:1px solid #c9d3e3;border-radius:6px;font-size:14px}
+#cvTel{border:2px solid #1e8449!important;width:190px;font-weight:700}
+#cvHist button{display:inline-block;margin:3px 4px 0 0;padding:4px 8px;border:1px solid #1e8449;border-radius:6px;background:#fff;cursor:pointer;font-size:13px}
+#cvMap{height:200px;border-radius:6px;margin-top:6px}
+#tot{display:flex;gap:10px;flex-wrap:wrap;padding:6px 10px;background:#f7faff;border-bottom:1px solid #c9d3e3}
+#tot b{color:#0b3d91}
+.dia{max-height:420px;overflow:auto}
+#login{max-width:340px;margin:60px auto;background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 10px #0002}
+#login input{width:100%;padding:9px;margin:6px 0;border:1px solid #c9d3e3;border-radius:8px;font-size:15px}
+footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <h2 style="margin-top:0;color:#0b3d91">🚕 Pedidos 380</h2>
+  <div style="color:#5b6577">Entrá con la misma clave de la sala.</div>
+  <input id="lNom" placeholder="Tu nombre">
+  <input id="lCla" placeholder="Clave de la sala" type="password">
+  <button class="btn a" id="lBtn" style="width:100%;padding:10px">Entrar</button>
+  <div id="lErr" style="color:#c0392b;margin-top:8px"></div>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <div class="logo"><span>380</span>Pedidos</div>
+  <div class="kp" id="kDesp">🔴 Para despachar: <b>0</b></div>
+  <div class="kp" id="kTax">🟢 0 libres · 🟠 0 ocupados</div>
+  <button class="btn v" id="cvAbrir">➕ Cargar viaje <small>(F2)</small></button>
+  <div class="esp"></div>
+  <div id="act" style="font-size:12px;opacity:.9"></div>
+  <div id="quien" style="font-size:12px"></div>
+  <a href="../objetos/" target="_blank">Central completa ↗</a>
+</header>
+<main>
+  <div id="cv" class="hidden">
+    <div class="fila">
+      <b style="color:#1e8449">📞 Cargar viaje para la app</b>
+      <input id="cvTel" placeholder="Teléfono (primero esto)" inputmode="tel">
+      <input id="cvNom" placeholder="Nombre" style="width:160px">
+      <input id="cvDir" placeholder="Dirección (ej.: Córdoba 1450)" style="flex:1;min-width:220px">
+      <button class="btn a" id="cvBuscar">🔎 Buscar</button>
+    </div>
+    <div id="cvHist"></div>
+    <div class="fila" style="margin-top:6px">
+      <input id="cvNota" placeholder="Observaciones (destino, valijas…)" style="flex:1;min-width:220px">
+      <input id="cvMov" placeholder="Móvil pref." inputmode="numeric" style="width:100px">
+      <button class="btn v" id="cvEnviar" style="padding:7px 14px">🚕 Enviar a los choferes</button>
+      <button class="btn" id="cvCerrar">Cerrar</button>
+    </div>
+    <div id="cvRes" style="margin-top:4px"></div>
+    <div id="cvMsg" style="margin-top:4px;font-weight:700"></div>
+    <div id="cvMap"></div>
+    <div style="font-size:12px;color:#5b6577;margin-top:4px">Si nadie de la app lo toma, vuelve en rojo a “Para despachar” y se pasa por iTrack. Si el 1° de la base no tiene la app, el chofer lo cede y también vuelve en rojo.</div>
+  </div>
+
+  <div class="sec urg">
+    <h2>🔴 Para despachar <span class="n" id="nDesp">0</span><span style="font-weight:500;color:#7b2a20">Pasalos por iTrack y tocá ✔ con el móvil</span></h2>
+    <table><thead><tr><th>Hora</th><th>Espera</th><th>Teléfono</th><th>Nombre</th><th>Dirección</th><th>Observaciones</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="tDesp"></tbody></table>
+  </div>
+
+  <div class="sec">
+    <h2>🚕 En curso por la app <span class="n" id="nCur">0</span></h2>
+    <table><thead><tr><th>Hora</th><th>Teléfono</th><th>Nombre</th><th>Dirección</th><th>Observaciones</th><th>Móvil</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="tCur"></tbody></table>
+  </div>
+
+  <div class="sec">
+    <h2>📋 Viajes de hoy <span class="n" id="nDia">0</span>
+      <span style="flex:1"></span>
+      <input id="fBus" placeholder="Filtrar: dirección, teléfono, móvil" style="padding:3px 6px;border:1px solid #c9d3e3;border-radius:6px;font-size:12px;width:220px">
+      <button class="btn" id="bInf">📊 Informe</button></h2>
+    <div id="tot"></div>
+    <div id="inf" class="hidden" style="padding:6px 10px;border-bottom:1px solid #c9d3e3"></div>
+    <div class="dia"><table><thead><tr><th>Hora</th><th>Teléfono</th><th>Demora</th><th>Arribo</th><th>Dirección</th><th>Observaciones</th><th>Móvil</th><th>Estado</th><th>Entró por</th></tr></thead><tbody id="tDia"></tbody></table></div>
+  </div>
+</main>
+<footer>Pedidos 380 · una locura de Dani 🚕</footer>
+</div>
+
+<script>
+const SB_URL = "https://muemdhlrsjlmxvfraljp.supabase.co";
+const SB_KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const st = { get(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+let clave = st.get("obj_clave"), yo = st.get("obj_yo");
+async function rpc(fn, body){ const r = await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",cache:"no-store",signal:(AbortSignal.timeout?AbortSignal.timeout(12000):undefined),headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body||{})}); if(!r.ok) throw new Error("http "+r.status); return r.json(); }
+const hm = t => t ? new Date(t).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false}) : "";
+const minDesde = t => Math.max(0, Math.floor((Date.now()-new Date(t).getTime())/60000));
+const nf = x => x==null ? "" : String(x).replace(".",",");
+function pcNom(){ try{ let n = localStorage.getItem("pc_nombre"); if(!n){ n = "PC " + Math.random().toString(36).slice(2,5).toUpperCase(); localStorage.setItem("pc_nombre", n); } return n; }catch(e){ return "Otra PC"; } }
+function dirLimpia(d){ return String(d||"").replace(/^(✍️|📍)\s*/u,"").replace(/\s*·\s*antes:.*$/,"").replace(/\s*\(aprox\.\)/,"").trim(); }
+async function copiar(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const x=document.createElement("textarea"); x.value=t; x.style.position="fixed"; x.style.opacity="0"; document.body.appendChild(x); x.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} x.remove(); return ok; } }
+function toast(t){ let d=$("toast"); if(!d){ d=document.createElement("div"); d.id="toast"; d.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1e8449;color:#fff;padding:9px 16px;border-radius:8px;font:700 14px system-ui;z-index:9999"; document.body.appendChild(d); } d.textContent=t; d.style.display="block"; clearTimeout(d._t); d._t=setTimeout(()=>d.style.display="none",1800); }
+let actx=null; function audio(){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} return actx; }
+function tono(f,t0,d){ const a=audio(); if(!a||a.state==="suspended") return; const o=a.createOscillator(), g=a.createGain(); o.type="square"; o.frequency.value=f; g.gain.setValueAtTime(.0001,a.currentTime+t0); g.gain.exponentialRampToValueAtTime(.3,a.currentTime+t0+.02); g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d); o.connect(g); g.connect(a.destination); o.start(a.currentTime+t0); o.stop(a.currentTime+t0+d+.05); }
+document.addEventListener("click", () => { const a=audio(); if(a && a.state==="suspended") a.resume(); }, {once:false});
+
+/* ---------- Entrar ---------- */
+async function probar(c){ try{ const d = await rpc("sala_mapa",{p_clave:c}); return d && !d.error; }catch(e){ return null; } }
+$("lBtn").onclick = async () => { const n=$("lNom").value.trim(), c=$("lCla").value; if(n.length<2){ $("lErr").textContent="Poné tu nombre."; return; }
+  $("lErr").textContent="Entrando…"; const ok = await probar(c); if(ok===null){ $("lErr").textContent="Sin conexión."; return; } if(!ok){ $("lErr").textContent="La clave no es correcta."; return; }
+  clave=c; yo=n; st.set("obj_clave",c); st.set("obj_yo",n); arrancar(); };
+$("lCla").addEventListener("keydown", e => { if(e.key==="Enter") $("lBtn").click(); });
+
+/* ---------- Pedidos en vivo ---------- */
+const TXT = {reserva:"📅 Reserva: cargala en el sistema", buscando:"⏳ Buscando taxi en la app", aceptado:"✅ En camino", llego:"✅ En la puerta", abordo:"🟢 Ocupado (a bordo)", central:"🔴 Despachalo por iTrack"};
+let P=[], T=[], S=[], vistos=new Set(), primera=true, mapH="", fullAt=0;
+const pasado = p => !!p.pasado_en && (p.estado==="central"||p.estado==="reserva");
+const viejo = p => p.estado==="central" && !pasado(p) && !p.tomado_por && minDesde(p.creado) >= 3;
+const seFue = p => p.estado==="llego" && !!p.se_alejo;
+function avisos(p){ let h="";
+  if(viejo(p)) h += `<div class="aviso" style="background:#c0392b;color:#fff">⏰ ESPERANDO HACE ${minDesde(p.creado)} MIN · ¡PASALO YA!</div>`;
+  if(p.cedido_por) h += `<div class="aviso" style="background:#fff4d6;color:#5d4300">🅿️ Dáselo al 1° de la base ${esc((p.cedido_base||"").toUpperCase())} por iTrack · el ${esc(p.cedido_por)} avisó que hay uno adelante sin la app</div>`;
+  if(pasado(p)) h += `<div class="aviso" style="background:#e8f0fe;color:#0b3d91">📨 Pasado por ${esc(p.pasado_por||"")} hace ${minDesde(p.pasado_en)} min · falta el móvil</div>`;
+  if(p.tomado_por && p.tomado_por!==pcNom()) h += `<div class="aviso" style="background:#fff4d6">🖐️ Lo está pasando ${esc(p.tomado_por)}</div>`;
+  (p.quieren||[]).forEach(q => h += `<div class="aviso" style="background:#eaf7ef;color:#1e6b22">🙋 El ${esc(q.m)} lo quiere${q.km!=null?" (a "+nf(q.km)+" km)":""} <button class="btn v" data-darselo="${p.id}|${esc(q.m)}">Dárselo</button></div>`);
+  return h; }
+function pintarVivo(){
+  const D = P.filter(p => p.estado==="central"||p.estado==="reserva"), C = P.filter(p => !(p.estado==="central"||p.estado==="reserva"));
+  $("nDesp").textContent = D.length; $("nCur").textContent = C.length;
+  const k=$("kDesp"); k.querySelector("b").textContent = D.length; k.classList.toggle("rojo", D.length>0);
+  document.title = D.length ? "("+D.length+") 🔴 Pedidos 380" : "Pedidos 380";
+  const libres = T.filter(t=>t.libre).length; $("kTax").textContent = `🟢 ${libres} libres · 🟠 ${T.length-libres} ocupados`;
+  const hayLibres = S.some(x=>x.recibe&&x.libre);
+  $("tDesp").innerHTML = D.length ? D.map(p => `<tr class="${viejo(p)?"viejo":"rojo"}">
+    <td class="nw">${hm(p.creado)}</td><td class="nw"><b>${minDesde(p.creado)}'</b></td>
+    <td class="nw">${esc(p.tel)}</td><td>${esc(p.nombre)}</td>
+    <td class="dir">${p.reserva?`📅 ${new Date(p.reserva).toLocaleString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}<br>`:""}${esc(dirLimpia(p.dir))}${p.cantidad>1?` · <b style="color:#c0392b">${p.cantidad} AUTOS</b>`:""}${avisos(p)}</td>
+    <td>${esc(p.nota||"")}</td><td class="est" style="color:#c0392b">${TXT[p.estado]||esc(p.estado)}</td>
+    <td><div class="acc">
+      <button class="btn" data-copiar="${esc(String(p.tel||"").replace(/\D/g,""))}" data-tomar="${p.id}">📋 Tel</button>
+      <button class="btn" data-copiar="${esc(dirLimpia(p.dir))}" data-tomar="${p.id}">📋 Dir</button>
+      ${hayLibres?`<button class="btn v" data-ofre="${p.id}">🚕 Ofrecer a la app</button>`:""}
+      ${!pasado(p)?`<button class="btn a" data-pas="${p.id}">📨 Ya lo pasé</button>`:""}
+      <button class="btn v" data-desp="${p.id}" data-res="${p.estado==="reserva"?1:""}">✔ Cargado (móvil)</button>
+      <button class="btn" data-canc="${p.id}" data-tel="${esc(String(p.tel||"").replace(/\D/g,""))}" data-yacanc="${/CANCELÓ EL PASAJERO/.test(p.dir||"")?1:""}">✖</button>
+    </div></td></tr>`).join("") : '<tr><td colspan="8" class="vacio">✅ No hay pedidos para despachar.</td></tr>';
+  $("tCur").innerHTML = C.length ? C.map(p => `<tr>
+    <td class="nw">${hm(p.creado)}</td><td class="nw">${esc(p.tel)}</td><td>${esc(p.nombre)}</td>
+    <td class="dir">${esc(dirLimpia(p.dir))}${avisos(p)}
+      ${p.estado==="abordo" && !((p.llego_km!=null&&p.llego_km<=0.2)||(p.abordo_km!=null&&p.abordo_km<=0.3)) ? `<div class="aviso" style="background:#fdecea;color:#c0392b">⚠️ Marcó ocupado sin pasar por el domicilio${p.abordo_km!=null?" (a "+nf(p.abordo_km)+" km)":""}</div>`:""}
+      ${p.estado==="llego"&&p.llego_km>0.2?`<div class="aviso" style="background:#fdecea;color:#c0392b">⚠️ Tocó “Llegué” a ${nf(p.llego_km)} km</div>`:""}</td>
+    <td>${esc(p.nota||"")}</td>
+    <td class="nw"><b>${esc(p.movil||"")}</b>${!p.movil&&p.ofrecido?"ofrecido al "+esc(p.ofrecido):""}</td>
+    <td class="est">${seFue(p)?"⚠️ Se fue del lugar":(TXT[p.estado]||esc(p.estado))}</td>
+    <td><div class="acc">
+      ${seFue(p)?`<button class="btn v" data-subio="${p.id}">✔ Subió</button>`:""}
+      ${p.estado==="abordo"?`<button class="btn v" data-term="${p.id}">✔ Terminó</button>`:""}
+      ${["aceptado","llego","abordo"].includes(p.estado)?`<button class="btn" data-volver="${p.id}">↩ No fue</button>`:""}
+      <button class="btn" data-canc="${p.id}" data-tel="${esc(String(p.tel||"").replace(/\D/g,""))}">✖</button>
+    </div></td></tr>`).join("") : '<tr><td colspan="8" class="vacio">No hay viajes en curso por la app.</td></tr>';
+}
+async function cargarVivo(){ if(!clave) return;
+  try{ const d = await rpc("sala_mapa",{p_clave:clave}); if(!d) return; if(d.error==="clave"){ salir(); return; }
+    P = d.pedidos||[]; T = d.taxis||[]; $("act").textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR",{hour12:false});
+    const D = P.filter(p=>p.estado==="central"||p.estado==="reserva");
+    D.forEach(p => { if(!vistos.has(p.id)){ vistos.add(p.id); if(!primera) [880,660,880,660,990].forEach((f,i)=>tono(f,i*.22,.2)); } }); primera=false;
+    if(P.some(viejo) && Date.now()-(window.__bp||0) > 20000){ window.__bp=Date.now(); [988,784,988,784].forEach((f,i)=>tono(f,i*.2,.18)); }
+    pintarVivo(); }catch(e){ $("act").textContent = "⚠️ Sin conexión"; } }
+async function cargarServ(){ try{ const d = await rpc("sala_servicio",{p_clave:clave}); if(Array.isArray(d)) S=d; }catch(e){} }
+async function tick(){ if(!clave) return;
+  if(Date.now()-fullAt >= 19000){ fullAt=Date.now(); cargarServ(); return cargarVivo(); }
+  try{ const d = await rpc("sala_mapa_hash",{p_clave:clave}); if(d && d.h && d.h!==mapH){ const pri=!mapH; mapH=d.h; if(!pri){ fullAt=Date.now(); cargarVivo(); cargarDia(); } } }catch(e){} }
+
+/* ---------- Acciones ---------- */
+document.addEventListener("click", async e => {
+  const g = s => e.target.closest(s);
+  let b;
+  if((b=g("[data-copiar]"))){ const t=b.dataset.copiar; toast(t && await copiar(t) ? "✔ Copiado: "+t : "No hay dato para copiar"); if(b.dataset.tomar) rpc("sala_tomar",{p_clave:clave,p_id:b.dataset.tomar,p_pc:pcNom()}).catch(()=>{}); return; }
+  if((b=g("[data-pas]"))){ b.disabled=true; try{ await rpc("sala_pasado",{p_clave:clave,p_id:b.dataset.pas,p_pc:pcNom()}); }catch(x){} return cargarVivo(); }
+  if((b=g("[data-darselo]"))){ const [pid,mv]=b.dataset.darselo.split("|"); try{ const d=await rpc("sala_ofrecer",{p_clave:clave,p_id:pid,p_movil:mv}); if(d&&d.error==="no_libre") alert("El "+mv+" ya no está libre en la app."); }catch(x){} return cargarVivo(); }
+  if((b=g("[data-ofre]"))){ const p=P.find(x=>x.id===b.dataset.ofre); const L2=S.filter(x=>x.recibe&&x.libre).map(x=>{ const t=T.find(y=>y.m===x.m); return {m:x.m,ch:x.chofer,km:(p&&t&&p.lat!=null)?Math.hypot((t.lat-p.lat)*111,(t.lng-p.lng)*93):null}; }).sort((a,c)=>(a.km==null)-(c.km==null)||(a.km||0)-(c.km||0));
+    const r=prompt("Móviles libres en la app (del más cerca al más lejos):\n"+L2.slice(0,8).map(t=>"• "+t.m+" – "+(t.ch||"")+(t.km==null?" – sin ubicación":" – a "+t.km.toFixed(1).replace(".",",")+" km")).join("\n")+"\n\n¿A qué móvil se lo ofrecemos?", L2.length?L2[0].m:"");
+    if(!r) return; try{ const d=await rpc("sala_ofrecer",{p_clave:clave,p_id:b.dataset.ofre,p_movil:r}); if(d&&d.error==="no_libre") alert("Ese móvil ya no está libre en la app."); }catch(x){} return cargarVivo(); }
+  if((b=g("[data-term]"))){ try{ await rpc("sala_terminar",{p_clave:clave,p_id:b.dataset.term}); }catch(x){} return cargarVivo(); }
+  if((b=g("[data-subio]"))){ try{ await rpc("sala_abordo",{p_clave:clave,p_id:b.dataset.subio}); }catch(x){} return cargarVivo(); }
+  if((b=g("[data-volver]"))){ if(!confirm("¿El móvil no fue? El pedido vuelve a “Para despachar”.")) return; try{ await rpc("sala_volver",{p_clave:clave,p_id:b.dataset.volver}); }catch(x){} return cargarVivo(); }
+  const a=g("[data-desp]"), c=g("[data-canc]"); if(!a&&!c) return;
+  let m="";
+  if(a && a.dataset.res){ if(!confirm("¿Ya cargaste esta RESERVA en el sistema?")) return; }
+  else if(a){ const r=prompt("¿Qué móvil va? (al pasajero le aparece: \"va el móvil ...\")",""); if(r===null) return; m=r.replace(/\D/g,""); }
+  else if(c.dataset.yacanc){ if(!confirm("El pasajero ya canceló. ¿Sacarlo de la lista?")) return; m="CANCELAR"; }
+  else { const tel=c.dataset.tel||"";
+    if(!confirm("📞 ANTES DE CANCELAR: llamalo al pasajero desde el teléfono de la sala"+(tel?" ("+tel+")":"")+" y explicale por qué no va el taxi.\n\nSi lo cancelás sin avisarle, se queda esperando.\n\n¿Ya lo llamaste?")) return;
+    let mot=prompt("¿Qué le dijiste al pasajero? (obligatorio)",""); if(mot===null) return; mot=mot.trim();
+    if(mot.length<4){ alert("Escribí qué le dijiste. Si no lo pudiste llamar, no lo canceles: avisale al encargado."); return; }
+    m="CANCELAR "+mot.slice(0,200); }
+  try{ const r=await rpc("sala_pedido",{p_clave:clave,p_id:(a||c).dataset[a?"desp":"canc"],p_movil:m}); if(r&&r.error==="ya_cancelado") alert("⚠️ El pasajero YA CANCELÓ. Si lo cargaste en iTrack, cancelalo ahí y avisale al móvil."); }catch(x){}
+  cargarVivo(); cargarDia();
+});
+
+/* ---------- Viajes de hoy + informe ---------- */
+let DIA=[], INF=[];
+const ESTD = {despachado:"✔ Por iTrack",cancelado:"✖ Cancelado",terminado:"✔ Terminado (app)",abordo:"🟢 A bordo",central:"🔴 Para despachar",aceptado:"✅ En camino",llego:"✅ En la puerta",buscando:"⏳ Buscando"};
+function pintarDia(){ const q=$("fBus").value.trim().toLowerCase();
+  const L = q ? DIA.filter(x => [x.dir,x.tel,x.movil,x.nombre,x.nota].join(" ").toLowerCase().includes(q)) : DIA;
+  $("nDia").textContent = DIA.length;
+  $("tDia").innerHTML = L.map(x => `<tr class="${x.estado==="despachado"?"cen":""}">
+    <td class="nw">${hm(x.creado)}</td><td class="nw">${esc(x.tel||"")}</td>
+    <td class="nw">${x.demora!=null?nf(x.demora)+"'":""}</td><td class="nw">${x.arribo!=null?nf(x.arribo)+"'":""}</td>
+    <td style="font-weight:600">${esc(dirLimpia(x.dir))}</td><td>${esc(x.nota||"")}</td>
+    <td class="nw"><b>${esc(x.movil||"")}</b></td><td class="est">${ESTD[x.estado]||esc(x.estado)}</td>
+    <td><span class="tag t-${esc(x.ori)}">${esc(x.ori)}</span></td></tr>`).join("") || '<tr><td colspan="9" class="vacio">Todavía no hay viajes hoy.</td></tr>'; }
+function pintarInf(){ $("inf").innerHTML = '<b>Últimos 15 días</b><table style="margin-top:4px;max-width:620px"><thead><tr><th>Día</th><th>Pedidos</th><th>Salieron por la app</th><th>Por iTrack</th><th>Cargados por teléfono</th></tr></thead><tbody>' +
+  INF.map(x => { const f=new Date(x.dia+"T12:00:00"); return `<tr><td>${f.toLocaleDateString("es-AR",{weekday:"short",day:"2-digit",month:"2-digit"})}</td><td><b>${x.total}</b></td><td style="color:#1e8449;font-weight:700">${x.app}</td><td>${x.sistema}</td><td>${x.tel}</td></tr>`; }).join("") + '</tbody></table>'; }
+async function cargarDia(){ if(!clave) return; try{ const d=await rpc("sala_dia",{p_clave:clave}); if(!d||d.error) return;
+  DIA=d.pedidos||[]; INF=d.informe||[]; const t=d.tot||{};
+  $("tot").innerHTML = `<span>Hoy: <b>${t.total||0}</b> pedidos</span><span>🚕 Salieron por la app: <b style="color:#1e8449">${t.app||0}</b></span><span>📻 Por iTrack: <b>${t.sistema||0}</b></span><span>✖ Cancelados: <b>${t.cancelados||0}</b></span><span>Entraron por WhatsApp <b>${t.whatsapp||0}</b> · Teléfono <b>${t.telefono||0}</b> · App/web <b>${t.appweb||0}</b></span>${t.demora_prom!=null?`<span>⏱️ Demora promedio en tomarlo: <b>${nf(t.demora_prom)} min</b></span>`:""}`;
+  pintarDia(); if(!$("inf").classList.contains("hidden")) pintarInf(); }catch(e){} }
+$("fBus").addEventListener("input", pintarDia);
+$("bInf").onclick = () => { $("inf").classList.toggle("hidden"); pintarInf(); };
+
+/* ---------- Cargar viaje ---------- */
+let cvPt=null, cvMk=null, cvM=null, cvGeo=null, cvGeoP=null, cvHD=[], cvHT=null;
+function cargarJs(src){ return new Promise((ok,mal)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>mal(new Error("No se pudo cargar")); document.head.appendChild(s); }); }
+function geo(){ if(cvGeo) return Promise.resolve(cvGeo); if(cvGeoP) return cvGeoP; cvGeoP=(async()=>{ if(!window.mGeo) await cargarJs("../pedir/router.js"); if(!window.ROSARIO_MAPA) await cargarJs("../pedir/rosario-mapa.js"); cvGeo=mapaPreparar(window.ROSARIO_MAPA); return cvGeo; })().catch(e=>{ cvGeoP=null; throw e; }); return cvGeoP; }
+function mapa(){ if(cvM) return cvM; cvM=L.map("cvMap").setView([-32.95,-60.66],13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(cvM);
+  cvM.on("click", e => marcar(e.latlng.lat, e.latlng.lng, "Punto marcado en el mapa.")); return cvM; }
+function marcar(lat,lng,txt){ cvPt={lat,lng}; const m=mapa(); if(!cvMk){ cvMk=L.marker([lat,lng],{draggable:true}).addTo(m); cvMk.on("dragend",()=>{ const q=cvMk.getLatLng(); cvPt={lat:q.lat,lng:q.lng}; $("cvRes").textContent="📍 Punto movido a mano."; }); } else cvMk.setLatLng([lat,lng]); m.setView([lat,lng],16);
+  $("cvRes").innerHTML = "📍 "+esc(txt)+' <span style="color:#5b6b85">(si no es ahí, arrastrá el pin o tocá el mapa)</span>'; }
+async function buscar(){ const q=$("cvDir").value.trim(); if(!q) return; $("cvRes").textContent="Buscando…"; cvPt=null;
+  try{ const M=await geo(); const r=mGeo(M,q); marcar(M.lat[r.i]/1e5, M.lon[r.i]/1e5, r.txt); return; }
+  catch(e){ if(e && e.message && !/cargar/.test(e.message)){ $("cvRes").innerHTML='⚠️ '+esc(e.message)+' O tocá el mapa donde está el pasajero.'; return; } }
+  try{ const u="https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=-60.80,-32.85,-60.58,-33.05&bounded=1&q="+encodeURIComponent(q+", Rosario, Santa Fe");
+    const r=await (await fetch(u,{headers:{"Accept-Language":"es"}})).json();
+    if(r&&r[0]) marcar(+r[0].lat,+r[0].lon,r[0].display_name.split(",").slice(0,3).join(",")); else $("cvRes").innerHTML='⚠️ No la encontré. Escribila distinto o tocá el mapa.'; }
+  catch(e){ $("cvRes").innerHTML='⚠️ No pude buscarla. Tocá el mapa donde está el pasajero.'; } }
+function limpiarCv(){ ["cvDir","cvNom","cvTel","cvNota","cvMov"].forEach(i=>$(i).value=""); $("cvHist").innerHTML=""; $("cvRes").textContent=""; if(cvMk){ cvMk.remove(); cvMk=null; } cvPt=null; }
+function abrirCv(){ $("cv").classList.remove("hidden"); mapa(); setTimeout(()=>cvM.invalidateSize(),50); geo().catch(()=>{}); $("cvMsg").textContent=""; $("cvTel").focus(); window.scrollTo(0,0); }
+$("cvAbrir").onclick = () => $("cv").classList.contains("hidden") ? abrirCv() : $("cv").classList.add("hidden");
+$("cvCerrar").onclick = () => { $("cv").classList.add("hidden"); limpiarCv(); };
+document.addEventListener("keydown", e => { if(e.key==="F2"){ e.preventDefault(); abrirCv(); } });
+$("cvBuscar").onclick = buscar; $("cvDir").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); buscar(); } });
+$("cvTel").addEventListener("input", () => { clearTimeout(cvHT); const t=$("cvTel").value.replace(/\D/g,""), box=$("cvHist"); if(t.length<8){ box.innerHTML=""; return; }
+  cvHT=setTimeout(async()=>{ box.innerHTML='<span style="color:#5b6b85">Buscando sus direcciones…</span>';
+    try{ const d=await rpc("sala_tel_dirs",{p_clave:clave,p_tel:t}); if(t!==$("cvTel").value.replace(/\D/g,"")) return;
+      cvHD=(d&&d.dirs)||[]; if(d&&d.nombre&&!$("cvNom").value.trim()) $("cvNom").value=d.nombre;
+      box.innerHTML = !cvHD.length ? '<span style="color:#5b6b85">No pidió antes desde este número. Escribí la dirección (queda guardada para la próxima).</span>'
+        : '<span style="color:#1e8449;font-weight:700">Ya pidió antes, tocá dónde está ahora: </span>' + cvHD.map((x,i)=>`<button type="button" data-cvh="${i}">📍 ${esc(x.dir)} <span style="color:#5b6b85;font-size:11px">· ${x.n} ${x.n>1?"veces":"vez"} · ${esc(x.ult||"")}</span></button>`).join("");
+    }catch(e){ box.innerHTML=""; } },400); });
+$("cvHist").addEventListener("click", e => { const b=e.target.closest("[data-cvh]"); if(!b) return; const x=cvHD[+b.dataset.cvh]; if(!x) return;
+  $("cvDir").value=x.dir; $("cvHist").querySelectorAll("[data-cvh]").forEach(o=>o.style.background=o===b?"#e6f4e6":"#fff");
+  if(x.lat!=null&&x.lng!=null) marcar(+x.lat,+x.lng,x.dir); else buscar(); });
+$("cvEnviar").onclick = async () => { const m=$("cvMsg"); m.style.color="#c0392b";
+  if(!$("cvDir").value.trim()){ m.textContent="Falta la dirección."; return; }
+  if(!cvPt){ m.textContent="Tocá 🔎 Buscar o marcá el punto en el mapa."; return; }
+  if($("cvNom").value.trim().length<2){ m.textContent="Falta el nombre."; return; }
+  $("cvEnviar").disabled=true; m.style.color="#5b6b85"; m.textContent="Enviando…";
+  try{ const d=await rpc("sala_cargar",{p_clave:clave,p_nombre:$("cvNom").value,p_tel:$("cvTel").value,p_lat:cvPt.lat,p_lng:cvPt.lng,p_dir:$("cvDir").value.trim(),p_nota:$("cvNota").value,p_movil:$("cvMov").value||null});
+    if(d&&d.ok){ m.style.color="#1e8449"; m.textContent = d.estado==="central" ? "⚠️ Cargado, pero no hay móviles de la app libres: quedó en rojo para pasarlo por iTrack." : ("✅ Enviado"+(d.movil_ofrecido?" · se le está ofreciendo al "+d.movil_ofrecido:"")+"."); limpiarCv(); cargarVivo(); cargarDia(); }
+    else { m.textContent = d&&d.error==="ubicacion" ? "Esa dirección queda fuera de Rosario." : d&&d.error==="clave" ? "Se cerró la sesión, volvé a entrar." : "No se pudo cargar."; } }
+  catch(e){ m.textContent="Sin conexión."; }
+  $("cvEnviar").disabled=false; };
+
+/* ---------- Arranque ---------- */
+function salir(){ clave=""; st.set("obj_clave",""); $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("lErr").textContent="Volvé a entrar con la clave de la sala."; }
+let arrancado=false;
+function arrancar(){ $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("quien").textContent = "👤 " + (yo||pcNom());
+  cargarServ(); cargarVivo(); cargarDia(); if(!arrancado){ arrancado=true; setInterval(tick,5000); setInterval(cargarDia,60000); setInterval(pintarVivo,30000); } }
+if(clave) arrancar(); else { $("login").classList.remove("hidden"); $("lNom").value = yo||""; }
+</script>
+</body>
+</html>
