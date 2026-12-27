@@ -469,7 +469,7 @@ async function tick(){ if(mov && dni){ perfilChk(); faltasChk(); } miPos();
         mostrarAviso(o && !d.viaje ? null : urg || (d.viaje ? null : ofi)); }
       viaje = d.viaje; if(viaje && tabAct==="m") tab("t"); $("vVia").classList.toggle("hidden", !viaje); $("bOff").classList.toggle("hidden", !activo || !!viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
-        $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : "");
+        $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : ""); { let vb=document.getElementById("viaVou"); const mv=String(viaje.nota||"").match(/🎟️ VOUCHER \$([\d.]+)/u); if(!vb){ vb=document.createElement("div"); vb.id="viaVou"; vb.style.cssText="background:#fff4d6;border:3px solid #e0a800;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:17px;font-weight:800;color:#5d4300"; $("viaNom").after(vb); } vb.style.display=mv?"block":"none"; if(mv) vb.innerHTML="🎟️ ESTE PASAJERO TIENE UN VOUCHER DE $"+mv[1]+"<div style='font-size:15px;font-weight:600;margin-top:4px'>Al terminar, cobrale lo que marca el reloj MENOS $"+mv[1]+". Esa plata te la devuelve la empresa en la cobranza (se descuenta de tu abono).</div>"; }
         pintarMsgs(viaje); { const yaAv = (viaje.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||"")); const av = $("viaAvi"); const mostrar = viaje.wa && !yaAv && (viaje.estado==="aceptado"||viaje.estado==="llego"); av.classList.toggle("hidden", !mostrar); if(mostrar) av.textContent = viaje.estado==="aceptado" ? "📲 Cuando llegues tocá ✅ Llegué: así le avisa al pasajero. El sistema no le manda aviso." : "📲 Avisale al pasajero que llegaste: tocá 📍 Ya llegué."; } $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
         $("bLle").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bVCan").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bAbo").classList.toggle("hidden", viaje.estado === "abordo"); $("bFin").classList.toggle("hidden", viaje.estado !== "abordo"); $("bNoSub").classList.toggle("hidden", viaje.estado !== "llego"); }
       $("gps").textContent = pos ? "📍 Ubicación activa · " + (viaje ? "en viaje" : libre ? "te pueden llegar pedidos" : "no te llegan pedidos") : $("gps").textContent;
@@ -553,7 +553,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV="2026-12-27c";
+const APPV="2026-12-27d";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV="([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */

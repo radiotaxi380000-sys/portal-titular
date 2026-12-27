@@ -210,6 +210,7 @@ const pasado = p => !!p.pasado_en && (p.estado==="central"||p.estado==="reserva"
 const viejo = p => p.estado==="central" && !pasado(p) && !p.tomado_por && minDesde(p.creado) >= 3;
 const seFue = p => p.estado==="llego" && !!p.se_alejo;
 function avisos(p){ let h="";
+  { const mv=String(p.nota||"").match(/🎟️ VOUCHER \$([\d.]+)/u); if(mv) h += `<div class="aviso" style="background:#fff4d6;color:#5d4300;border:2px solid #e0a800">🎟️ VOUCHER $${mv[1]} · Si sale por iTrack, AVISALE AL CHOFER POR RADIO que le descuente $${mv[1]} del reloj (se lo devuelve la empresa en la cobranza).</div>`; }
   if(viejo(p)) h += `<div class="aviso" style="background:#c0392b;color:#fff">⏰ ESPERANDO HACE ${minDesde(p.creado)} MIN · ¡PASALO YA!</div>`;
   if(p.cedido_por) h += `<div class="aviso" style="background:#fff4d6;color:#5d4300">🅿️ Dáselo al 1° de la base ${esc((p.cedido_base||"").toUpperCase())} por iTrack · el ${esc(p.cedido_por)} avisó que hay uno adelante sin la app</div>`;
   if(pasado(p)) h += `<div class="aviso" style="background:#e8f0fe;color:#0b3d91">📨 Pasado por ${esc(p.pasado_por||"")} hace ${minDesde(p.pasado_en)} min · falta el móvil</div>`;
