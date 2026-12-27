@@ -189,12 +189,13 @@
           <div class="mpsec" style="display:flex;justify-content:space-between;align-items:center">📋 Pedidos <button id="cvAbrir" type="button" style="background:#1e8449;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer">➕ Cargar viaje</button></div>
           <div id="cvBox" class="hidden" style="border:2px solid #1e8449;border-radius:12px;padding:12px;margin-bottom:12px;background:#f3fbf6">
             <b>Cargar un viaje para los choferes de la app</b>
-            <div style="font-size:13px;color:#5b6b85;margin:2px 0 8px">Se le ofrece al móvil libre más cercano. Si nadie lo toma, vuelve acá en rojo.</div>
+            <div style="font-size:13px;color:#5b6b85;margin:2px 0 8px">Poné primero el teléfono: si ya pidió antes, tocás su dirección y listo. Se le ofrece al móvil libre más cercano; si nadie lo toma, vuelve acá en rojo para pasarlo por iTrack.</div>
+            <input id="cvTel" placeholder="📞 Teléfono del pasajero (primero esto: trae sus direcciones)" inputmode="tel" style="width:100%;box-sizing:border-box;padding:9px;border:2px solid #1e8449;border-radius:8px;font-size:15px;margin-bottom:4px">
+            <div id="cvHist" style="margin:0 0 8px"></div>
             <div style="display:flex;gap:6px"><input id="cvDir" placeholder="Dirección (ej.: Córdoba 1450)" style="flex:1;padding:8px;border:1px solid #c9d3e3;border-radius:8px"><button id="cvBuscar" type="button" style="padding:8px 12px;border-radius:8px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-weight:700;cursor:pointer">🔎 Buscar</button></div>
             <div id="cvRes" style="font-size:13px;margin:6px 0"></div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
               <input id="cvNom" placeholder="Nombre del pasajero" style="padding:8px;border:1px solid #c9d3e3;border-radius:8px">
-              <input id="cvTel" placeholder="Teléfono" inputmode="tel" style="padding:8px;border:1px solid #c9d3e3;border-radius:8px">
               <input id="cvNota" placeholder="Nota (destino, valijas, etc.)" style="padding:8px;border:1px solid #c9d3e3;border-radius:8px">
               <input id="cvMov" placeholder="Móvil preferido (opcional)" inputmode="numeric" style="padding:8px;border:1px solid #c9d3e3;border-radius:8px">
             </div>
@@ -752,7 +753,7 @@ $("lbBtn").onclick = () => { const t = $("lbTxt").value.trim(); if(t.length < 5)
 document.addEventListener("click", async e => { const b = e.target.closest("[data-lbborrar]"); if(!b) return; if(!confirm("¿Borrar esta novedad del libro?")) return;
   b.disabled = true; try{ await rpc("turno_nota_borrar",{p_clave:clave,p_id:Number(b.dataset.lbborrar)}); }catch(err){} cargar(); });
 /* ---------- Versión: latido y actualización sola ---------- */
-const VERSION = "2026-12-27a";
+const VERSION = "2026-12-27b";
 function latido(){ if(clave) rpc("panel_latido",{p_clave:clave,p_pc:yo,p_version:VERSION}).catch(()=>{}); }
 setInterval(latido, 5*60000); setTimeout(latido, 5000);
 async function buscarVersion(){
@@ -1032,7 +1033,7 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
    cvMP=(async()=>{ if(!window.mGeo) await cargarJs("../pedir/router.js"); if(!window.ROSARIO_MAPA) await cargarJs("../pedir/rosario-mapa.js"); cvM=mapaPreparar(window.ROSARIO_MAPA); return cvM; })().catch(e=>{ cvMP=null; throw e; }); return cvMP; }
  function marcar(lat,lng,txt){ cvPt={lat,lng}; if(mpM&&window.L){ if(!cvMk){ cvMk=L.marker([lat,lng],{draggable:true}).addTo(mpM); cvMk.on("dragend",()=>{const q=cvMk.getLatLng(); cvPt={lat:q.lat,lng:q.lng}; g("cvRes").innerHTML="📍 Punto movido a mano en el mapa.";}); } else cvMk.setLatLng([lat,lng]); mpM.setView([lat,lng],16); }
    g("cvRes").innerHTML="📍 "+txt+' <span style="color:#5b6b85">(si no es ahí, arrastrá el pin azul en el mapa)</span>'; }
- g("cvAbrir").onclick=()=>{ cvMapa().catch(()=>{}); g("cvBox").classList.toggle("hidden"); g("cvMsg").textContent=""; g("cvDir").focus(); };
+ g("cvAbrir").onclick=()=>{ cvMapa().catch(()=>{}); g("cvBox").classList.toggle("hidden"); g("cvMsg").textContent=""; g("cvTel").focus(); };
  g("cvCerrar").onclick=()=>{ g("cvBox").classList.add("hidden"); if(cvMk){ cvMk.remove(); cvMk=null; } cvPt=null; };
  async function buscar(){ const q=g("cvDir").value.trim(); if(!q) return; g("cvRes").textContent="Buscando…"; cvPt=null;
    try{ const M=await cvMapa(); const r=mGeo(M,q); marcar(M.lat[r.i]/1e5, M.lon[r.i]/1e5, r.txt); return; }
@@ -1042,6 +1043,20 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
      if(r&&r[0]) marcar(+r[0].lat,+r[0].lon,r[0].display_name.split(",").slice(0,3).join(","));
      else g("cvRes").innerHTML='⚠️ No la encontré. Probá escribirla distinto, o <b>hacé clic en el mapa</b> donde está el pasajero.'; }
    catch(e){ g("cvRes").innerHTML='⚠️ No pude buscarla. <b>Hacé clic en el mapa</b> donde está el pasajero.'; } }
+ /* Direcciones anteriores del pasajero por teléfono (a pedido de Daniel) */
+ let cvHT=null, cvHD=[];
+ function cvHist(){ clearTimeout(cvHT); const t=g("cvTel").value.replace(/\D/g,""); const box=g("cvHist");
+   if(t.length<8){ box.innerHTML=""; return; }
+   cvHT=setTimeout(async()=>{ box.innerHTML='<span style="font-size:13px;color:#5b6b85">Buscando sus direcciones…</span>';
+     try{ const d=await rpc("sala_tel_dirs",{p_clave:clave,p_tel:t}); if(t!==g("cvTel").value.replace(/\D/g,"")) return;
+       cvHD=(d&&d.dirs)||[]; if(d&&d.nombre&&!g("cvNom").value.trim()) g("cvNom").value=d.nombre;
+       if(!cvHD.length){ box.innerHTML='<span style="font-size:13px;color:#5b6b85">No pidió antes desde este número. Escribí la dirección abajo (queda guardada para la próxima).</span>'; return; }
+       box.innerHTML='<div style="font-size:13px;color:#1e8449;font-weight:700;margin-bottom:4px">Ya pidió antes. Tocá la dirección donde está ahora:</div>'+cvHD.map((x,i)=>'<button type="button" data-cvh="'+i+'" style="display:block;width:100%;text-align:left;margin:3px 0;padding:8px 10px;border:1px solid #1e8449;border-radius:8px;background:#fff;cursor:pointer;font-size:14px">📍 '+esc(x.dir)+' <span style="color:#5b6b85;font-size:12px">· '+x.n+(x.n>1?' veces':' vez')+' · última '+esc(x.ult||"")+'</span></button>').join("")+'<div style="font-size:12px;color:#5b6b85">¿Está en otro lado? Escribí la dirección nueva abajo.</div>';
+     }catch(e){ box.innerHTML=""; } },400); }
+ g("cvTel").addEventListener("input",cvHist);
+ g("cvHist").addEventListener("click",e=>{ const b=e.target.closest("[data-cvh]"); if(!b) return; const x=cvHD[+b.dataset.cvh]; if(!x) return;
+   g("cvDir").value=x.dir; g("cvHist").querySelectorAll("[data-cvh]").forEach(o=>o.style.background=o===b?"#e6f4e6":"#fff");
+   if(x.lat!=null&&x.lng!=null){ cvMapa().catch(()=>{}); marcar(+x.lat,+x.lng,x.dir); } else buscar(); });
  g("cvBuscar").onclick=buscar; g("cvDir").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); buscar(); } });
  const engancharMapa=setInterval(()=>{ if(mpM){ clearInterval(engancharMapa); mpM.on("click",e=>{ if(!g("cvBox").classList.contains("hidden")) marcar(e.latlng.lat,e.latlng.lng,"Punto marcado en el mapa."); }); } },1000);
  g("cvEnviar").onclick=async()=>{ const m=g("cvMsg"); m.style.color="#c0392b";
@@ -1051,7 +1066,7 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
    g("cvEnviar").disabled=true; m.style.color="#5b6b85"; m.textContent="Enviando…";
    try{ const d=await rpc("sala_cargar",{p_clave:clave,p_nombre:g("cvNom").value,p_tel:g("cvTel").value,p_lat:cvPt.lat,p_lng:cvPt.lng,p_dir:g("cvDir").value.trim(),p_nota:g("cvNota").value,p_movil:g("cvMov").value||null});
      if(d&&d.ok){ m.style.color="#1e8449"; m.textContent = d.estado==="central" ? "⚠️ Cargado, pero no hay móviles de la app libres: queda en rojo para despacharlo por radio." : ("✅ Enviado"+(d.movil_ofrecido?(" · se le está ofreciendo al "+d.movil_ofrecido):"")+". Seguilo en la lista.");
-       ["cvDir","cvNom","cvTel","cvNota","cvMov"].forEach(i=>g(i).value=""); g("cvRes").textContent=""; if(cvMk){ cvMk.remove(); cvMk=null; } cvPt=null; if(window.mpCargar) mpCargar(); }
+       ["cvDir","cvNom","cvTel","cvNota","cvMov"].forEach(i=>g(i).value=""); g("cvHist").innerHTML=""; g("cvRes").textContent=""; if(cvMk){ cvMk.remove(); cvMk=null; } cvPt=null; if(window.mpCargar) mpCargar(); }
      else { m.style.color="#c0392b"; m.textContent = d&&d.error==="ubicacion" ? "Esa dirección queda fuera de Rosario." : d&&d.error==="clave" ? "Se cerró la sesión, volvé a entrar." : "No se pudo cargar."; } }
    catch(e){ m.style.color="#c0392b"; m.textContent="Sin conexión."; }
    g("cvEnviar").disabled=false; };
