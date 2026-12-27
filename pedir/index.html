@@ -146,7 +146,7 @@ details.mas summary{color:var(--texto);font-size:15px}
     <div class="puntos" id="recDir"></div>
     <div class="puntos" id="recDes"></div>
     <div id="precio" class="hidden" style="background:#eef4ff;border-radius:12px;padding:12px;margin-top:10px"></div>
-        <div class="seg2"><button type="button" id="cAhora" class="on">Ahora</button><button type="button" id="cRes">📅 Reservar</button></div>
+        <div id="vouBox" class="hidden" style="margin:10px 0;background:linear-gradient(135deg,#fff8e1,#ffecb3);border:2px dashed #e0a800;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center"><div style="font-size:38px">🎟️</div><div><div style="font-weight:900;font-size:19px;color:#5d4300">Tenés un voucher de <span id="vouM"></span></div><div style="font-size:14px;color:#6b5400;margin-top:2px">Se descuenta de lo que marque el reloj en tu próximo viaje. Regalo de la 380. Vence el <span id="vouV"></span>.</div></div></div> <div class="seg2"><button type="button" id="cAhora" class="on">Ahora</button><button type="button" id="cRes">📅 Reservar</button></div>
     <label id="lRes" class="hidden">Día y hora<input id="fRes" type="datetime-local"></label>
     <details class="mas"><summary>Más opciones (chofer, quién viaja, mascota, valijas, pago…)</summary>
       <label>Tarifa<select id="fTar"><option value="1">Común</option><option value="2">Jubilados, fuerzas y salud</option></select></label>
@@ -184,6 +184,7 @@ details.mas summary{color:var(--texto);font-size:15px}
   </div>
 
   <div id="vEst" class="hidden">
+  <div id="vouEst" class="hidden" style="margin:0 0 12px;background:linear-gradient(135deg,#fff8e1,#ffecb3);border:2px dashed #e0a800;border-radius:16px;padding:12px 14px;text-align:center;font-weight:800;color:#5d4300">🎟️ Tu voucher de <span id="vouEM"></span> se aplica a este viaje: el chofer te lo descuenta del reloj.</div>
     <div id="avP" class="hidden" style="margin:0 0 12px;background:#fff4d6;border:3px solid #e0a800;border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.35;text-align:center">
       <b style="font-size:18px">🔔 ¿Te avisamos cuando salga y cuando llegue tu taxi?</b><br><span style="font-size:14px">Te suena en el celu aunque cierres esta pantalla.</span>
       <button class="btn pri" id="bAvP" style="margin-top:10px;padding:16px;font-size:20px;font-weight:800;background:#e67e22;border:0;animation:avLat 1.6s infinite">🔔 SÍ, AVISAME</button>
@@ -263,6 +264,14 @@ let ped = null; try{ ped = JSON.parse(st.get("pd_actual")||"null"); }catch(e){}
 let VISTA = false;
 { const q = new URLSearchParams(location.search); if(q.get("p") && q.get("t")){ ped = {id:q.get("p"), token:q.get("t")}; VISTA = q.get("s") === "1"; if(!VISTA) st.set("pd_actual", JSON.stringify(ped)); } }
 $("fNom").value = st.get("pd_nom") || ""; $("fTel").value = st.get("pd_tel") || "";
+/* Voucher de regalo (a pedido de Daniel): si el celular tiene uno, se muestra */
+let VOU=null; const plataV = n => "$ " + Math.round(n).toLocaleString("es-AR");
+async function vouVer(){ const t=String($("fTel").value||"").replace(/\D/g,""); if(t.length<10){ VOU=null; $("vouBox").classList.add("hidden"); return; }
+  try{ const d=await rpc("voucher_info",{p_tel:t}); VOU = d && d.monto ? d : null; }catch(e){ VOU=null; }
+  $("vouBox").classList.toggle("hidden", !VOU); if(VOU){ $("vouM").textContent=plataV(VOU.monto); $("vouV").textContent=VOU.vence; $("vouEM").textContent=plataV(VOU.monto); }
+  try{ $("vouEst").classList.toggle("hidden", !(VOU && ped)); }catch(e){} }
+$("fTel").addEventListener("input", () => { clearTimeout(window.__vT); window.__vT=setTimeout(vouVer,600); });
+setTimeout(vouVer, 800);
 
 mapa.on("move", () => { if(!ped) yo.setLatLng(mapa.getCenter()); });
 /* ---------- Dirección automática (desde el GPS o el punto del mapa) ---------- */
@@ -381,7 +390,7 @@ $("bPedir").onclick = async () => {
   $("bPedir").disabled = false;
 };
 
-function mostrarEstado(){ try{ $("gripT").style.display = "none"; }catch(e){}  if("PushManager" in window && "Notification" in window && Notification.permission !== "denied"){ $("avP").classList.remove("hidden"); if(Notification.permission === "granted") setTimeout(() => avisosP(false), 300); } setTimeout(() => mapa.invalidateSize(), 60); $("vPedir").classList.add("hidden"); $("vEst").classList.remove("hidden"); capa.clearLayers(); yo.dragging.disable(); }
+function mostrarEstado(){ try{ setTimeout(vouVer,300); }catch(e){} try{ $("gripT").style.display = "none"; }catch(e){}  if("PushManager" in window && "Notification" in window && Notification.permission !== "denied"){ $("avP").classList.remove("hidden"); if(Notification.permission === "granted") setTimeout(() => avisosP(false), 300); } setTimeout(() => mapa.invalidateSize(), 60); $("vPedir").classList.add("hidden"); $("vEst").classList.remove("hidden"); capa.clearLayers(); yo.dragging.disable(); }
 function calificar(mv){ const box = $("eCalif"); box.dataset.m = mv; box.classList.remove("hidden"); }
 function fin(txt){ $("avP").classList.add("hidden"); setTimeout(() => mapa.invalidateSize(), 60); ["eBus","eOk","eCen","eRes"].forEach(i => $(i).classList.add("hidden")); $("eFin").classList.remove("hidden"); $("eFinT").textContent = txt; $("bCanc").classList.add("hidden"); $("bOtro").classList.remove("hidden"); if(!VISTA) st.set("pd_actual", null); ped = null; }
 let ultimo = "", fotoDe = null, ultMovil = null;
