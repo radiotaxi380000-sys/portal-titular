@@ -70,6 +70,14 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
   <div id="lErr" style="color:#c0392b;margin-top:8px"></div>
 </div>
 
+<div id="turnoOv" class="hidden" style="position:fixed;inset:0;background:#0b3d91e6;z-index:999;display:flex;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:14px;padding:22px;max-width:380px;width:92%;text-align:center">
+    <div style="font-size:20px;font-weight:900;color:#0b3d91" id="turnoT">Cambio de turno</div>
+    <div style="color:#5b6577;margin:6px 0 10px">¿Quién está ahora en esta PC?</div>
+    <input id="turnoN" placeholder="Tu nombre" style="width:100%;padding:10px;font-size:16px;border:2px solid #0b3d91;border-radius:8px">
+    <button class="btn a" id="turnoB" style="width:100%;padding:11px;margin-top:10px;font-size:15px">Empezar mi turno</button>
+  </div>
+</div>
 <div id="app" class="hidden">
 <header>
   <div class="logo"><span>380</span>Pedidos</div>
@@ -78,7 +86,7 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
   <button class="btn v" id="cvAbrir">➕ Cargar viaje <small>(F2)</small></button>
   <div class="esp"></div>
   <div id="act" style="font-size:12px;opacity:.9"></div>
-  <div id="quien" style="font-size:12px"></div>
+  <button class="btn" id="bQuien" title="Cambiar de operador">👤 <span id="quien"></span> · cambiar</button>
   <a href="../objetos/" target="_blank">Central completa ↗</a>
 </header>
 <main>
@@ -164,7 +172,7 @@ document.addEventListener("click", () => { const a=audio(); if(a && a.state==="s
 async function probar(c){ try{ const d = await rpc("sala_mapa",{p_clave:c}); return d && !d.error; }catch(e){ return null; } }
 $("lBtn").onclick = async () => { const n=$("lNom").value.trim(), c=$("lCla").value; if(n.length<2){ $("lErr").textContent="Poné tu nombre."; return; }
   $("lErr").textContent="Entrando…"; const ok = await probar(c); if(ok===null){ $("lErr").textContent="Sin conexión."; return; } if(!ok){ $("lErr").textContent="La clave no es correcta."; return; }
-  clave=c; yo=n; st.set("obj_clave",c); st.set("obj_yo",n); arrancar(); };
+  clave=c; yo=n; st.set("obj_clave",c); st.set("obj_yo",n); st.set("ped_turno",turnoAct().key); arrancar(); };
 $("lCla").addEventListener("keydown", e => { if(e.key==="Enter") $("lBtn").click(); });
 
 /* ---------- Pedidos en vivo ---------- */
@@ -348,10 +356,19 @@ $("cvEnviar").onclick = async () => { const m=$("cvMsg"); m.style.color="#c0392b
   catch(e){ m.textContent="Sin conexión."; }
   $("cvEnviar").disabled=false; };
 
+/* ---------- Turnos: a las 6, 14 y 22 pide quién está ---------- */
+function turnoAct(){ const d=new Date(), h=d.getHours(); let ini = h>=22 ? 22 : h>=14 ? 14 : h>=6 ? 6 : 22; const base=new Date(d); if(h<6) base.setDate(base.getDate()-1);
+  return {key: base.toISOString().slice(0,10)+"-"+ini, nombre: ini===6?"mañana (6 a 14)":ini===14?"tarde (14 a 22)":"noche (22 a 6)"}; }
+function pedirTurno(forzar){ const t=turnoAct(); if(!forzar && st.get("ped_turno")===t.key) return; $("turnoT").textContent = forzar ? "Cambiar de operador" : "Empieza el turno " + t.nombre; $("turnoN").value=""; $("turnoOv").classList.remove("hidden"); setTimeout(()=>$("turnoN").focus(),50); }
+$("turnoB").onclick = () => { const n=$("turnoN").value.trim(); if(n.length<2){ $("turnoN").focus(); return; } yo=n; st.set("obj_yo",n); st.set("ped_turno",turnoAct().key); $("quien").textContent=n; $("turnoOv").classList.add("hidden"); };
+$("turnoN").addEventListener("keydown", e => { if(e.key==="Enter") $("turnoB").click(); });
+$("bQuien").onclick = () => pedirTurno(true);
+setInterval(() => { if(clave) pedirTurno(false); }, 30000);
+
 /* ---------- Arranque ---------- */
 function salir(){ clave=""; st.set("obj_clave",""); $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("lErr").textContent="Volvé a entrar con la clave de la sala."; }
 let arrancado=false;
-function arrancar(){ $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("quien").textContent = "👤 " + (yo||pcNom());
+function arrancar(){ $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("quien").textContent = yo||pcNom(); pedirTurno(false);
   cargarServ(); cargarVivo(); cargarDia(); if(!arrancado){ arrancado=true; setInterval(tick,5000); setInterval(cargarDia,60000); setInterval(pintarVivo,30000); } }
 if(clave) arrancar(); else { $("login").classList.remove("hidden"); $("lNom").value = yo||""; }
 </script>
