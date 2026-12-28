@@ -121,8 +121,8 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
       <select id="cvCho"><option value="">Chofer indistinto</option><option value="mujer">Prefiere mujer</option><option value="hombre">Prefiere hombre</option></select>
     </div>
     <div class="fila" style="margin-top:6px">
-      <label class="ck" style="background:#f3e8ff;border-radius:8px;padding:4px 8px;font-weight:700;color:#6b21a8"><input type="checkbox" id="cvReserva"> 📅 Reserva / anticipado</label>
-      <span id="cvResBox" class="hidden" style="display:inline-flex;gap:6px;align-items:center"><input type="date" id="cvResD"> <input type="time" id="cvResH" step="300"></span>
+      <label class="ck" style="background:#f3e8ff;border-radius:8px;padding:4px 8px;font-weight:700;color:#6b21a8"><input type="checkbox" id="cvReserva" autocomplete="off"> 📅 Reserva / anticipado</label>
+      <span id="cvResBox" class="hidden" style="display:inline-flex;gap:6px;align-items:center"><b>Día</b> <input type="date" id="cvResD"> <b>Hora</b> <input type="time" id="cvResH" step="300"></span>
       <input id="cvNota" placeholder="Comentario (timbre, esquina…)" style="flex:1;min-width:220px">
       <select id="cvCant" title="Cuántos autos pide con este mismo teléfono" style="font-weight:700"><option value="1">🚕 1 auto</option><option value="2">🚕🚕 2 autos</option><option value="3">3 autos</option><option value="4">4 autos</option><option value="5">5 autos</option><option value="6">6 autos</option></select>
       <input id="cvMov" placeholder="Móvil pref." inputmode="numeric" style="width:100px">
@@ -179,6 +179,19 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
   </div>
 </div>
 <footer>Pedidos 380 · una locura de Dani 🚕</footer>
+</div>
+
+<!-- Buscar viajes viejos por dirección, teléfono, nombre o móvil (a pedido de Daniel) -->
+<div id="bsM" class="hidden" style="position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding-top:40px">
+ <div style="background:#fff;border-radius:14px;width:min(920px,96vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35)">
+  <div style="display:flex;gap:8px;align-items:center;padding:14px;border-bottom:1px solid #e3e8f0">
+   <b style="font-size:17px;color:#0b3d91;white-space:nowrap">🔎 Buscar viaje</b>
+   <input id="bsQ" placeholder="Dirección, teléfono, nombre o número de móvil" style="flex:1;font-size:17px;padding:9px 12px;border:2px solid #0b3d91;border-radius:10px">
+   <select id="bsD" style="font-size:15px;padding:8px;border-radius:8px"><option value="2">Hoy y ayer</option><option value="7" selected>7 días</option><option value="30">30 días</option><option value="90">90 días</option></select>
+   <button id="bsGo" class="btn v">Buscar</button><button id="bsX" class="btn" style="background:#eef1f6;color:#333">✕</button>
+  </div>
+  <div id="bsR" style="overflow:auto;padding:10px 14px"><div style="color:#5b6577">Escribí la dirección que reclama el pasajero (por ejemplo "entre rios 4339") y apretá Enter. Muestra qué móvil fue, a qué hora llegó y si subió el pasajero.</div></div>
+ </div>
 </div>
 
 <script>
@@ -665,7 +678,7 @@ $("bsM").addEventListener("click",e=>{ if(e.target.id==="bsM") bsCerrar(); });
 document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey) && (e.key==="b"||e.key==="B")){ e.preventDefault(); bsAbrir(); } else if(e.key==="Escape" && !$("bsM").classList.contains("hidden")) bsCerrar(); });
 
 /* ---------- Versión: se actualiza sola cuando hay cambios ---------- */
-const VERSION = "2026-12-27d";
+const VERSION = "2026-12-27e";
 setInterval(async()=>{ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const VERSION = "([^"]+)"/); if(!m||m[1]===VERSION) return;
   const ab=[...document.querySelectorAll('[id$="M"],[id^="m"]')].some(x=>x.offsetParent!==null && getComputedStyle(x).position==="fixed");
   if(ab || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return; location.reload(); }catch(e){} }, 5*60000);
@@ -675,17 +688,5 @@ $("cvReserva").addEventListener("change",()=>{ const on=$("cvReserva").checked; 
   if(on && !$("cvResD").value){ const d=new Date(Date.now()+86400000); $("cvResD").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); } });
 </script>
 
-<!-- Buscar viajes viejos por dirección, teléfono, nombre o móvil (a pedido de Daniel) -->
-<div id="bsM" class="hidden" style="position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding-top:40px">
- <div style="background:#fff;border-radius:14px;width:min(920px,96vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.35)">
-  <div style="display:flex;gap:8px;align-items:center;padding:14px;border-bottom:1px solid #e3e8f0">
-   <b style="font-size:17px;color:#0b3d91;white-space:nowrap">🔎 Buscar viaje</b>
-   <input id="bsQ" placeholder="Dirección, teléfono, nombre o número de móvil" style="flex:1;font-size:17px;padding:9px 12px;border:2px solid #0b3d91;border-radius:10px">
-   <select id="bsD" style="font-size:15px;padding:8px;border-radius:8px"><option value="2">Hoy y ayer</option><option value="7" selected>7 días</option><option value="30">30 días</option><option value="90">90 días</option></select>
-   <button id="bsGo" class="btn v">Buscar</button><button id="bsX" class="btn" style="background:#eef1f6;color:#333">✕</button>
-  </div>
-  <div id="bsR" style="overflow:auto;padding:10px 14px"><div style="color:#5b6577">Escribí la dirección que reclama el pasajero (por ejemplo "entre rios 4339") y apretá Enter. Muestra qué móvil fue, a qué hora llegó y si subió el pasajero.</div></div>
- </div>
-</div>
 </body>
 </html>
