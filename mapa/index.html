@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b3d91">
+<title>Mapa 380</title>
+<link rel="icon" href="../icono-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef2f8;color:#14213d}
+.hidden{display:none!important}
+#login{max-width:340px;margin:60px auto;background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 10px #0002}
+#login input{width:100%;padding:9px;margin:6px 0;border:1px solid #c9d3e3;border-radius:8px;font-size:15px}
+#app{height:100%;display:flex;flex-direction:column}
+header{background:#0b3d91;color:#fff;display:flex;align-items:center;gap:8px;padding:6px 10px;flex-wrap:wrap}
+header .logo{font-weight:900;font-size:17px;display:flex;align-items:center;gap:8px;margin-right:4px}
+header img{height:32px;width:32px;border-radius:50%;background:#fff}
+.btn{border:0;border-radius:7px;padding:7px 11px;font:700 13px system-ui;cursor:pointer;background:#e9eef7;color:#14213d}
+.btn.a{background:#0b3d91;color:#fff}
+.btn:focus-visible,.fil:focus-visible,input:focus-visible{outline:3px solid #ffcf4d;outline-offset:1px}
+.fil{border:1px solid #6f8fc9;background:#26509f;color:#fff;border-radius:7px;padding:6px 10px;font:700 13px system-ui;cursor:pointer}
+.fil[aria-pressed="true"]{background:#fff;color:#0b3d91;border-color:#fff}
+header input{padding:7px 9px;border:0;border-radius:7px;font-size:14px}
+#act{margin-left:auto;font-size:12px}
+#act.mal{background:#c0392b;border-radius:6px;padding:4px 8px;font-weight:800}
+#cuerpo{flex:1;display:flex;min-height:0}
+#mapa{flex:1;min-width:0;z-index:1}
+aside{width:300px;background:#fff;border-left:1px solid #c9d3e3;overflow:auto;display:flex;flex-direction:column}
+aside h2{margin:0;font-size:13px;background:#dfe6f2;color:#0b3d91;padding:7px 10px;position:sticky;top:0;z-index:2}
+.it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #edf1f7;background:#fff;padding:7px 10px;font:14px system-ui;color:#14213d;cursor:pointer}
+.it:hover,.it:focus-visible{background:#f0f5ff}
+.it small{color:#5b6577;font-size:12px}
+.vacio{padding:10px;color:#5b6577}
+.pt{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#ficha{border-bottom:3px solid #0b3d91;padding:10px;background:#f7faff}
+#ficha .m{font-size:22px;font-weight:900;color:#0b3d91}
+#ficha table{width:100%;border-collapse:collapse;margin:6px 0}
+#ficha td{padding:3px 0;vertical-align:top}
+#ficha td:first-child{color:#5b6577;width:92px}
+.acc{display:flex;gap:6px;flex-wrap:wrap}
+.mv{display:flex;flex-direction:column;align-items:center;width:44px}
+.mv .p{width:20px;height:20px;position:relative}
+.mv .c{position:absolute;inset:3px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #14213d}
+.mv .f{position:absolute;left:6px;top:-6px;width:0;height:0;border:4px solid transparent;border-bottom:7px solid #14213d;transform-origin:4px 16px}
+.mv b{background:#fff;border:1px solid #14213d;border-radius:5px;padding:0 4px;font:700 11px/14px system-ui;color:#14213d;margin-top:1px}
+.mv.sel b{background:#ffcf4d}
+.mv.sos .c{background:#c0392b!important;box-shadow:0 0 0 5px #c0392b88}
+.ped{background:#c0392b;color:#fff;border:2px solid #fff;border-radius:14px;font:800 12px/20px system-ui;text-align:center;box-shadow:0 2px 5px #0006;white-space:nowrap}
+.ped.ok{background:#0b3d91}
+.bs{background:#ffffffe8;border:1px solid #0b3d91;color:#0b3d91;border-radius:4px;padding:0 4px;font:700 11px/16px system-ui;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+.bs.con{background:#0b3d91;color:#fff}
+#sos{background:#c0392b;color:#fff;font-weight:900;padding:8px 12px;text-align:center;font-size:17px;border:0;width:100%;cursor:pointer}
+@media(max-width:760px){#cuerpo{flex-direction:column}aside{width:auto;height:42%;border-left:0;border-top:1px solid #c9d3e3}#act{margin-left:0}}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <h2 style="margin-top:0;color:#0b3d91">🗺️ Mapa 380</h2>
+  <label for="lCla" style="color:#5b6577">Entrá con la misma clave de la sala.</label>
+  <input id="lCla" placeholder="Clave de la sala" type="password">
+  <button class="btn a" id="lBtn" style="width:100%;padding:10px">Entrar</button>
+  <div id="lErr" role="alert" style="color:#c0392b;margin-top:8px"></div>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <div class="logo"><img src="../icono-192.png" alt="">Mapa 380</div>
+  <div id="fils" style="display:flex;gap:5px;flex-wrap:wrap" role="group" aria-label="Qué móviles ver">
+    <button class="fil" data-f="todos" aria-pressed="true">Todos <span></span></button>
+    <button class="fil" data-f="libres" aria-pressed="false"><i class="pt" style="background:#2fbf62"></i>Libres <span></span></button>
+    <button class="fil" data-f="ocupados" aria-pressed="false"><i class="pt" style="background:#f39c12"></i>Ocupados <span></span></button>
+    <button class="fil" data-f="sin" aria-pressed="false"><i class="pt" style="background:#9aa5b8"></i>Sin señal <span></span></button>
+  </div>
+  <form id="fMov" style="display:flex;gap:4px"><input id="qMov" aria-label="Buscar móvil" placeholder="Móvil" inputmode="text" autocomplete="off" style="width:80px"><button class="btn">Buscar</button></form>
+  <form id="fDir" style="display:flex;gap:4px"><input id="qDir" aria-label="Buscar dirección" placeholder="Dirección: ¿quién está cerca?" autocomplete="off" style="width:215px"><button class="btn">Buscar</button></form>
+  <button class="fil" id="bBas" aria-pressed="true">🅿️ Bases</button>
+  <button class="fil" id="bRos">Ver todo Rosario</button>
+  <div id="act" role="status"></div>
+</header>
+<button id="sos" class="hidden"></button>
+<div id="cuerpo">
+  <div id="mapa"></div>
+  <aside>
+    <div id="ficha" class="hidden"></div>
+    <div id="cerca" class="hidden"></div>
+    <h2>🔴 Pedidos en curso <span id="nPed"></span></h2>
+    <div id="lPed"></div>
+    <h2>🅿️ En las bases</h2>
+    <div id="lBas"></div>
+    <div class="vacio" style="font-size:12px">Se ven los móviles que tienen la app abierta. El resto de la flota se ve en AxsisCp.</div>
+  </aside>
+</div>
+</div>
+
+<script>
+const VERSION = "2026-12-28a";
+const SB_URL = "https://muemdhlrsjlmxvfraljp.supabase.co", SB_KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const st = { get(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+let clave = st.get("obj_clave");
+async function rpc(fn, body){ const r = await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",cache:"no-store",signal:(AbortSignal.timeout?AbortSignal.timeout(12000):undefined),headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body||{})}); if(!r.ok) throw new Error("http "+r.status); return r.json(); }
+const BASES = [["Hospital Provincial", -32.9563, -60.63034], ["Paseo del Bosque", -32.90845, -60.72262], ["Calle 1109 y Lagos", -32.96532, -60.66706], ["Godoy y Constitucion", -32.95693, -60.67796], ["Jose Paso y Alberdi", -32.91935, -60.68231], ["Rondeau y Gurruchaga", -32.90513, -60.68916], ["Cordoba y Ricchieri", -32.94203, -60.66285], ["Parana y 3 de Febrero", -32.94334, -60.69244], ["Salta y Francia", -32.93456, -60.66378], ["Gorriti y Avellaneda", -32.92336, -60.67516], ["Mitre y Tucuman", -32.94157, -60.6384], ["Baigorria y Gambartes", -32.89365, -60.70801], ["Junin y Camilo Aldao", -32.92713, -60.69647], ["Santa Fe y Liners", -32.93533, -60.69874], ["Unidas y 27 de Febrero", -32.95936, -60.71182], ["Wilde y Eva Peron", -32.92831, -60.73878], ["Hospital Carrasco", -32.94707, -60.68112], ["Plaza Alberdi", -32.89479, -60.69227], ["Carrefour", -32.90424, -60.72758], ["Ibarlucea y Avellaneda", -32.91845, -60.67394], ["Nuevo Heca", -32.95191, -60.67098], ["Pami 2", -32.91341, -60.67979], ["Cordoba y Servando Bayo", -32.93813, -60.68457], ["Jose Paso y Gambetta", -32.91987, -60.70062], ["Pellegrini y Liners", -32.94822, -60.69824], ["Moreno y San Luis", -32.9468, -60.65127], ["Ugarteche y Calasanz", -32.94086, -60.759], ["San Martin y Garay", -32.97477, -60.64374], ["Empleado de Comercio", -32.94165, -60.64132], ["Roque Saenz Peña", -32.9992, -60.6472], ["Santa Fe y Constitucion", -32.93873, -60.67333], ["Ayacucho y Regimiento 11", -32.99844, -60.63643], ["Peru y Juan Peron", -32.96731, -60.71009], ["Junin e Iguazu", -32.92683, -60.68579], ["Zeballos y Buenos Aires", -32.95609, -60.63488], ["Tucuman y España", -32.9403, -60.64532], ["Oroño y Tucuman", -32.93908, -60.65212], ["Pueyrredon y San Luis", -32.9456, -60.65802], ["Lagos y Segui", -32.97497, -60.66941], ["Dorrego y Zeballos", -32.95303, -60.65135], ["Genova y Alberdi", -32.9152, -60.68564], ["Corrientes y Riobamba", -32.96228, -60.64652], ["Rueda y Sarmiento", -32.97108, -60.64435], ["Ocampo y Buenos Aires", -32.96743, -60.63773], ["Necochea y Ayolas", -32.9793, -60.63181], ["San Martin y Ameghino", -32.98754, -60.64602], ["Arijon y Lagos", -33.00387, -60.67614], ["San Martin y Anchorena", -32.99777, -60.64824], ["27 y San Martin", -32.96786, -60.64202], ["Maipu y 27 de Febrero", -32.96809, -60.64073], ["Francia y 27", -32.9627, -60.67086], ["Travesia y Carballo", -32.92234, -60.68568], ["Junin y Formosa", -32.92699, -60.69126], ["Arijon y Cereseto", -33.0038, -60.67383], ["Corrientes y Pellegrini", -32.95656, -60.64506]];
+const COL = {libre:"#2fbf62", ocupado:"#f39c12", sin:"#9aa5b8"};
+const TXT = {libre:"Libre", ocupado:"Ocupado", sin:"Sin señal"};
+const EST = {reserva:"Reserva", buscando:"Buscando taxi en la app", aceptado:"En camino", llego:"En la puerta", central:"Para despachar"};
+const dirL = d => String(d||"").replace(/^(✍️|📍)\s*/u,"").replace(/\s*·\s*antes:.*$/,"").replace(/\s*\(aprox\.\)/,"").trim();
+const km = (a,b,c,d) => Math.hypot((a-c)*111.2,(b-d)*93.3);
+const kmT = k => k<1 ? Math.round(k*100)*10+" m" : k.toFixed(1).replace(".",",")+" km";
+const norm = s => String(s||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+const estado = t => (t.min||0)>=4 ? "sin" : t.libre ? "libre" : "ocupado";
+const hace = m => m<1 ? "recién" : m<60 ? "hace "+m+" min" : "hace "+Math.floor(m/60)+" h "+(m%60)+" min";
+
+let M=null, cMov, cPed, cBas, cX, T=[], P=[], B=[], SOS=[], mk={}, ant={}, rumbo={}, hist={}, filtro="todos", sel=null, seguir=false, verBases=true, punto=null, okAt=0, ocupado=false, okSos=0;
+
+/* ---------- Entrar ---------- */
+function salir(t){ clave=""; $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("lErr").textContent=t||""; }
+$("lBtn").onclick = async () => { const c=$("lCla").value; if(!c) return; $("lErr").textContent="Entrando…";
+  try{ const d=await rpc("sala_mapa",{p_clave:c}); if(!d||d.error){ $("lErr").textContent="La clave no es correcta."; return; } clave=c; st.set("obj_clave",c); $("lErr").textContent=""; arrancar(); }catch(e){ $("lErr").textContent="Sin conexión."; } };
+$("lCla").addEventListener("keydown", e => { if(e.key==="Enter") $("lBtn").click(); });
+
+/* ---------- Mapa ---------- */
+function crear(){ if(M) return; M=L.map("mapa",{zoomControl:true}).setView([-32.9468,-60.655],13);
+  const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(M);
+  const esri=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"© Esri, OpenStreetMap"});
+  let er=0; osm.on("tileerror",()=>{ if(++er===6){ M.removeLayer(osm); esri.addTo(M); } });
+  cBas=L.layerGroup().addTo(M); cPed=L.layerGroup().addTo(M); cMov=L.layerGroup().addTo(M); cX=L.layerGroup().addTo(M);
+  M.on("dragstart",()=>{ if(seguir){ seguir=false; pintarFicha(); } }); M.on("zoomend",pintarBases);
+  new ResizeObserver(()=>M.invalidateSize()).observe($("mapa")); }
+const enSos = m => SOS.some(x=>String(x.movil)===String(m));
+const pasa = t => filtro==="todos" || enSos(t.m) || String(t.m)===sel || estado(t)===({libres:"libre",ocupados:"ocupado",sin:"sin"})[filtro];
+function icono(t){ const e=estado(t), r=rumbo[t.m];
+  return L.divIcon({className:"",iconSize:[44,36],iconAnchor:[22,10],html:`<div class="mv${String(t.m)===sel?" sel":""}${enSos(t.m)?" sos":""}"><div class="p">${r!=null&&e!=="sin"?`<div class="f" style="transform:rotate(${r}deg)"></div>`:""}<div class="c" style="background:${COL[e]}"></div></div><b>${esc(t.m)}</b></div>`}); }
+function pintarMov(){ const ok=new Set();
+  T.forEach(t=>{ if(!pasa(t)) return; const k=String(t.m); ok.add(k); const ic=icono(t), h=ic.options.html;
+    if(!mk[k]){ mk[k]=L.marker([t.lat,t.lng],{icon:ic,title:"Móvil "+k+" · "+TXT[estado(t)]}).addTo(cMov); mk[k].on("click",()=>elegir(k,false)); mk[k]._h=h; }
+    else { mk[k].setLatLng([t.lat,t.lng]); if(mk[k]._h!==h){ mk[k].setIcon(ic); mk[k]._h=h; } }
+    mk[k].setZIndexOffset(enSos(k)?3000:k===sel?2000:estado(t)==="sin"?0:500); });
+  Object.keys(mk).forEach(k=>{ if(!ok.has(k)){ mk[k].remove(); delete mk[k]; } });
+  const n={todos:T.length,libres:0,ocupados:0,sin:0}; T.forEach(t=>n[{libre:"libres",ocupado:"ocupados",sin:"sin"}[estado(t)]]++);
+  document.querySelectorAll("[data-f]").forEach(b=>b.querySelector("span").textContent=n[b.dataset.f]); }
+function pintarBases(){ if(!M) return; cBas.clearLayers(); if(!verBases) return; const z=M.getZoom();
+  BASES.forEach(b=>{ const q=B.find(x=>norm(x.nombre)===norm(b[0])), n=q?(q.moviles||[]).length:0;
+    if(z<14 && !n){ L.circleMarker([b[1],b[2]],{radius:4,color:"#0b3d91",weight:1,fillColor:"#fff",fillOpacity:.9}).bindTooltip("Base "+esc(b[0])).addTo(cBas); return; }
+    L.marker([b[1],b[2]],{zIndexOffset:-500,icon:L.divIcon({className:"",iconSize:[0,0],html:`<span class="bs${n?" con":""}">${esc(b[0])}${n?" · "+n:""}</span>`})}).bindTooltip(n?q.moviles.map((m,i)=>(i+1)+"° "+esc(m)).join(" · "):"Sin móviles de la app").addTo(cBas); }); }
+const pedidosMapa = () => P.filter(p=>p.estado!=="abordo");
+function pintarPed(){ cPed.clearLayers(); const L1=pedidosMapa();
+  L1.forEach(p=>{ if(p.lat==null||p.lng==null) return; const c=p.estado==="central"||p.estado==="buscando";
+    L.marker([p.lat,p.lng],{zIndexOffset:1000,icon:L.divIcon({className:"",iconSize:[28,24],iconAnchor:[14,12],html:`<div class="ped${c?"":" ok"}">🙋</div>`})}).bindTooltip(esc(dirL(p.dir))+" · "+(EST[p.estado]||esc(p.estado))+(p.movil?" · móvil "+esc(p.movil):"")).on("click",()=>irPedido(p.id)).addTo(cPed); });
+  $("nPed").textContent="("+L1.length+")";
+  const h=L1.length?L1.map(p=>{ const c=p.estado==="central"||p.estado==="buscando"; return `<button class="it" data-ped="${esc(p.id)}" style="border-left:5px solid ${c?"#c0392b":"#0b3d91"}"><b>${esc(dirL(p.dir))}</b><br><small>${EST[p.estado]||esc(p.estado)}${p.movil?" · móvil "+esc(p.movil):""} · hace ${Math.max(0,Math.floor((Date.now()-new Date(p.creado))/60000))} min${p.lat==null?" · sin ubicación en el mapa":""}</small></button>`; }).join(""):'<div class="vacio">No hay pedidos en curso.</div>';
+  if($("lPed")._h!==h){ $("lPed").innerHTML=h; $("lPed")._h=h; }
+  const hb=B.length?B.map(b=>`<button class="it" data-bas="${esc(b.nombre)}"><b>${esc(b.nombre)}</b><br><small>${(b.moviles||[]).map((m,i)=>(i+1)+"° "+esc(m)).join(" · ")}</small></button>`).join(""):'<div class="vacio">No hay móviles de la app en las bases.</div>';
+  if($("lBas")._h!==hb){ $("lBas").innerHTML=hb; $("lBas")._h=hb; } }
+
+/* ---------- Un móvil ---------- */
+function elegir(m,centrar){ sel=String(m); const t=T.find(x=>String(x.m)===sel); pintarMov(); pintarFicha(); pintarX(); if(centrar&&t) M.setView([t.lat,t.lng],Math.max(16,M.getZoom())); }
+function soltar(){ sel=null; seguir=false; pintarMov(); pintarFicha(); pintarX(); }
+function pintarFicha(){ const f=$("ficha"); if(!sel){ f.classList.add("hidden"); return; } f.classList.remove("hidden");
+  const t=T.find(x=>String(x.m)===sel); if(!t){ f.innerHTML=`<div class="m">Móvil ${esc(sel)}</div><p>Dejó de reportar en la app.</p><button class="btn" data-x="cerrar">Cerrar</button>`; return; }
+  const v=P.find(p=>String(p.movil)===sel), b=B.find(x=>(x.moviles||[]).map(String).includes(sel)), e=estado(t);
+  f.innerHTML=`<div class="m">Móvil ${esc(sel)}</div><table>
+   <tr><td>Estado</td><td><i class="pt" style="background:${COL[e]}"></i><b>${TXT[e]}</b>${e==="sin"?" ("+(t.libre?"estaba libre":"estaba ocupado")+")":""}</td></tr>
+   <tr><td>Chofer</td><td>${esc(t.chofer||"—")}</td></tr>
+   <tr><td>Reportó</td><td>${hace(t.min||0)}</td></tr>
+   ${b?`<tr><td>Base</td><td>${esc(b.nombre)}, ${b.moviles.map(String).indexOf(sel)+1}° en la fila</td></tr>`:""}
+   ${v?`<tr><td>Viaje</td><td><b>${esc(dirL(v.dir))}</b><br>${v.estado==="abordo"?"Pasajero a bordo":(EST[v.estado]||"")}</td></tr>`:""}</table>
+   <div class="acc"><button class="btn a" data-x="seguir">${seguir?"Dejar de seguir":"Seguir"}</button><button class="btn" data-x="centrar">Centrar</button><button class="btn" data-x="cerrar">Cerrar</button></div>`; }
+function pintarX(){ if(!M) return; cX.clearLayers();
+  if(sel&&(hist[sel]||[]).length>1) L.polyline(hist[sel],{color:"#0b3d91",weight:4,opacity:.7,interactive:false}).addTo(cX);
+  const c=$("cerca"); if(!punto){ c.classList.add("hidden"); return; }
+  L.marker([punto.lat,punto.lng],{zIndexOffset:900,icon:L.divIcon({className:"",iconSize:[36,36],iconAnchor:[18,34],html:'<div style="font-size:32px;line-height:36px;text-align:center">📍</div>'})}).bindTooltip(esc(punto.txt)).addTo(cX);
+  const Lb=T.filter(t=>estado(t)==="libre").map(t=>({t,k:km(t.lat,t.lng,punto.lat,punto.lng)})).sort((a,b)=>a.k-b.k).slice(0,6);
+  Lb.slice(0,3).forEach(x=>L.polyline([[x.t.lat,x.t.lng],[punto.lat,punto.lng]],{color:"#1e8449",weight:2,dashArray:"5 6",interactive:false}).addTo(cX));
+  c.classList.remove("hidden");
+  c.innerHTML=`<h2>📍 Libres más cerca</h2><div style="padding:8px 10px"><b>${esc(punto.txt)}</b> <button class="btn" data-x="punto" style="padding:3px 8px">Quitar</button></div>`+(Lb.length?Lb.map(x=>`<button class="it" data-mov="${esc(x.t.m)}"><b>Móvil ${esc(x.t.m)}</b> · ${kmT(x.k)}<br><small>${esc(x.t.chofer||"")}</small></button>`).join("")+'<div class="vacio" style="font-size:12px">Distancia en línea recta. Respetá la fila de la base.</div>':'<div class="vacio">No hay libres con la app.</div>'); }
+function irPedido(id){ const p=P.find(x=>x.id===id); if(!p) return; if(p.lat==null){ avisar("Ese pedido no tiene ubicación en el mapa."); return; }
+  punto={lat:p.lat,lng:p.lng,txt:dirL(p.dir),id}; pintarX(); M.setView([p.lat,p.lng],15); }
+let avT; function avisar(t){ let d=$("av"); if(!d){ d=document.createElement("div"); d.id="av"; d.setAttribute("role","alert"); d.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:8px;font:700 14px system-ui;z-index:9999"; document.body.appendChild(d); } d.textContent=t; d.style.display="block"; clearTimeout(avT); avT=setTimeout(()=>d.style.display="none",3500); }
+
+/* ---------- Datos ---------- */
+async function cargar(){ if(!clave||ocupado) return; ocupado=true;
+  try{ const d=await rpc("sala_mapa",{p_clave:clave}); if(d&&d.error){ if(d.error==="clave") salir("La clave cambió. Volvé a entrar."); return; }
+    T=(d.taxis||[]).map(t=>({...t,lat:+t.lat,lng:+t.lng,min:+t.min||0})); P=d.pedidos||[]; B=d.bases||[]; okAt=Date.now();
+    T.forEach(t=>{ const a=ant[t.m]; if(a&&km(a[0],a[1],t.lat,t.lng)>.015){ rumbo[t.m]=Math.round((Math.atan2((t.lng-a[1])*93.3,(t.lat-a[0])*111.2)*180/Math.PI+360)%360); ant[t.m]=[t.lat,t.lng]; (hist[t.m]=hist[t.m]||[a]).push([t.lat,t.lng]); if(hist[t.m].length>400) hist[t.m].shift(); } else if(!a) ant[t.m]=[t.lat,t.lng]; });
+    if(punto&&punto.id&&!pedidosMapa().some(p=>p.id===punto.id)) punto=null;
+    pintarMov(); pintarBases(); pintarPed(); pintarFicha(); pintarX();
+    if(seguir&&sel){ const t=T.find(x=>String(x.m)===sel); if(t) M.panTo([t.lat,t.lng]); }
+  }catch(e){} finally{ ocupado=false; reloj(); } }
+async function panico(){ if(!clave) return; try{ const d=await rpc("sala_panicos",{p_clave:clave}); SOS=(d&&d.lista)||[]; const s=$("sos"); s.classList.toggle("hidden",!SOS.length);
+  if(SOS.length) s.textContent="🚨 PÁNICO · móvil "+SOS.map(x=>x.movil).join(", ")+" · tocá para verlo en el mapa"; pintarMov(); }catch(e){} }
+$("sos").onclick=()=>{ const x=SOS[0]; if(!x) return; if(x.lat!=null) M.setView([+x.lat,+x.lng],17); if(T.some(t=>String(t.m)===String(x.movil))) elegir(x.movil,false); };
+function reloj(){ const s=(Date.now()-okAt)/1000, a=$("act"), mal=okAt&&s>25; a.classList.toggle("mal",!!mal); a.textContent=!okAt?"Conectando…":mal?"⚠️ Sin conexión hace "+Math.round(s)+" s: las posiciones no son de ahora":"Actualizado "+new Date(okAt).toLocaleTimeString("es-AR",{hour12:false}); }
+
+/* ---------- Botones ---------- */
+document.addEventListener("click",e=>{ const g=s=>e.target.closest(s); let b;
+  if((b=g("[data-f]"))){ filtro=b.dataset.f; document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b)); pintarMov(); }
+  else if((b=g("[data-ped]"))) irPedido(b.dataset.ped);
+  else if((b=g("[data-mov]"))) elegir(b.dataset.mov,true);
+  else if((b=g("[data-bas]"))){ const x=BASES.find(q=>norm(q[0])===norm(b.dataset.bas)); if(x) M.setView([x[1],x[2]],16); else { const q=B.find(y=>y.nombre===b.dataset.bas), t=q&&T.find(y=>(q.moviles||[]).map(String).includes(String(y.m))); if(t) M.setView([t.lat,t.lng],16); } }
+  else if((b=g("[data-x]"))){ const x=b.dataset.x; if(x==="cerrar") soltar(); else if(x==="punto"){ punto=null; pintarX(); } else { if(x==="seguir") seguir=!seguir; const t=T.find(q=>String(q.m)===sel); if(t&&(x==="centrar"||seguir)) M.setView([t.lat,t.lng],Math.max(16,M.getZoom())); pintarFicha(); } } });
+$("bBas").onclick=()=>{ verBases=!verBases; $("bBas").setAttribute("aria-pressed",verBases); pintarBases(); };
+$("bRos").onclick=()=>{ if(seguir){ seguir=false; pintarFicha(); } M.setView([-32.9468,-60.665],12); };
+$("fMov").onsubmit=e=>{ e.preventDefault(); let q=$("qMov").value.trim().toUpperCase(); if(!q) return; const a=q.match(/^A\s*0*(\d+)$/); q=a?String(1000+ +a[1]):q.replace(/\D/g,"").replace(/^0+(?=\d)/,"");
+  const t=T.find(x=>String(x.m).replace(/^0+(?=\d)/,"")===q); if(!t){ avisar("El móvil "+(q||$("qMov").value)+" no tiene la app abierta. Fijate en AxsisCp."); return; } elegir(t.m,true); };
+let geoM=null; const js=s=>new Promise((ok,mal)=>{ const x=document.createElement("script"); x.src=s; x.onload=ok; x.onerror=()=>mal(new Error("cargar")); document.head.appendChild(x); });
+$("fDir").onsubmit=async e=>{ e.preventDefault(); const q=$("qDir").value.trim(); if(q.length<3) return; avisar("Buscando…");
+  try{ if(!geoM){ if(!window.mGeo) await js("../pedir/router.js"); if(!window.ROSARIO_MAPA) await js("../pedir/rosario-mapa.js"); geoM=mapaPreparar(window.ROSARIO_MAPA); }
+    const r=mGeo(geoM,q); punto={lat:geoM.lat[r.i]/1e5,lng:geoM.lon[r.i]/1e5,txt:r.txt}; pintarX(); M.setView([punto.lat,punto.lng],15); $("av").style.display="none"; }
+  catch(x){ avisar(x&&x.message&&x.message!=="cargar"?x.message:"No pude buscar la dirección."); } };
+
+let andando=false;
+function arrancar(){ $("login").classList.add("hidden"); $("app").classList.remove("hidden"); crear(); setTimeout(()=>M.invalidateSize(),50); reloj(); cargar(); panico();
+  if(!andando){ andando=true; setInterval(()=>{ if(!document.hidden) cargar(); },8000); setInterval(()=>{ if(!document.hidden) panico(); },8000); setInterval(reloj,2000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ cargar(); panico(); } }); } }
+if(clave) arrancar(); else $("login").classList.remove("hidden");
+setInterval(async()=>{ try{ const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const VERSION = "([^"]+)"/); if(m&&m[1]!==VERSION&&!sel&&!punto&&!/INPUT/.test((document.activeElement||{}).tagName||"")) location.reload(); }catch(e){} },5*60000);
+</script>
+</body>
+</html>

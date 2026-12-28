@@ -90,6 +90,8 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
   <div class="kp" id="kTax">🟢 0 libres · 🟠 0 ocupados</div>
   <button class="btn v" id="cvAbrir">➕ Cargar viaje <small>(F2)</small></button>
   <button class="btn" id="bsAbrir" style="background:#fff;color:#0b3d91;font-weight:800">🔎 Buscar viaje <small>(Ctrl+B)</small></button>
+  <button class="btn" id="mapAbrir" aria-pressed="false" style="background:#fff;color:#0b3d91;font-weight:800">🗺️ Mapa</button>
+  <a id="mapVent" class="hidden" href="../mapa/" target="mapa380">Abrir en otra pantalla ↗</a>
   <div class="esp"></div>
   <div id="act" style="font-size:12px;opacity:.9"></div>
   <button class="btn" id="bQuien" title="Cambiar de operador">👤 <span id="quien"></span> · cambiar</button>
@@ -682,6 +684,16 @@ const VERSION = "2026-12-27e";
 setInterval(async()=>{ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const VERSION = "([^"]+)"/); if(!m||m[1]===VERSION) return;
   const ab=[...document.querySelectorAll('[id$="M"],[id^="m"]')].some(x=>x.offsetParent!==null && getComputedStyle(x).position==="fixed");
   if(ab || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return; location.reload(); }catch(e){} }, 5*60000);
+
+/* Mapa de móviles (a pedido de Daniel): se abre tapando la lista; los avisos y sonidos de Pedidos siguen andando */
+(function(){ let caja=null; const b=$("mapAbrir"), hd=document.querySelector("#app header");
+  const alto=()=>{ if(caja) caja.style.top=hd.offsetHeight+"px"; };
+  function cerrar(){ if(!caja) return; caja.remove(); caja=null; b.textContent="🗺️ Mapa"; b.setAttribute("aria-pressed","false"); $("mapVent").classList.add("hidden"); }
+  function abrir(){ caja=document.createElement("div"); caja.id="mapaCaja"; caja.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:40;background:#eef2f8"; const f=document.createElement("iframe"); f.src="../mapa/"; f.title="Mapa de móviles"; f.style.cssText="border:0;width:100%;height:100%;display:block"; caja.appendChild(f); document.body.appendChild(caja);
+    b.textContent="✕ Volver a Pedidos"; b.setAttribute("aria-pressed","true"); $("mapVent").classList.remove("hidden"); alto(); }
+  b.onclick=()=>caja?cerrar():abrir(); $("mapVent").addEventListener("click",cerrar); window.addEventListener("resize",alto); new ResizeObserver(alto).observe(hd);
+  $("cvAbrir").addEventListener("click",cerrar); $("kDesp").style.cursor="pointer"; $("kDesp").title="Ver la lista para despachar"; $("kDesp").addEventListener("click",cerrar);
+  document.addEventListener("keydown",e=>{ if(e.key==="F2") cerrar(); },true); })();
 
 /* Reserva / anticipado desde Cargar viaje (a pedido de Daniel) */
 $("cvReserva").addEventListener("change",()=>{ const on=$("cvReserva").checked; $("cvResBox").classList.toggle("hidden",!on); $("cvEnviar").textContent = on ? "📅 Guardar reserva" : "🚕 Enviar a los choferes";
