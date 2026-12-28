@@ -121,7 +121,7 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
       <select id="cvCho"><option value="">Chofer indistinto</option><option value="mujer">Prefiere mujer</option><option value="hombre">Prefiere hombre</option></select>
     </div>
     <div class="fila" style="margin-top:6px">
-      <label class="ck" style="background:#f3e8ff;border-radius:8px;padding:4px 8px;font-weight:700;color:#6b21a8"><input type="checkbox" id="cvRes"> 📅 Reserva / anticipado</label>
+      <label class="ck" style="background:#f3e8ff;border-radius:8px;padding:4px 8px;font-weight:700;color:#6b21a8"><input type="checkbox" id="cvReserva"> 📅 Reserva / anticipado</label>
       <span id="cvResBox" class="hidden" style="display:inline-flex;gap:6px;align-items:center"><input type="date" id="cvResD"> <input type="time" id="cvResH" step="300"></span>
       <input id="cvNota" placeholder="Comentario (timbre, esquina…)" style="flex:1;min-width:220px">
       <input id="cvMov" placeholder="Móvil pref." inputmode="numeric" style="width:100px">
@@ -389,12 +389,12 @@ $("cvEnviar").onclick = async () => { const m=$("cvMsg"); m.style.color="#c0392b
   if($("cvNom").value.trim().length<2){ m.textContent="Falta el nombre."; return; }
   if($("cvHist").textContent.includes("ESTE NÚMERO YA PIDIÓ") && !confirm("Este número ya tiene un pedido abierto hace pocos minutos. ¿Seguro que es OTRO viaje?")) return;
   if(/Cuenta/.test($("cvPago").value) && !$("cvEmp").value.trim()){ m.textContent="Cuenta corriente: poné la empresa y quién autoriza."; return; }
-  if($("cvRes").checked){
+  if($("cvReserva").checked){
     const fd=$("cvResD").value, fh=$("cvResH").value; if(!fd||!fh){ m.textContent="Reserva: poné el día y la hora."; return; }
     const para=new Date(fd+"T"+fh+":00-03:00"); if(isNaN(para) || para-Date.now() < 15*60000){ m.textContent="Reserva: tiene que ser al menos 15 minutos más adelante."; return; }
     $("cvEnviar").disabled=true; m.style.color="#5b6b85"; m.textContent="Guardando reserva…";
     try{ const d=await rpc("sala_cargar_reserva",{p_clave:clave,p_nombre:$("cvNom").value,p_tel:$("cvTel").value,p_lat:cvPt.lat,p_lng:cvPt.lng,p_dir:$("cvDir").value.trim(),p_nota:notaCv(),p_movil:$("cvMov").value||null,p_para:para.toISOString()});
-      if(d&&d.ok){ m.style.color="#6b21a8"; m.textContent="📅 Reserva guardada para el "+d.para+". Sale sola 10 minutos antes (primero a la app, después a la sala)."; limpiarCv(); $("cvRes").checked=false; $("cvResBox").classList.add("hidden"); $("cvEnviar").textContent="🚕 Enviar a los choferes"; cargarDia(); }
+      if(d&&d.ok){ m.style.color="#6b21a8"; m.textContent="📅 Reserva guardada para el "+d.para+". Sale sola 10 minutos antes (primero a la app, después a la sala)."; limpiarCv(); $("cvReserva").checked=false; $("cvResBox").classList.add("hidden"); $("cvEnviar").textContent="🚕 Enviar a los choferes"; cargarDia(); }
       else { m.textContent = d&&d.error==="hora" ? "La reserva tiene que ser al menos 15 minutos más adelante." : d&&d.error==="lejos" ? "La reserva puede ser hasta 30 días adelante." : d&&d.error==="ubicacion" ? "Esa dirección queda fuera de Rosario." : d&&d.error==="clave" ? "Se cerró la sesión, volvé a entrar." : "No se pudo guardar la reserva."; } }
     catch(e){ m.textContent="Sin conexión."; }
     $("cvEnviar").disabled=false; return;
@@ -657,13 +657,13 @@ $("bsM").addEventListener("click",e=>{ if(e.target.id==="bsM") bsCerrar(); });
 document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey) && (e.key==="b"||e.key==="B")){ e.preventDefault(); bsAbrir(); } else if(e.key==="Escape" && !$("bsM").classList.contains("hidden")) bsCerrar(); });
 
 /* ---------- Versión: se actualiza sola cuando hay cambios ---------- */
-const VERSION = "2026-12-27b";
+const VERSION = "2026-12-27c";
 setInterval(async()=>{ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const VERSION = "([^"]+)"/); if(!m||m[1]===VERSION) return;
   const ab=[...document.querySelectorAll('[id$="M"],[id^="m"]')].some(x=>x.offsetParent!==null && getComputedStyle(x).position==="fixed");
   if(ab || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return; location.reload(); }catch(e){} }, 5*60000);
 
 /* Reserva / anticipado desde Cargar viaje (a pedido de Daniel) */
-$("cvRes").addEventListener("change",()=>{ const on=$("cvRes").checked; $("cvResBox").classList.toggle("hidden",!on); $("cvEnviar").textContent = on ? "📅 Guardar reserva" : "🚕 Enviar a los choferes";
+$("cvReserva").addEventListener("change",()=>{ const on=$("cvReserva").checked; $("cvResBox").classList.toggle("hidden",!on); $("cvEnviar").textContent = on ? "📅 Guardar reserva" : "🚕 Enviar a los choferes";
   if(on && !$("cvResD").value){ const d=new Date(Date.now()+86400000); $("cvResD").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); } });
 </script>
 
