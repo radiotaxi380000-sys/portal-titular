@@ -50,7 +50,7 @@ details.dg summary{padding:14px;font-weight:700;font-size:17px;cursor:pointer}
  <a class="b" style="background:#009ee3" href="https://www.mercadopago.com.ar/activities" target="mp"><div class="i">💳</div><div><b>Mercado Pago</b><span>Ver si entró un pago</span></div></a>
 </div>
 <div id="dani" style="display:none">
-<h2 style="color:#b91c1c">⭐ Lo de Dani (solo en tu celu)</h2>
+<h2 style="color:#b91c1c">⭐ Más herramientas</h2>
 <details class="dg"><summary>📊 Control y números</summary><div class="mini"><a href="https://titular.radiotaxi380mil.com/seguimiento/" target="d_73592"><span>📈</span>Seguimiento de pasajeros</a><a href="https://titular.radiotaxi380mil.com/control-d/" target="d_54336"><span>🛡️</span>Control de WhatsApp</a><a href="https://titular.radiotaxi380mil.com/gasto/" target="d_66390"><span>💵</span>Gasto WhatsApp</a><a href="https://titular.radiotaxi380mil.com/ahorro/" target="d_72497"><span>💰</span>Ahorro WhatsApp</a><a href="https://titular.radiotaxi380mil.com/informe/" target="d_41"><span>🚕</span>Informe de viajes</a><a href="https://titular.radiotaxi380mil.com/ente/" target="d_18440"><span>🛰️</span>Centro de monitoreo</a></div></details>
 <details class="dg"><summary>🎧 Sala y despacho</summary><div class="mini"><a href="https://titular.radiotaxi380mil.com/despacho/" target="d_89779"><span>🚖</span>Despacho (celu)</a><a href="https://titular.radiotaxi380mil.com/objetos/" target="d_38592"><span>🏢</span>Central completa</a><a href="https://titular.radiotaxi380mil.com/wa/" target="d_37341"><span>💬</span>WhatsApp 380 · mensajes</a><a href="https://titular.radiotaxi380mil.com/tele/" target="d_97374"><span>📺</span>Tele de novedades</a><a href="https://titular.radiotaxi380mil.com/tele-editor/" target="d_tled"><span>✏️</span>Placas de la tele</a></div></details>
 <details class="dg"><summary>👥 Choferes y titulares</summary><div class="mini"><a href="https://titular.radiotaxi380mil.com/" target="d_45281"><span>🪪</span>Portal del Titular</a><a href="https://titular.radiotaxi380mil.com/novedades/" target="d_91530"><span>📰</span>Novedades</a><a href="https://claude.ai/artifact/8J16MypkRg27E1iJFeu7Ps" target="d_59497"><span>⚠️</span>Avisos de deuda</a><a href="https://titular.radiotaxi380mil.com/choferes/" target="d_69190"><span>📋</span>Choferes por móvil</a><a href="https://titular.radiotaxi380mil.com/chofer/" target="d_39338"><span>🚕</span>App chofer</a><a href="https://titular.radiotaxi380mil.com/pedir/" target="d_32765"><span>🙋</span>App pasajero</a></div></details>
@@ -106,35 +106,6 @@ document.getElementById('transf').onclick=function(e){
   t.addEventListener('click',function(e){ e.stopImmediatePropagation(); e.preventDefault(); location.href=t.href; },true);
 })();
 
-(function(){
-  var ok=false;
-  try{ if(/[?&]dani=1/.test(location.search)) localStorage.setItem('soy_dani','1');
-       ok=localStorage.getItem('soy_dani')==='1'; }catch(e){}
-  if(!ok) return;
-  var box=document.getElementById('dani');
-  var cont=document.createElement('div'); while(box.children.length>1) cont.appendChild(box.children[1]); box.appendChild(cont);
-  var lock=document.createElement('div');
-  lock.style.cssText='background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px #0002;text-align:center';
-  box.insertBefore(lock,cont); box.style.display='block';
-  async function hash(t){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('380:'+t));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');}
-  var guardado=''; try{guardado=localStorage.getItem('dani_pin')||'';}catch(e){}
-  function abrir(){lock.style.display='none';cont.style.display='block';try{sessionStorage.setItem('dani_ok',String(Date.now()));}catch(e){}}
-  function cerrar(){cont.style.display='none';lock.style.display='block';}
-  var ses=0; try{ses=+sessionStorage.getItem('dani_ok')||0;}catch(e){}
-  if(guardado && Date.now()-ses<10*60e3){abrir();}else{cerrar();}
-  lock.innerHTML=(guardado?'<b>🔒 Poné tu PIN</b>':'<b>🔒 Creá un PIN de 4 números</b><div style="font-size:13px;color:#667;margin-top:4px">Lo vas a usar cada vez que abras esta parte. No se lo digas a nadie.</div>')+
-    '<div><input id="dpin" type="password" inputmode="numeric" maxlength="4" style="font-size:28px;letter-spacing:10px;width:150px;text-align:center;margin:12px 0;padding:8px;border:2px solid #cbd5e1;border-radius:10px"></div>'+
-    (guardado?'':'<div><input id="dpin2" type="password" inputmode="numeric" maxlength="4" placeholder="repetilo" style="font-size:20px;width:150px;text-align:center;padding:6px;border:2px solid #cbd5e1;border-radius:10px"></div>')+
-    '<button id="dok" style="margin-top:10px;font-size:17px;padding:10px 24px;border:0;border-radius:10px;background:#b91c1c;color:#fff">'+(guardado?'Entrar':'Guardar PIN')+'</button><div id="derr" style="color:#b91c1c;margin-top:8px"></div>';
-  var fallos=0;
-  lock.querySelector('#dok').onclick=async function(){
-    var v=lock.querySelector('#dpin').value.trim(), err=lock.querySelector('#derr');
-    if(!/^\d{4}$/.test(v)){err.textContent='Tienen que ser 4 números.';return;}
-    if(!guardado){var v2=lock.querySelector('#dpin2').value.trim(); if(v!==v2){err.textContent='No coinciden, probá de nuevo.';return;}
-      guardado=await hash(v); try{localStorage.setItem('dani_pin',guardado);}catch(e){} abrir(); return;}
-    if(await hash(v)===guardado){fallos=0;abrir();}
-    else{fallos++; err.textContent='PIN incorrecto.'; if(fallos>=5){try{localStorage.removeItem('soy_dani');localStorage.removeItem('ctl_tok');}catch(e){} box.style.display='none';}}
-  };
-})();
+document.getElementById('dani').style.display='block';
 </script>
 </body></html>
