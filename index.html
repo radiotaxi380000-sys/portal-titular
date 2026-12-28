@@ -488,8 +488,9 @@ function mostrar(r){
   $("btnVolver").classList.toggle("hidden", misMoviles.length < 2);
   $("cardCuenta").style.marginTop = misMoviles.length > 1 ? "12px" : "";
   const alDia = (Number(r.saldo)||0) <= 0, mon = esMon(r);
-  $("cNombre").textContent = r.propio ? lindo(r.titular) : lindo(datos.nombre);
-  $("cPlan").textContent = r.plan + (!r.propio ? " · A nombre de " + lindo(r.titular) : "");
+  const otroTit = lindo(r.titular) !== lindo(datos.nombre);
+  $("cNombre").textContent = lindo(datos.nombre);
+  $("cPlan").textContent = r.plan + (otroTit ? " · A nombre de " + lindo(r.titular) : "");
   $("cMovil").textContent = "Móvil " + r.movil + (r.ra ? " · RA " + r.ra : "");
   $("cSaldo").textContent = pesos(r.saldo);
   $("cCuota").textContent = r.plan === "Sin cargo" ? "No paga" : r.cuota ? pesos(r.cuota) : "—";
