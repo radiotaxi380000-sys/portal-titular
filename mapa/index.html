@@ -52,10 +52,15 @@ aside h2{margin:0;font-size:13px;background:#dfe6f2;color:#0b3d91;padding:7px 10
 .mv.sos .c{background:#c0392b!important;box-shadow:0 0 0 5px #c0392b88}
 .ped{background:#c0392b;color:#fff;border:2px solid #fff;border-radius:14px;font:800 12px/20px system-ui;text-align:center;box-shadow:0 2px 5px #0006;white-space:nowrap}
 .ped.ok{background:#0b3d91}
-.bs{background:#ffffffe8;border:1px solid #0b3d91;color:#0b3d91;border-radius:4px;padding:0 4px;font:700 11px/16px system-ui;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+.bs{background:#ffffffe8;border:1px solid #0b3d91;color:#0b3d91;border-radius:4px;padding:0 4px;font:700 11px/16px system-ui;white-space:nowrap;transform:translate(-50%,-190%);display:inline-block}
 .bs.con{background:#0b3d91;color:#fff}
 #sos{background:#c0392b;color:#fff;font-weight:900;padding:8px 12px;text-align:center;font-size:17px;border:0;width:100%;cursor:pointer}
-@media(max-width:760px){#cuerpo{flex-direction:column}aside{width:auto;height:42%;border-left:0;border-top:1px solid #c9d3e3}#act{margin-left:0}}
+@media(max-width:760px){#cuerpo{flex-direction:column}aside{width:auto;height:30%;border-left:0;border-top:1px solid #c9d3e3}
+header{gap:5px;padding:5px 6px}header .logo{display:none}
+#fils{flex-wrap:nowrap!important;width:100%;gap:4px!important}#fils .fil{flex:1 1 auto;padding:7px 4px;font-size:12px;white-space:nowrap}#fils .pt{margin-right:3px;width:9px;height:9px}
+header form{min-width:0}#fMov{flex:0 0 auto}#fDir{flex:1 1 calc(100% - 125px)}#fMov input{width:62px!important}#fDir input{width:100%!important;min-width:0}header input{font-size:16px}header form .btn{padding:7px 8px}
+#bBas,#bRos{padding:5px 8px;font-size:12px}#act{margin-left:auto}
+body.confi aside{height:46%}}
 </style>
 </head>
 <body>
@@ -76,8 +81,8 @@ aside h2{margin:0;font-size:13px;background:#dfe6f2;color:#0b3d91;padding:7px 10
     <button class="fil" data-f="ocupados" aria-pressed="false"><i class="pt" style="background:#f39c12"></i>Ocupados <span></span></button>
     <button class="fil" data-f="sin" aria-pressed="false"><i class="pt" style="background:#9aa5b8"></i>Sin señal <span></span></button>
   </div>
-  <form id="fMov" style="display:flex;gap:4px"><input id="qMov" aria-label="Buscar móvil" placeholder="Móvil" inputmode="text" autocomplete="off" style="width:80px"><button class="btn">Buscar</button></form>
-  <form id="fDir" style="display:flex;gap:4px"><input id="qDir" aria-label="Buscar dirección" placeholder="Dirección: ¿quién está cerca?" autocomplete="off" style="width:215px"><button class="btn">Buscar</button></form>
+  <form id="fMov" style="display:flex;gap:4px"><input id="qMov" aria-label="Buscar móvil" placeholder="Móvil" inputmode="text" autocomplete="off" style="width:80px"><button class="btn" aria-label="Buscar móvil">🔎</button></form>
+  <form id="fDir" style="display:flex;gap:4px"><input id="qDir" aria-label="Buscar dirección" placeholder="Dirección: ¿quién hay cerca?" autocomplete="off" style="width:215px"><button class="btn" aria-label="Buscar dirección">🔎</button></form>
   <button class="fil" id="bBas" aria-pressed="true">🅿️ Bases</button>
   <button class="fil" id="bRos">Ver todo Rosario</button>
   <div id="act" role="status"></div>
@@ -98,7 +103,7 @@ aside h2{margin:0;font-size:13px;background:#dfe6f2;color:#0b3d91;padding:7px 10
 </div>
 
 <script>
-const VERSION = "2026-12-28a";
+const VERSION = "2026-12-28b";
 const SB_URL = "https://muemdhlrsjlmxvfraljp.supabase.co", SB_KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -146,8 +151,8 @@ function pintarMov(){ const ok=new Set();
   document.querySelectorAll("[data-f]").forEach(b=>b.querySelector("span").textContent=n[b.dataset.f]); }
 function pintarBases(){ if(!M) return; cBas.clearLayers(); if(!verBases) return; const z=M.getZoom();
   BASES.forEach(b=>{ const q=B.find(x=>norm(x.nombre)===norm(b[0])), n=q?(q.moviles||[]).length:0;
-    if(z<14 && !n){ L.circleMarker([b[1],b[2]],{radius:4,color:"#0b3d91",weight:1,fillColor:"#fff",fillOpacity:.9}).bindTooltip("Base "+esc(b[0])).addTo(cBas); return; }
-    L.marker([b[1],b[2]],{zIndexOffset:-500,icon:L.divIcon({className:"",iconSize:[0,0],html:`<span class="bs${n?" con":""}">${esc(b[0])}${n?" · "+n:""}</span>`})}).bindTooltip(n?q.moviles.map((m,i)=>(i+1)+"° "+esc(m)).join(" · "):"Sin móviles de la app").addTo(cBas); }); }
+    if(z<15 && !n){ L.circleMarker([b[1],b[2]],{radius:4,color:"#0b3d91",weight:1,fillColor:"#fff",fillOpacity:.9}).bindTooltip("Base "+esc(b[0])).addTo(cBas); return; }
+    L.marker([b[1],b[2]],{zIndexOffset:-500,icon:L.divIcon({className:"",iconSize:[0,0],html:`<span class="bs${n?" con":""}">${z<15?"🅿 "+n:esc(b[0])+(n?" · "+n:"")}</span>`})}).bindTooltip("Base "+esc(b[0])+": "+(n?q.moviles.map((m,i)=>(i+1)+"° "+esc(m)).join(" · "):"sin móviles de la app")).addTo(cBas); }); }
 const pedidosMapa = () => P.filter(p=>p.estado!=="abordo");
 function pintarPed(){ cPed.clearLayers(); const L1=pedidosMapa();
   L1.forEach(p=>{ if(p.lat==null||p.lng==null) return; const c=p.estado==="central"||p.estado==="buscando";
@@ -171,7 +176,7 @@ function pintarFicha(){ const f=$("ficha"); if(!sel){ f.classList.add("hidden");
    ${b?`<tr><td>Base</td><td>${esc(b.nombre)}, ${b.moviles.map(String).indexOf(sel)+1}° en la fila</td></tr>`:""}
    ${v?`<tr><td>Viaje</td><td><b>${esc(dirL(v.dir))}</b><br>${v.estado==="abordo"?"Pasajero a bordo":(EST[v.estado]||"")}</td></tr>`:""}</table>
    <div class="acc"><button class="btn a" data-x="seguir">${seguir?"Dejar de seguir":"Seguir"}</button><button class="btn" data-x="centrar">Centrar</button><button class="btn" data-x="cerrar">Cerrar</button></div>`; }
-function pintarX(){ if(!M) return; cX.clearLayers();
+function pintarX(){ if(!M) return; document.body.classList.toggle("confi",!!(sel||punto)); cX.clearLayers();
   if(sel&&(hist[sel]||[]).length>1) L.polyline(hist[sel],{color:"#0b3d91",weight:4,opacity:.7,interactive:false}).addTo(cX);
   const c=$("cerca"); if(!punto){ c.classList.add("hidden"); return; }
   L.marker([punto.lat,punto.lng],{zIndexOffset:900,icon:L.divIcon({className:"",iconSize:[36,36],iconAnchor:[18,34],html:'<div style="font-size:32px;line-height:36px;text-align:center">📍</div>'})}).bindTooltip(esc(punto.txt)).addTo(cX);
