@@ -54,13 +54,18 @@ aside h2{margin:0;font-size:13px;background:#dfe6f2;color:#0b3d91;padding:7px 10
 .ped.ok{background:#0b3d91}
 .bs{background:#ffffffe8;border:1px solid #0b3d91;color:#0b3d91;border-radius:4px;padding:0 4px;font:700 11px/16px system-ui;white-space:nowrap;transform:translate(-50%,-190%);display:inline-block}
 .bs.con{background:#0b3d91;color:#fff}
+.rf{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:9px 10px;border-bottom:1px solid #c9d3e3}
+.rf label{font-size:12px;color:#5b6577}.rf input{width:100%;padding:7px;border:1px solid #c9d3e3;border-radius:7px;font-size:15px;display:block;color:#14213d}
+.rk{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:9px 10px}.rk div{background:#f0f5ff;border-radius:8px;padding:6px 8px;font-size:12px;color:#5b6577}.rk b{display:block;font-size:18px;color:#0b3d91}
+.rp{padding:8px 10px;border-top:1px solid #edf1f7}.rp input{width:100%}
+.pr{background:#fff;border:2px solid #0b3d91;color:#0b3d91;border-radius:50%;width:24px;height:24px;font:800 12px/20px system-ui;text-align:center}
 #sos{background:#c0392b;color:#fff;font-weight:900;padding:8px 12px;text-align:center;font-size:17px;border:0;width:100%;cursor:pointer}
 @media(max-width:760px){#cuerpo{flex-direction:column}aside{width:auto;height:30%;border-left:0;border-top:1px solid #c9d3e3}
 header{gap:5px;padding:5px 6px}header .logo{display:none}
 #fils{flex-wrap:nowrap!important;width:100%;gap:4px!important}#fils .fil{flex:1 1 auto;padding:7px 4px;font-size:12px;white-space:nowrap}#fils .pt{margin-right:3px;width:9px;height:9px}
 header form{min-width:0}#fMov{flex:0 0 auto}#fDir{flex:1 1 calc(100% - 125px)}#fMov input{width:62px!important}#fDir input{width:100%!important;min-width:0}header input{font-size:16px}header form .btn{padding:7px 8px}
-#bBas,#bRos{padding:5px 8px;font-size:12px}#act{margin-left:auto}
-body.confi aside{height:46%}}
+#bBas,#bRos,#bRec{padding:5px 8px;font-size:12px}#act{margin-left:auto}
+body.confi aside{height:46%}body.enrec aside{height:52%}}
 </style>
 </head>
 <body>
@@ -84,6 +89,7 @@ body.confi aside{height:46%}}
   <form id="fMov" style="display:flex;gap:4px"><input id="qMov" aria-label="Buscar móvil" placeholder="Móvil" inputmode="text" autocomplete="off" style="width:80px"><button class="btn" aria-label="Buscar móvil">🔎</button></form>
   <form id="fDir" style="display:flex;gap:4px"><input id="qDir" aria-label="Buscar dirección" placeholder="Dirección: ¿quién hay cerca?" autocomplete="off" style="width:215px"><button class="btn" aria-label="Buscar dirección">🔎</button></form>
   <button class="fil" id="bBas" aria-pressed="true">🅿️ Bases</button>
+  <button class="fil" id="bRec" aria-pressed="false">🕘 Recorrido</button>
   <button class="fil" id="bRos">Ver todo Rosario</button>
   <div id="act" role="status"></div>
 </header>
@@ -91,6 +97,18 @@ body.confi aside{height:46%}}
 <div id="cuerpo">
   <div id="mapa"></div>
   <aside>
+    <div id="rec" class="hidden">
+      <h2>🕘 Recorrido de un móvil</h2>
+      <form id="fRec" class="rf">
+        <label>Móvil<input id="rMov" autocomplete="off" required></label>
+        <label>Día<input type="date" id="rDia" required></label>
+        <label>Desde<input type="time" id="rDes" value="00:00" required></label>
+        <label>Hasta<input type="time" id="rHas" value="23:59" required></label>
+        <button class="btn a">Ver recorrido</button><button type="button" class="btn" id="rSal">Volver al mapa en vivo</button>
+      </form>
+      <div id="rOut" role="status"></div>
+    </div>
+    <div id="vivo">
     <div id="ficha" class="hidden"></div>
     <div id="cerca" class="hidden"></div>
     <h2>🔴 Pedidos en curso <span id="nPed"></span></h2>
@@ -98,12 +116,13 @@ body.confi aside{height:46%}}
     <h2>🅿️ En las bases</h2>
     <div id="lBas"></div>
     <div class="vacio" style="font-size:12px">Se ven los móviles que tienen la app abierta. El resto de la flota se ve en AxsisCp.</div>
+    </div>
   </aside>
 </div>
 </div>
 
 <script>
-const VERSION = "2026-12-28b";
+const VERSION = "2026-12-28c";
 const SB_URL = "https://muemdhlrsjlmxvfraljp.supabase.co", SB_KEY = "sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l";
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -175,7 +194,7 @@ function pintarFicha(){ const f=$("ficha"); if(!sel){ f.classList.add("hidden");
    <tr><td>Reportó</td><td>${hace(t.min||0)}</td></tr>
    ${b?`<tr><td>Base</td><td>${esc(b.nombre)}, ${b.moviles.map(String).indexOf(sel)+1}° en la fila</td></tr>`:""}
    ${v?`<tr><td>Viaje</td><td><b>${esc(dirL(v.dir))}</b><br>${v.estado==="abordo"?"Pasajero a bordo":(EST[v.estado]||"")}</td></tr>`:""}</table>
-   <div class="acc"><button class="btn a" data-x="seguir">${seguir?"Dejar de seguir":"Seguir"}</button><button class="btn" data-x="centrar">Centrar</button><button class="btn" data-x="cerrar">Cerrar</button></div>`; }
+   <div class="acc"><button class="btn a" data-x="seguir">${seguir?"Dejar de seguir":"Seguir"}</button><button class="btn" data-x="centrar">Centrar</button><button class="btn" data-x="rec">Recorrido</button><button class="btn" data-x="cerrar">Cerrar</button></div>`; }
 function pintarX(){ if(!M) return; document.body.classList.toggle("confi",!!(sel||punto)); cX.clearLayers();
   if(sel&&(hist[sel]||[]).length>1) L.polyline(hist[sel],{color:"#0b3d91",weight:4,opacity:.7,interactive:false}).addTo(cX);
   const c=$("cerca"); if(!punto){ c.classList.add("hidden"); return; }
@@ -195,35 +214,81 @@ async function cargar(){ if(!clave||ocupado) return; ocupado=true;
     T.forEach(t=>{ const a=ant[t.m]; if(a&&km(a[0],a[1],t.lat,t.lng)>.015){ rumbo[t.m]=Math.round((Math.atan2((t.lng-a[1])*93.3,(t.lat-a[0])*111.2)*180/Math.PI+360)%360); ant[t.m]=[t.lat,t.lng]; (hist[t.m]=hist[t.m]||[a]).push([t.lat,t.lng]); if(hist[t.m].length>400) hist[t.m].shift(); } else if(!a) ant[t.m]=[t.lat,t.lng]; });
     if(punto&&punto.id&&!pedidosMapa().some(p=>p.id===punto.id)) punto=null;
     pintarMov(); pintarBases(); pintarPed(); pintarFicha(); pintarX();
-    if(seguir&&sel){ const t=T.find(x=>String(x.m)===sel); if(t) M.panTo([t.lat,t.lng]); }
+    if(seguir&&sel&&!enRec){ const t=T.find(x=>String(x.m)===sel); if(t) M.panTo([t.lat,t.lng]); }
   }catch(e){} finally{ ocupado=false; reloj(); } }
 async function panico(){ if(!clave) return; try{ const d=await rpc("sala_panicos",{p_clave:clave}); SOS=(d&&d.lista)||[]; const s=$("sos"); s.classList.toggle("hidden",!SOS.length);
   if(SOS.length) s.textContent="🚨 PÁNICO · móvil "+SOS.map(x=>x.movil).join(", ")+" · tocá para verlo en el mapa"; pintarMov(); }catch(e){} }
-$("sos").onclick=()=>{ const x=SOS[0]; if(!x) return; if(x.lat!=null) M.setView([+x.lat,+x.lng],17); if(T.some(t=>String(t.m)===String(x.movil))) elegir(x.movil,false); };
+$("sos").onclick=()=>{ const x=SOS[0]; if(!x) return; if(enRec) recSalir(); if(x.lat!=null) M.setView([+x.lat,+x.lng],17); if(T.some(t=>String(t.m)===String(x.movil))) elegir(x.movil,false); };
 function reloj(){ const s=(Date.now()-okAt)/1000, a=$("act"), mal=okAt&&s>25; a.classList.toggle("mal",!!mal); a.textContent=!okAt?"Conectando…":mal?"⚠️ Sin conexión hace "+Math.round(s)+" s: las posiciones no son de ahora":"Actualizado "+new Date(okAt).toLocaleTimeString("es-AR",{hour12:false}); }
 
 /* ---------- Botones ---------- */
 document.addEventListener("click",e=>{ const g=s=>e.target.closest(s); let b;
-  if((b=g("[data-f]"))){ filtro=b.dataset.f; document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b)); pintarMov(); }
+  if((b=g("[data-f]"))){ if(enRec) recSalir(); filtro=b.dataset.f; document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b)); pintarMov(); }
   else if((b=g("[data-ped]"))) irPedido(b.dataset.ped);
   else if((b=g("[data-mov]"))) elegir(b.dataset.mov,true);
   else if((b=g("[data-bas]"))){ const x=BASES.find(q=>norm(q[0])===norm(b.dataset.bas)); if(x) M.setView([x[1],x[2]],16); else { const q=B.find(y=>y.nombre===b.dataset.bas), t=q&&T.find(y=>(q.moviles||[]).map(String).includes(String(y.m))); if(t) M.setView([t.lat,t.lng],16); } }
-  else if((b=g("[data-x]"))){ const x=b.dataset.x; if(x==="cerrar") soltar(); else if(x==="punto"){ punto=null; pintarX(); } else { if(x==="seguir") seguir=!seguir; const t=T.find(q=>String(q.m)===sel); if(t&&(x==="centrar"||seguir)) M.setView([t.lat,t.lng],Math.max(16,M.getZoom())); pintarFicha(); } } });
-$("bBas").onclick=()=>{ verBases=!verBases; $("bBas").setAttribute("aria-pressed",verBases); pintarBases(); };
-$("bRos").onclick=()=>{ if(seguir){ seguir=false; pintarFicha(); } M.setView([-32.9468,-60.665],12); };
+  else if((b=g("[data-x]"))){ const x=b.dataset.x; if(x==="cerrar") soltar(); else if(x==="rec") recAbrir(sel); else if(x==="punto"){ punto=null; pintarX(); } else { if(x==="seguir") seguir=!seguir; const t=T.find(q=>String(q.m)===sel); if(t&&(x==="centrar"||seguir)) M.setView([t.lat,t.lng],Math.max(16,M.getZoom())); pintarFicha(); } } });
+$("bBas").onclick=()=>{ if(enRec) recSalir(); verBases=!verBases; $("bBas").setAttribute("aria-pressed",verBases); pintarBases(); };
+$("bRos").onclick=()=>{ if(enRec) recSalir(); if(seguir){ seguir=false; pintarFicha(); } M.setView([-32.9468,-60.665],12); };
 $("fMov").onsubmit=e=>{ e.preventDefault(); let q=$("qMov").value.trim().toUpperCase(); if(!q) return; const a=q.match(/^A\s*0*(\d+)$/); q=a?String(1000+ +a[1]):q.replace(/\D/g,"").replace(/^0+(?=\d)/,"");
-  const t=T.find(x=>String(x.m).replace(/^0+(?=\d)/,"")===q); if(!t){ avisar("El móvil "+(q||$("qMov").value)+" no tiene la app abierta. Fijate en AxsisCp."); return; } elegir(t.m,true); };
+  if(enRec) recSalir(); const t=T.find(x=>String(x.m).replace(/^0+(?=\d)/,"")===q); if(!t){ avisar("El móvil "+(q||$("qMov").value)+" no tiene la app abierta. Fijate en AxsisCp."); return; } elegir(t.m,true); };
 let geoM=null; const js=s=>new Promise((ok,mal)=>{ const x=document.createElement("script"); x.src=s; x.onload=ok; x.onerror=()=>mal(new Error("cargar")); document.head.appendChild(x); });
-$("fDir").onsubmit=async e=>{ e.preventDefault(); const q=$("qDir").value.trim(); if(q.length<3) return; avisar("Buscando…");
+$("fDir").onsubmit=async e=>{ e.preventDefault(); const q=$("qDir").value.trim(); if(q.length<3) return; if(enRec) recSalir(); avisar("Buscando…");
   try{ if(!geoM){ if(!window.mGeo) await js("../pedir/router.js"); if(!window.ROSARIO_MAPA) await js("../pedir/rosario-mapa.js"); geoM=mapaPreparar(window.ROSARIO_MAPA); }
     const r=mGeo(geoM,q); punto={lat:geoM.lat[r.i]/1e5,lng:geoM.lon[r.i]/1e5,txt:r.txt}; pintarX(); M.setView([punto.lat,punto.lng],15); $("av").style.display="none"; }
   catch(x){ avisar(x&&x.message&&x.message!=="cargar"?x.message:"No pude buscar la dirección."); } };
+
+/* ---------- Recorrido de un móvil ---------- */
+const TZ="America/Argentina/Cordoba", hms=t=>new Date(t*1000).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:TZ}), hISO=t=>t?hms(new Date(t)/1000):"";
+const dur=x=>{ const m=Math.round(x/60); return m<60?m+" min":Math.floor(m/60)+" h "+(m%60?m%60+" min":"").trim(); };
+let enRec=false, cR=null, R=null, rPl=null, rMk=null, rPed=0;
+const numMov=q=>{ q=String(q||"").trim().toUpperCase(); const a=q.match(/^A\s*0*(\d+)$/); return a?String(1000+ +a[1]):q.replace(/\D/g,"").replace(/^0+(?=\d)/,""); };
+const hoyAR=()=>new Date().toLocaleDateString("en-CA",{timeZone:TZ});
+async function geoCargar(){ if(geoM) return geoM; if(!window.mGeo) await js("../pedir/router.js"); if(!window.ROSARIO_MAPA) await js("../pedir/rosario-mapa.js"); return geoM=mapaPreparar(window.ROSARIO_MAPA); }
+function dirDe(la,lo){ if(!geoM) return ""; let b=null,bd=1e18; const A=geoM.R.a, x=la*1e5, y=lo*1e5; for(const k in A){ const P=A[k]; for(let i=0;i<P.length;i++){ const dy=P[i][1]-x; if(dy>400||dy<-400) continue; const dx=(P[i][2]-y)*.84, d=dx*dx+dy*dy; if(d<bd){ bd=d; b=[k,P[i][0]]; } } } return b&&bd<250*250?geoM.R.n[b[0]]+" "+b[1]:""; }
+function lugar(la,lo){ const b=BASES.find(x=>km(x[1],x[2],la,lo)<.12); const d=dirDe(la,lo); return b?"Base "+b[0]+(d?" ("+d+")":""):d||"Fuera del mapa de calles"; }
+function recAbrir(m){ enRec=true; document.body.classList.add("enrec"); $("bRec").setAttribute("aria-pressed","true"); $("rec").classList.remove("hidden"); $("vivo").classList.add("hidden");
+  [cMov,cPed,cBas,cX].forEach(c=>M.removeLayer(c)); if(!cR) cR=L.layerGroup(); cR.addTo(M); if(!$("rDia").value) $("rDia").value=hoyAR(); $("rDia").max=hoyAR(); if(m){ $("rMov").value=m; recVer(); } else $("rMov").focus(); }
+function recSalir(){ rPed++; enRec=false; parar(); document.body.classList.remove("enrec"); $("bRec").setAttribute("aria-pressed","false"); $("rec").classList.add("hidden"); $("vivo").classList.remove("hidden"); cR.clearLayers(); M.removeLayer(cR); $("rOut").innerHTML=""; R=null; [cBas,cPed,cMov,cX].forEach(c=>c.addTo(M)); pintarMov(); pintarBases(); }
+function parar(){ clearInterval(rPl); rPl=null; const b=$("rPlay"); if(b) b.textContent="▶ Reproducir"; }
+function analizar(P){ const o={km:0,oc:0,li:0,tie:0,tOc:0,par:[],cor:[],tra:[]}; let tr=null;
+  for(let i=1;i<P.length;i++){ const a=P[i-1],b=P[i],g=b[2]-a[2],d=km(a[0],a[1],b[0],b[1]), bien=g<300&&d<2&&d*3600/Math.max(g,1)<150;
+    if(g>=300) o.cor.push([a[2],b[2]]);
+    if(bien){ o.km+=d; if(a[3]) o.li+=d; else { o.oc+=d; o.tOc+=g; } o.tie+=g; if(tr&&tr.l===a[3]) tr.p.push([b[0],b[1]]); else { tr={l:a[3],p:[[a[0],a[1]],[b[0],b[1]]]}; o.tra.push(tr); } } else tr=null; }
+  let i=0; while(i<P.length){ let j=i; while(j+1<P.length&&P[j+1][2]-P[j][2]<300&&km(P[i][0],P[i][1],P[j+1][0],P[j+1][1])<.06) j++; if(P[j][2]-P[i][2]>=300){ o.par.push({la:P[i][0],lo:P[i][1],a:P[i][2],b:P[j][2]}); i=j+1; } else i++; }
+  return o; }
+async function recVer(){ const m=numMov($("rMov").value), dia=$("rDia").value; if(!m||!dia) return; const yo=++rPed; parar(); cR.clearLayers(); R=null; $("rOut").innerHTML='<div class="vacio">Buscando el recorrido…</div>';
+  const d0=new Date(dia+"T"+$("rDes").value+":00-03:00"); let d1=new Date(dia+"T"+$("rHas").value+":59-03:00"); if(d1<=d0) d1=new Date(+d1+864e5);
+  let d; try{ d=await rpc("sala_recorrido",{p_clave:clave,p_movil:m,p_desde:d0.toISOString(),p_hasta:d1.toISOString()}); }catch(e){ if(yo===rPed) $("rOut").innerHTML='<div class="vacio">No se pudo traer el recorrido. Probá de nuevo.</div>'; return; }
+  if(yo!==rPed) return; if(d&&d.error==="clave"){ salir("La clave cambió. Volvé a entrar."); return; }
+  const P=(d&&d.puntos)||[]; if(P.length<2){ $("rOut").innerHTML=`<div class="vacio">El móvil ${esc(m)} no tiene recorrido en la app en ese horario. Hay datos desde el 24/12/2026 y se guardan 90 días. Si no usa la app, miralo en AxsisCp.</div>`; return; }
+  await geoCargar().catch(()=>{}); await new Promise(ok=>setTimeout(ok,400)); /* que termine el movimiento del mapa */ if(yo!==rPed) return;
+  const o=analizar(P); R={m,P,o,V:d.viajes||[]}; o.par.forEach(x=>x.l=lugar(x.la,x.lo)); recPintar(); }
+function recPintar(){ const {m,P,o,V}=R, n1=x=>x.toFixed(1).replace(".",",");
+  o.tra.forEach(t=>L.polyline(t.p,{color:t.l?"#1e8449":"#e67e22",weight:4,opacity:.75,interactive:false}).addTo(cR));
+  o.par.forEach((x,i)=>L.marker([x.la,x.lo],{icon:L.divIcon({className:"",iconSize:[24,24],html:`<div class="pr">${i+1}</div>`})}).bindTooltip(`Parada ${i+1}: ${hms(x.a)} a ${hms(x.b)} (${dur(x.b-x.a)})<br>${esc(x.l)}`).addTo(cR));
+  rMk=L.marker([P[0][0],P[0][1]],{zIndexOffset:3000,icon:L.divIcon({className:"",iconSize:[34,34],html:'<div style="font-size:28px;line-height:34px;text-align:center">🚕</div>'})}).addTo(cR);
+  M.stop(); M.invalidateSize({animate:false}); M.fitBounds(L.latLngBounds(P.map(x=>[x[0],x[1]])),{padding:[25,25],animate:false});
+  $("rOut").innerHTML=`<div class="rk"><div><b>${n1(o.km)} km</b>en total, móvil ${esc(m)}</div><div><b>${dur(o.tie)}</b>con la app abierta</div><div><b style="color:#b35c00">${n1(o.oc)} km</b>ocupado (${dur(o.tOc)})</div><div><b style="color:#1e8449">${n1(o.li)} km</b>libre (${dur(o.tie-o.tOc)})</div></div>
+   <div class="rp"><label for="rSl"><b id="rHora"></b></label><input type="range" id="rSl" min="0" max="${P.length-1}" value="0"><div class="acc" style="margin-top:5px"><button class="btn a" id="rPlay">▶ Reproducir</button><button class="btn" id="rCsv">Descargar planilla</button></div></div>
+   <h2>Paradas de 5 minutos o más (${o.par.length})</h2>${o.par.map((x,i)=>`<button class="it" data-par="${i}"><b>${i+1}. ${hms(x.a)} a ${hms(x.b)}</b> · ${dur(x.b-x.a)}<br><small>${esc(x.l)}</small></button>`).join("")||'<div class="vacio">Sin paradas largas.</div>'}
+   <h2>Viajes de la app (${V.length})</h2>${V.map((v,i)=>`<button class="it" data-vj="${i}"><b>${hISO(v.acepto)} · ${esc(dirL(v.dir))}</b><br><small>${[v.llego&&"llegó "+hISO(v.llego),v.subio&&"subió "+hISO(v.subio),v.fin&&(v.estado==="cancelado"?"cancelado ":"terminó ")+hISO(v.fin)].filter(Boolean).join(" · ")||"sin más datos"}</small></button>`).join("")||'<div class="vacio">No tomó viajes de la app en ese horario.</div>'}
+   ${o.cor.length?`<h2>Sin señal (${o.cor.length})</h2>`+o.cor.map(c=>`<div class="vacio" style="padding:5px 10px">${hms(c[0])} a ${hms(c[1])} · ${dur(c[1]-c[0])}</div>`).join(""):""}
+   <div class="vacio" style="font-size:12px">Los km son aproximados, por GPS del celular del chofer. No reemplazan al reloj.</div>`;
+  $("rSl").oninput=()=>{ parar(); recPos(+$("rSl").value,true); }; $("rPlay").onclick=()=>{ if(rPl){ parar(); return; } let i=+$("rSl").value; if(i>=P.length-1) i=0; $("rPlay").textContent="⏸ Pausa"; const paso=Math.max(1,Math.round(P.length/600)); rPl=setInterval(()=>{ i=Math.min(P.length-1,i+paso); $("rSl").value=i; recPos(i,true); if(i>=P.length-1) parar(); },100); };
+  $("rCsv").onclick=recCsv; recPos(0,false); }
+function recPos(i,mover){ const x=R.P[i]; rMk.setLatLng([x[0],x[1]]); $("rHora").textContent=hms(x[2])+" · "+(x[3]?"libre":"ocupado"); if(mover&&!M.getBounds().pad(-.1).contains([x[0],x[1]])) M.panTo([x[0],x[1]],{animate:false}); }
+function irHora(t){ parar(); let b=0; R.P.forEach((x,i)=>{ if(Math.abs(x[2]-t)<Math.abs(R.P[b][2]-t)) b=i; }); $("rSl").value=b; recPos(b,false); }
+function recCsv(){ const {m,o,V}=R, q=x=>{ x=String(x==null?"":x); if(/^[=+\-@]/.test(x)) x="'"+x; return '"'+x.replace(/"/g,'""')+'"'; }, n=x=>x.toFixed(1).replace(".",","), F=[["Móvil",m],["Día",$("rDia").value],["Km total",n(o.km)],["Km ocupado",n(o.oc)],["Km libre",n(o.li)],["Tiempo con la app",dur(o.tie)],[],["Paradas"],["Desde","Hasta","Duración","Lugar"],...o.par.map(x=>[hms(x.a),hms(x.b),dur(x.b-x.a),x.l]),[],["Viajes de la app"],["Aceptó","Llegó","Subió","Terminó","Dirección"],...V.map(v=>[hISO(v.acepto),hISO(v.llego),hISO(v.subio),hISO(v.fin),dirL(v.dir)])];
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+F.map(f=>f.map(q).join(";")).join("\r\n")],{type:"text/csv"})); a.download="recorrido-"+m+"-"+$("rDia").value+".csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+$("fRec").onsubmit=e=>{ e.preventDefault(); recVer(); }; $("rSal").onclick=recSalir; $("bRec").onclick=()=>enRec?recSalir():recAbrir(sel);
+document.addEventListener("click",e=>{ if(!R) return; const a=e.target.closest("[data-par]"), v=e.target.closest("[data-vj]"); if(a){ const x=R.o.par[a.dataset.par]; irHora(x.a); M.setView([x.la,x.lo],17); } else if(v){ const x=R.V[v.dataset.vj]; irHora(new Date(x.acepto)/1000); const q=rMk.getLatLng(); if(x.lat!=null) M.fitBounds([[x.lat,x.lng],q],{padding:[50,50],maxZoom:17}); else M.setView(q,16); } });
 
 let andando=false;
 function arrancar(){ $("login").classList.add("hidden"); $("app").classList.remove("hidden"); crear(); setTimeout(()=>M.invalidateSize(),50); reloj(); cargar(); panico();
   if(!andando){ andando=true; setInterval(()=>{ if(!document.hidden) cargar(); },8000); setInterval(()=>{ if(!document.hidden) panico(); },8000); setInterval(reloj,2000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ cargar(); panico(); } }); } }
 if(clave) arrancar(); else $("login").classList.remove("hidden");
-setInterval(async()=>{ try{ const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const VERSION = "([^"]+)"/); if(m&&m[1]!==VERSION&&!sel&&!punto&&!/INPUT/.test((document.activeElement||{}).tagName||"")) location.reload(); }catch(e){} },5*60000);
+setInterval(async()=>{ try{ const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const VERSION = "([^"]+)"/); if(m&&m[1]!==VERSION&&!sel&&!punto&&!enRec&&!/INPUT/.test((document.activeElement||{}).tagName||"")) location.reload(); }catch(e){} },5*60000);
 </script>
 </body>
 </html>
