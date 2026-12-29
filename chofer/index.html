@@ -167,6 +167,8 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <div class="sub" id="aCenRes" style="margin-top:6px"></div>
     </div>
     <button type="button" class="btn sec tutBtn" style="border-color:#0b3d91;color:#0b3d91;font-weight:800">▶️ Cómo usar la app (video de 3 minutos)</button>
+    <button class="btn sec" id="bMsj" style="border-color:#0b3d91;color:#0b3d91;font-weight:800">✉️ Mensajes de la oficina</button>
+    <div id="msjV" class="hidden" style="margin-top:8px"></div>
     <button class="btn sec" id="bMis">🧾 Mis viajes (últimas 48 hs)</button>
     <div id="misV" class="hidden" style="margin-top:8px"></div>
     <div class="info">Mientras estás en servicio, el pasajero que escanea el QR del auto ve tu nombre y que el auto está trabajando. Si te olvidás de terminar, se apaga solo a las 14 horas.</div>
@@ -487,6 +489,13 @@ async function accion(a, id){ try{ const d = await rpc("chofer_pedido", {p_movil
 
 const EST={aceptado:"Aceptado",llego:"Llegaste",abordo:"A bordo",terminado:"Terminado",cancelado:"Cancelado",despachado:"Pasó a la central",central:"Volvió a la central"};
 const escH=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("bMsj").onclick = async () => { const box=$("msjV"); if(!box.classList.contains("hidden")){ box.classList.add("hidden"); return; }
+  box.classList.remove("hidden"); box.innerHTML='<div class="info">Cargando…</div>';
+  try{ const d = await rpc("chofer_mensajes", {p_movil:mov, p_dni:dni});
+    if(!d || d.error){ box.innerHTML='<div class="err">No se pudo cargar.</div>'; return; }
+    const M=d.mensajes||[]; if(!M.length){ box.innerHTML='<div class="info">No hay mensajes de la oficina en los últimos 30 días.</div>'; return; }
+    box.innerHTML = M.map(x=>`<div style="border:1px solid var(--borde);border-radius:14px;padding:12px;margin-top:8px"><small style="color:#667">${escH(x.f)}</small><div style="white-space:pre-line;margin-top:4px;font-size:16px;line-height:1.35">${escH(x.t)}</div></div>`).join("");
+  }catch(e){ box.innerHTML='<div class="err">Sin conexión. Probá de nuevo.</div>'; } };
 $("bMis").onclick = async () => { const box=$("misV"); if(!box.classList.contains("hidden")){ box.classList.add("hidden"); return; }
   box.classList.remove("hidden"); box.innerHTML='<div class="info">Cargando…</div>';
   try{ const d = await rpc("chofer_mis_viajes", {p_movil:mov, p_dni:dni});
@@ -556,7 +565,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV="2026-12-27e";
+const APPV="2026-12-29a";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV="([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
