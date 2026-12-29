@@ -34,6 +34,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid #cfd8e6;border-radiu
 </div><div id="silM" class="det" aria-live="polite" style="margin-top:6px"></div></div>
 <div class="card"><h2>📸 Fotos de choferes para aprobar <span id="fN" style="font-weight:400;font-size:14px"></span></h2><p class="det" style="margin:0 0 6px">El pasajero solo ve la foto después de que la aprobás.</p><div id="fotos"></div></div>
 <div class="card"><h2>💬 Cómo les fue con la app</h2><p class="det" style="margin:0 0 6px">Lo que contestan los choferes al terminar el turno. Solo lo ves vos.</p><div id="encR" class="det"></div><div id="encL" style="max-height:340px;overflow:auto"></div></div>
+<div class="card"><h2>🙋 Pidieron por la app</h2><p class="det" style="margin:0 0 6px">Cada vez que un chofer toca "Lo quiero": a qué distancia estaba, qué pasó y a quién le terminó tocando el viaje. Sirve para ver si la sala reparte parejo. Solo lo ves vos.</p><div id="qiR" class="det"></div><div id="qiL" style="max-height:380px;overflow:auto"></div></div>
 <div class="card"><h2>✍️ Descargos y consultas de choferes</h2><p class="det" style="margin:0 0 6px">Lo que escriben los choferes cuando reciben un aviso o una falta. Solo lo ves vos.</p><div id="desR" class="det"></div><div id="desL" style="max-height:340px;overflow:auto"></div></div>
 <div class="card" id="lugC" style="border:2px solid #1d4ed8"><h2>📍 Puntos 380 (bares, sanatorios, hoteles)</h2><p class="det" style="margin:0 0 6px">Cada lugar tiene su link y su QR. El pasajero lo abre y el pedido sale con la dirección del lugar ya cargada. Mandale el link al lugar para que lo ponga en su Instagram, WhatsApp o carta, o imprimí el QR.</p>
 <div style="display:grid;gap:6px;margin-bottom:8px"><input id="lgN" placeholder="Nombre del lugar (ej: Leblon)" maxlength="60"><input id="lgD" placeholder="Dirección (ej: Güemes 2627)" maxlength="120"><button id="lgB" style="background:#1d4ed8;color:#fff;border:0;border-radius:8px;padding:10px;font-weight:700">➕ Crear punto</button><div id="lgE" class="det"></div></div><div id="lgL"></div></div>
@@ -151,6 +152,13 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-fal
   if(!confirm(txt)) return; b.disabled=true; const r=await rpc("dani_falta",{p_tok:tok,p_pedido:id,p_decision:dec});
   if(r&&r.ok&&dec==="falta") alert(r.nivel===1?"Advertencia registrada.":"Sanción aplicada: sin viajes de la app hasta "+new Date(r.hasta).toLocaleString("es-AR")); sospechosos(); });
 const _cargarS=cargar; cargar=async function(){ await _cargarS(); sospechosos(); };
+async function pidieron(){ try{ const d=await rpc("dani_quiero",{p_tok:tok,p_dias:7}); if(!d||d.error) return; const P=d.pedidos||[];
+  const ESTADO={terminado:"lo hizo",aceptado:"en camino",llego:"en la puerta",abordo:"con pasajero",cancelado:"cancelado",central:"en la central",despachado:"despachado por la sala"};
+  const sinApp=P.filter(x=>x.pasado&&x.quieren.some(q=>q.s==="ya pasado al track")).length;
+  $("qiR").textContent=P.length?`Últimos 7 días: ${P.length} pedidos con "Lo quiero" · ${sinApp} ya estaban pasados al track cuando los pidieron.`:"";
+  $("qiL").innerHTML=P.length?P.map(x=>`<div style="border-top:1px solid #e6ebf2;padding:6px 0;font-size:13px"><b>${escF(x.c)}</b> · ${escF(x.dir||"")}<br>Le tocó: <b>${x.movil?"Móv. "+escF(x.movil):"—"}</b> (${escF(ESTADO[x.estado]||x.estado)})${x.pasado?` · pasado al track ${escF(x.pasado_h||"")} por ${escF(x.pasado)}`:""}<div style="margin-top:3px">${x.quieren.map(q=>`<span style="display:inline-block;background:${q.s.startsWith("asignado")?"#e6f4ea":q.s==="en espera"?"#eef3fa":"#fff4e5"};border-radius:12px;padding:2px 8px;margin:2px 4px 0 0">${escF(q.h)} <b>Móv. ${escF(q.m)}</b>${q.km!=null?" a "+String(q.km).replace(".",",")+" km":""} · ${escF(q.s)}</span>`).join("")}</div></div>`).join(""):'<p class="vacio">Todavía no hay pedidos con "Lo quiero" registrados.</p>';
+ }catch(e){} }
+const _cargarQ=cargar; cargar=async function(){ await _cargarQ(); pidieron(); };
 
 async function descargos(){ try{ const d=await rpc("dani_descargos",{p_tok:tok}); if(!d||d.error) return; const L=d.lista||[];
   $("desR").textContent = "Avisos enviados (30 días): "+d.enviados+" · leídos: "+d.leidos+" · descargos: "+L.length+(L.filter(x=>!x.leido).length?" · 🔴 sin leer: "+L.filter(x=>!x.leido).length:"");
