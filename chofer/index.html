@@ -196,11 +196,10 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
 <div class="ofe hidden" id="vOfe"><div class="card">
     <div class="t">🚕 ¡Pasajero cerca!</div>
     <div class="dir" id="oDir"></div><div class="sub" id="oKm"></div><div id="oNota" style="font-size:15px;margin-top:6px;color:var(--texto)"></div>
-    <div class="seg" id="oSeg">30</div>
-    <button class="btn grande on" id="bAce">✅ ACEPTAR VIAJE</button>
+    <div class="seg" id="oSeg">40</div>
+    <div style="display:flex;gap:14px;margin-top:12px"><button class="btn" id="bRec" style="flex:1;margin:0;min-height:76px;background:#c62828;color:#fff;font-size:19px;font-weight:900">❌ RECHAZAR</button><button class="btn" id="bAce" style="flex:1;margin:0;min-height:76px;background:#2e7d32;color:#fff;font-size:19px;font-weight:900">✅ ACEPTAR</button></div>
     <div id="oBase" class="hidden" style="background:#fff4d6;border:2px solid #e0a800;border-radius:12px;padding:8px;margin:14px 0 4px;font-size:15px;font-weight:800;color:#5d4300">🅿️ ¿Hay alguien adelante tuyo en la base que <u>no tenga esta app</u>?</div>
     <button class="btn sec hidden" id="bSin" style="border-color:#e0a800;color:#5d4300;font-weight:800">🙋 Sí, hay uno adelante sin la app: que se lo den a él</button>
-    <button class="btn sec" id="bRec">No puedo</button>
   </div></div>
   <div class="pie"><b>Taxi 380mil</b> · Pueyrredón 382, Rosario</div>
 </main>
@@ -401,7 +400,7 @@ async function ubicRevisar(){
   }catch(e){}
   ubicT = setTimeout(ubicRevisar, 20000);
 }
-/* Al volver a la app (después de escuchar el aviso de viaje), buscar la oferta en el acto: el viaje dura 30 segundos (a pedido de Daniel) */
+/* Al volver a la app (después de escuchar el aviso de viaje), buscar la oferta en el acto: el viaje dura 40 segundos (a pedido de Daniel) */
 let volvT=0; function alVolver(){ if(!activo || document.visibilityState!=="visible" || Date.now()-volvT<1500) return; volvT=Date.now(); try{ tick(); }catch(e){} }
 document.addEventListener("visibilitychange", alVolver); window.addEventListener("focus", alVolver); window.addEventListener("pageshow", alVolver);
 window.appVolvio = () => { setTimeout(alVolver, 50); if(activo && navigator.geolocation){ if(watch != null){ navigator.geolocation.clearWatch(watch); watch = null; } activo = false; arrancar(); } };
@@ -466,7 +465,7 @@ async function tick(){ if(mov && dni){ perfilChk(); faltasChk(); } miPos();
       const o = d.oferta;
       if(o && !d.viaje){ if(ofeId !== o.id){ ofeId = o.id; beep(); } $("vOfe").classList.remove("hidden"); const dTx = o.km != null ? (o.km < 1 ? Math.max(100, Math.round(o.km*10)*100) + " metros" : String(Math.round(o.km*10)/10).replace(".",",") + " km") : "?"; const mins = o.km != null ? Math.max(2, Math.round(o.km/20*60)) : null;
         $("oDir").innerHTML = 'Viaje de la 380' + (o.cuadra ? '<div style="margin-top:6px;font-size:26px;font-weight:900;color:#0b3d91">' + esc(o.cuadra) + '</div>' : '') + '<div style="margin-top:8px;font-size:34px;font-weight:900;color:' + (o.km != null && o.km > 2.5 ? '#c62828' : '#1b5e20') + '">📍 a ' + dTx + '</div>' + (o.km != null && o.km > 2.5 ? '<div style="margin-top:4px;display:inline-block;background:#fdecea;color:#c62828;border-radius:10px;padding:6px 12px;font-size:18px;font-weight:800">⚠️ Te queda lejos, fijate antes de aceptar</div>' : '') + (mins ? '<div style="font-size:17px;font-weight:700;color:var(--texto)">unos ' + mins + ' minutos hasta el pasajero</div>' : '') + (o.zona ? '<div style="margin-top:10px;display:inline-block;background:#0b3d91;color:#fff;border-radius:12px;padding:8px 14px;font-size:24px;font-weight:900">ZONA ' + (+o.zona) + '</div><div style="font-size:15px;color:var(--texto);margin-top:4px">' + esc(o.zona_nombre||"") + '</div>' : '');
-        $("oBase").classList.toggle("hidden", !o.de_base); $("bSin").classList.toggle("hidden", !o.de_base); { const vd = String(o.nota||"").match(/Va a:\s*([^·]+)/); $("oNota").innerHTML = vd ? '<div style="margin-top:8px;background:#e8f5e9;border:2px solid #2e7d32;border-radius:12px;padding:8px 10px;font-size:20px;font-weight:900;color:#1b5e20">🏁 Va a: ' + esc(vd[1].trim()) + '</div>' : ""; } $("oKm").textContent = "Si te queda a contramano, tocá \"No puedo\". Aceptalo y te mostramos la dirección exacta."; cuenta(o.seg); }
+        $("oBase").classList.toggle("hidden", !o.de_base); $("bSin").classList.toggle("hidden", !o.de_base); { const vd = String(o.nota||"").match(/Va a:\s*([^·]+)/); $("oNota").innerHTML = vd ? '<div style="margin-top:8px;background:#e8f5e9;border:2px solid #2e7d32;border-radius:12px;padding:8px 10px;font-size:20px;font-weight:900;color:#1b5e20">🏁 Va a: ' + esc(vd[1].trim()) + '</div>' : ""; } $("oKm").textContent = "Si te queda a contramano, tocá RECHAZAR. Aceptalo y te mostramos la dirección exacta."; cuenta(o.seg); }
       else { $("vOfe").classList.add("hidden"); ofeId = null; }
       if(d.cancelado && st.get("ch_canc") !== d.cancelado.id){ st.set("ch_canc", d.cancelado.id); $("cDir").textContent = (d.cancelado.dir || "") + (d.cancelado.nombre ? " · " + d.cancelado.nombre : ""); $("vCan").classList.remove("hidden"); beep(); }
       const bs = d.base; $("baseC").classList.toggle("hidden", !bs || !!d.viaje);
