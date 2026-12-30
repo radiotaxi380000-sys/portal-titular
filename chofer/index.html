@@ -143,6 +143,12 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <div class="dir" id="viaDir"></div>
       <div id="viaNom" style="font-size:16px"></div>
       <a class="btn gris" id="viaMap" href="#" target="_blank" style="text-decoration:none">🧭 Cómo llegar</a>
+      <div id="viaDes" class="hidden" style="margin-top:12px;border:2px solid #2e7d32;border-radius:14px;padding:12px;background:#f1f8f1">
+        <b style="font-size:16px;color:#1b5e20">🏁 ¿A dónde va el pasajero?</b>
+        <input id="viaDesT" maxlength="120" autocomplete="off" placeholder="Ej.: Mitre 1200" style="width:100%;box-sizing:border-box;margin-top:8px;font-size:18px;padding:12px;border:1px solid var(--borde);border-radius:12px">
+        <a class="btn" id="viaDesB" href="#" target="_blank" style="text-decoration:none;display:block;text-align:center;margin-top:8px;background:#2e7d32;color:#fff;font-size:19px;font-weight:900">🧭 IR AL DESTINO</a>
+        <div class="err" id="viaDesE"></div>
+      </div>
       <div id="viaMsgBox" style="margin-top:12px;border:1px solid var(--borde);border-radius:14px;padding:10px">
         <b style="font-size:15px">💬 Mensaje al pasajero</b>
         <div id="viaMsgs" style="font-size:15px;margin-top:6px"></div>
@@ -475,7 +481,7 @@ async function tick(){ if(mov && dni){ perfilChk(); faltasChk(); } miPos();
       viaje = d.viaje; if(viaje && tabAct==="m") tab("t"); $("vVia").classList.toggle("hidden", !viaje); $("bOff").classList.toggle("hidden", !activo || !!viaje);
       if(viaje){ $("viaEst").textContent = viaje.estado === "abordo" ? "🟢 Pasajero a bordo · al dejarlo tocá Terminé el viaje" : viaje.estado === "llego" ? "Ya avisaste que llegaste" : "Pasajero esperando";
         $("viaDir").textContent = viaje.dir || ""; $("viaNom").textContent = "👤 " + (viaje.nombre||"") + (viaje.nota ? " · " + viaje.nota : ""); { let vb=document.getElementById("viaVou"); const mv=String(viaje.nota||"").match(/🎟️ VOUCHER \$([\d.]+)/u); if(!vb){ vb=document.createElement("div"); vb.id="viaVou"; vb.style.cssText="background:#fff4d6;border:3px solid #e0a800;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:17px;font-weight:800;color:#5d4300"; $("viaNom").after(vb); } vb.style.display=mv?"block":"none"; if(mv) vb.innerHTML="🎟️ ESTE PASAJERO TIENE UN VOUCHER DE $"+mv[1]+"<div style='font-size:15px;font-weight:600;margin-top:4px'>Al terminar, cobrale lo que marca el reloj MENOS $"+mv[1]+". Esa plata te la devuelve la empresa en la cobranza (se descuenta de tu abono).</div>"; }
-        pintarMsgs(viaje); { const yaAv = (viaje.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||"")); const av = $("viaAvi"); const mostrar = viaje.wa && !yaAv && (viaje.estado==="aceptado"||viaje.estado==="llego"); av.classList.toggle("hidden", !mostrar); if(mostrar) av.textContent = viaje.estado==="aceptado" ? "📲 Cuando llegues tocá ✅ Llegué: así le avisa al pasajero. El sistema no le manda aviso." : "📲 Avisale al pasajero que llegaste: tocá 📍 Ya llegué."; } $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng;
+        pintarMsgs(viaje); { const yaAv = (viaje.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||"")); const av = $("viaAvi"); const mostrar = viaje.wa && !yaAv && (viaje.estado==="aceptado"||viaje.estado==="llego"); av.classList.toggle("hidden", !mostrar); if(mostrar) av.textContent = viaje.estado==="aceptado" ? "📲 Cuando llegues tocá ✅ Llegué: así le avisa al pasajero. El sistema no le manda aviso." : "📲 Avisale al pasajero que llegaste: tocá 📍 Ya llegué."; } $("viaMap").href = "https://www.google.com/maps/dir/?api=1&destination=" + viaje.lat + "," + viaje.lng; pintarDestino(viaje);
         $("bLle").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bVCan").classList.toggle("hidden", viaje.estado !== "aceptado"); $("bAbo").classList.toggle("hidden", viaje.estado === "abordo"); $("bFin").classList.toggle("hidden", viaje.estado !== "abordo"); $("bNoSub").classList.toggle("hidden", viaje.estado !== "llego"); }
       $("gps").textContent = pos ? "📍 Ubicación activa · " + (viaje ? "en viaje" : libre ? "te pueden llegar pedidos" : "no te llegan pedidos") : $("gps").textContent;
     }
@@ -510,7 +516,14 @@ $("bMis").onclick = async () => { const box=$("misV"); if(!box.classList.contain
   }catch(e){ box.innerHTML='<div class="err">Sin conexión. Probá de nuevo.</div>'; } };
 
 const FRASES=[["llegando","🚗 Estoy llegando"],["llegue","📍 Ya llegué"],["espero","⏳ Te espero afuera, ¿ya salís?"],["transito","🚦 Hay tránsito, demoro"],["nodir","❓ No encuentro la dirección"]];
-let msgVistos=null, cartelT=null;
+let msgVistos=null, cartelT=null, desDe=null;
+/* Con el pasajero a bordo, el GPS lleva al destino: el que cargó el pasajero o el que escribe el chofer (30/12, idea de Marcelo, móvil 1001) */
+function linkDestino(){ let t=$("viaDesT").value.trim(); if(t && !/rosario|funes|rold[aá]n|g[aá]lvez|p[eé]rez|baigorria|berm[uú]dez|san lorenzo,|beltr[aá]n|soldini|ibarlucea|zavalla|,/i.test(t)) t+=", Rosario"; if(t && !/santa fe/i.test(t)) t+=", Santa Fe, Argentina";
+  $("viaDesB").href = t ? "https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination="+encodeURIComponent(t) : "#"; return !!t; }
+function pintarDestino(v){ const ab=v.estado==="abordo"; $("viaDes").classList.toggle("hidden",!ab); $("viaMap").classList.toggle("hidden",ab);
+  if(desDe!==v.id){ desDe=v.id; const m=String(v.nota||"").match(/Va a:\s*([^·]+)/); $("viaDesT").value=m?m[1].trim():""; $("viaDesE").textContent=""; linkDestino(); } }
+$("viaDesT").addEventListener("input",()=>{ $("viaDesE").textContent=""; linkDestino(); });
+$("viaDesB").addEventListener("click",e=>{ if(!linkDestino()){ e.preventDefault(); $("viaDesE").textContent="Escribí la dirección que te dice el pasajero."; $("viaDesT").focus(); } });
 /* El mensaje del pasajero aparece grande, arriba de todo (29/12, pedido de Daniel) */
 function cartelMsg(nom, tx){ let c=document.getElementById("cartelP"); if(!c){ c=document.createElement("div"); c.id="cartelP"; c.style.cssText="position:fixed;left:10px;right:10px;top:10px;z-index:70;background:#fff;border:4px solid #0b3d91;border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center"; document.body.appendChild(c); }
   c.innerHTML='<div style="font-size:16px;font-weight:800;color:#0b3d91">💬 Mensaje de '+escH(nom||"tu pasajero")+'</div><div style="font-size:30px;font-weight:900;color:#14213d;margin:8px 0 12px;line-height:1.15">'+escH(tx)+'</div><button type="button" class="btn" style="margin:0;background:#0b3d91;color:#fff;font-size:19px;font-weight:900">ENTENDIDO</button>';
