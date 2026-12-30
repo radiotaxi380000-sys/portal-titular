@@ -863,7 +863,11 @@ async function mpLlVer(){ try{ const m = await rpc("sala_lluvia_estado",{}); con
   else if(sobran){ t.textContent = "⚠️ Modo lluvia PRENDIDO y hay "+m.libres+" autos libres. Si ya no hace falta, apagalo. ("+(m.origen==="lluvia_auto"?"lo prendió el sistema":"lo prendió "+(m.quien||"?"))+" a las "+mpHora(m.desde)+")"; t.style.color="#b71c1c"; c.style.borderColor="#c0392b"; c.style.background="#fdecea"; }
   else if(mpLlOn){ t.textContent = "🌧️ Modo lluvia: PRENDIDO (se atiende primero a los clientes) · "+(m.origen==="lluvia_auto"?"lo prendió el sistema por la lluvia":"lo prendió "+(m.quien||"?"))+" a las "+mpHora(m.desde); t.style.color="#0b3d91"; c.style.borderColor="#0b3d91"; c.style.background="#e8f0fd"; }
   else { t.textContent = "🌧️ Modo lluvia: apagado (se prende solo si llueve fuerte y hay pocos autos)"; t.style.color="#5b6b85"; c.style.borderColor="#9aa5b8"; c.style.background="#f5f7fb"; }
-  b.textContent = mpLlOn ? "Apagar modo lluvia" : "Prender modo lluvia"; }catch(e){} }
+  b.textContent = mpLlOn ? "Apagar modo lluvia" : "Prender modo lluvia";
+  /* 31/12 y 1/1 (a pedido de Daniel): el WhatsApp se maneja desde la administración, la sala no toca el modo lluvia */
+  if(Date.now() < Date.parse("2027-01-02T00:00:00-03:00")){ b.style.display="none"; const sm=c.querySelector("small"); if(sm) sm.style.display="none";
+    t.textContent="🥂 WhatsApp automático: ya está programado para las fiestas. No hay que tocar nada."; t.style.color="#0b3d91"; c.style.borderColor="#0b3d91"; c.style.background="#e8f0fd"; }
+  else b.style.display=""; }catch(e){} }
 document.addEventListener("click", async ev => { if(ev.target && ev.target.id==="mpLlBtn"){ if(!clave) return; const on = !mpLlOn;
   const q = prompt((on ? "Vas a PRENDER el modo lluvia: el WhatsApp atiende primero a los clientes de siempre." : "Vas a APAGAR el modo lluvia.") + "\n\nEscribí tu nombre (queda registrado):", "");
   if(q===null) return; if(q.trim().length < 2){ alert("Tenés que poner tu nombre."); return; }
