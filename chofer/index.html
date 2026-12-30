@@ -87,7 +87,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <label>Número de móvil<input id="lMov" maxlength="6" inputmode="numeric" placeholder="Ej.: 245"></label>
     <label>Tu DNI (sin puntos)<input id="lDni" maxlength="10" inputmode="numeric" placeholder="Ej.: 30123456"></label>
     <button class="btn pri" id="lBtn">Entrar</button>
-    <button type="button" class="btn sec tutBtn" style="border-color:#0b3d91;color:#0b3d91;font-weight:800">▶️ Cómo usar la app (video de 3 minutos)</button>
+    <button type="button" class="btn sec tutBtn" style="border-color:#0b3d91;color:#0b3d91;font-weight:800">▶️ Cómo trabajar con la app (video de 1 minuto y medio)</button>
     <button type="button" class="btn sec tutBtn" data-v="/app/como-instalar.mp4" style="border-color:#0b3d91;color:#0b3d91;font-weight:800">📲 Cómo instalar la app en Android (video)</button>
     <div class="err" id="lErr"></div>
     <p class="sub" style="margin-top:6px">Si no te deja entrar, pedile al titular del auto que te cargue como chofer en el Portal del Titular, o avisá por WhatsApp a la administración (341 313-8944).</p>
@@ -173,7 +173,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <div class="fila" style="margin-top:8px"><input id="aCenTxt" maxlength="200" placeholder="O escribí tu mensaje" style="flex:1;font-size:16px;padding:12px;border:1px solid var(--borde);border-radius:12px"><button class="btn pri" id="aCenEnv" style="width:auto;margin:0;padding:12px 16px">Enviar</button></div>
       <div class="sub" id="aCenRes" style="margin-top:6px"></div>
     </div>
-    <button type="button" class="btn sec tutBtn" style="border-color:#0b3d91;color:#0b3d91;font-weight:800">▶️ Cómo usar la app (video de 3 minutos)</button>
+    <button type="button" class="btn sec tutBtn" style="border-color:#0b3d91;color:#0b3d91;font-weight:800">▶️ Cómo trabajar con la app (video de 1 minuto y medio)</button>
     <button type="button" class="btn sec tutBtn" data-v="/app/como-instalar.mp4" style="border-color:#0b3d91;color:#0b3d91;font-weight:800">📲 Cómo instalar la app en Android (video)</button>
     <button class="btn sec" id="bMsj" style="border-color:#0b3d91;color:#0b3d91;font-weight:800">✉️ Mensajes de la oficina</button>
     <div id="msjV" class="hidden" style="margin-top:8px"></div>
@@ -600,7 +600,7 @@ async function miPos(){ try{ if(!(APP && ubicApp && activo)) return; const r = a
 setInterval(()=>{ const vis = document.visibilityState==="visible"; const enMapa = typeof dmM!=="undefined" && dmM && document.getElementById("dmMapa") && document.getElementById("dmMapa").offsetParent; if(vis && (enMapa || !pos)) miPos(); }, 8000);
 
 /* Video tutorial (a pedido de Daniel) */
-document.addEventListener("click", e=>{ if(e.target.closest(".tutBtn")){ const v=$("tutV"), u=e.target.closest(".tutBtn").dataset.v||"/chofer/tutorial.mp4"; if(v.getAttribute("src")!==u) v.src=u; $("tutM").classList.remove("hidden"); v.play().catch(()=>{}); try{ rpc("app_evento",{p_ev:"chofer_tutorial",p_origen:"chofer",p_movil:String(mov||""),p_disp:""}); }catch(_){} } });
+document.addEventListener("click", e=>{ if(e.target.closest(".tutBtn")){ const v=$("tutV"), u=e.target.closest(".tutBtn").dataset.v||"/chofer/tutorial.mp4?v=3012"; if(v.getAttribute("src")!==u) v.src=u; $("tutM").classList.remove("hidden"); v.play().catch(()=>{}); try{ rpc("app_evento",{p_ev:"chofer_tutorial",p_origen:"chofer",p_movil:String(mov||""),p_disp:""}); }catch(_){} } });
 $("tutX").onclick=()=>{ const v=$("tutV"); v.pause(); $("tutM").classList.add("hidden"); };
 </script>
 </body>
