@@ -71,13 +71,15 @@ ol li:before{content:counter(n);position:absolute;left:0;top:-4px;width:66px;hei
 <body>
 <div id="stage">
 
+  <section class="slide" id="vidInst"><video src="video-instalar.mp4" muted playsinline preload="auto" style="position:absolute;inset:0;width:1920px;height:1080px;object-fit:cover;background:#0b3d91"></video></section>
+
   <section class="slide">
     <div class="top"><div class="tag">🆕 CHOFERES · VIAJES POR LA APP</div>
       <h1>¡Ahora te llegan<br><span>viajes al celu!</span></h1>
       <ol>
         <li>Entrá a <b>titular.radiotaxi380mil.com/chofer</b> y tocá <b>Empiezo a trabajar</b></li>
         <li>Quedá en <b>🟢 Libre</b> y tocá <b>🔔 Activar avisos</b></li>
-        <li>Si un pasajero pide cerca, te suena: tenés <b>45 segundos</b> para aceptar</li>
+        <li>Si un pasajero pide cerca, te suena: tenés <b>40 segundos</b> para aceptar</li>
         <li>En el mapa ves <b>dónde hay pasajeros</b> y no das vueltas vacío</li>
       </ol>
     </div>
@@ -174,11 +176,18 @@ function fit(){ const W=innerWidth,H=innerHeight;
   if(H>W*1.15){ const k=Math.min(H/1920,W/1080); st.style.transform=`translate(${(W+1080*k)/2}px,${(H-1920*k)/2}px) rotate(90deg) scale(${k})`; }
   else { const k = Math.min(W/1920, H/1080); st.style.transform = `translate(${(W-1920*k)/2}px,${(H-1080*k)/2}px) scale(${k})`; } }
 addEventListener("resize", fit); fit();
-function decorar(){ S = [...document.querySelectorAll(".slide")]; S.forEach(s => { s.querySelectorAll(".barra,.flash,.dots").forEach(x=>x.remove()); s.insertAdjacentHTML("beforeend", '<div class="barra"></div><div class="flash"></div>'); const d = document.createElement("div"); d.className = "dots"; d.innerHTML = S.map(() => "<i></i>").join(""); s.appendChild(d); }); }
+function decorar(){ S = [...document.querySelectorAll(".slide")]; S.forEach(s => { if(s.querySelector("video")) return; s.querySelectorAll(".barra,.flash,.dots").forEach(x=>x.remove()); s.insertAdjacentHTML("beforeend", '<div class="barra"></div><div class="flash"></div>'); const d = document.createElement("div"); d.className = "dots"; d.innerHTML = S.map(() => "<i></i>").join(""); s.appendChild(d); }); }
 decorar();
 let i = 0;
-function show(){ S.forEach((s, j) => { s.classList.toggle("on", j === i); s.querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k === i)); }); }
-show(); setInterval(() => { let k=0; do { i = (i + 1) % S.length; k++; } while (S[i].classList.contains("vacio") && k < S.length); show(); }, 12000);
+let act=null, tT=null;
+function show(){ S.forEach((s, j) => { s.classList.toggle("on", j === i); s.querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k === i)); });
+  if(act===S[i]) return; if(act){ const w=act.querySelector("video"); if(w) w.pause(); } act=S[i]; clearTimeout(tT);
+  const v=act.querySelector("video"); if(!v){ tT=setTimeout(sig,12000); return; }
+  /* video sin sonido: pasa a la placa siguiente cuando termina, o enseguida si no se puede ver */
+  v.muted=true; v.onended=sig; v.onerror=sig; try{ v.currentTime=0; }catch(e){} const p=v.play(); if(p) p.catch(()=>{ if(act===v.parentElement){ clearTimeout(tT); tT=setTimeout(sig,3000); } });
+  tT=setTimeout(()=>{ if(v.currentTime<1) return sig(); tT=setTimeout(sig,((v.duration||150)-v.currentTime+8)*1000); },12000); }
+function sig(){ clearTimeout(tT); let k=0; do { i = (i + 1) % S.length; k++; } while (S[i].classList.contains("vacio") && k < S.length); show(); }
+show();
 /* ranking: se actualiza solo cada 10 minutos */
 function ranking(){ fetch("https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/qr_ranking_semana",{method:"POST",headers:{apikey:"sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l",Authorization:"Bearer sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l","Content-Type":"application/json"},body:"{}"})
   .then(r=>r.json()).then(L=>{ const ol=document.getElementById("rkl"); ol.textContent=""; (Array.isArray(L)?L:[]).forEach(x=>{ const li=document.createElement("li"); li.append("Móvil "+String(x.movil).replace(/\D/g,"")); const sm=document.createElement("small"); sm.textContent=x.n+(x.n==1?" escaneo":" escaneos"); li.append(sm); ol.append(li); });
