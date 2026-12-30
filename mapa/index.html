@@ -163,7 +163,7 @@ function icono(t){ const e=estado(t), r=rumbo[t.m];
 function pintarMov(){ const ok=new Set();
   T.forEach(t=>{ if(!pasa(t)) return; const k=String(t.m); ok.add(k); const ic=icono(t), h=ic.options.html;
     if(!mk[k]){ mk[k]=L.marker([t.lat,t.lng],{icon:ic,title:"Móvil "+k+" · "+TXT[estado(t)]}).addTo(cMov); mk[k].on("click",()=>elegir(k,false)); mk[k]._h=h; }
-    else { mk[k].setLatLng([t.lat,t.lng]); if(mk[k]._h!==h){ mk[k].setIcon(ic); mk[k]._h=h; } }
+    else { mk[k].setLatLng([t.lat,t.lng]); const ti="Móvil "+k+" · "+TXT[estado(t)]; if(mk[k].options.title!==ti){ mk[k].options.title=ti; const el=mk[k].getElement(); if(el) el.title=ti; } if(mk[k]._h!==h){ mk[k].setIcon(ic); mk[k]._h=h; } }
     mk[k].setZIndexOffset(enSos(k)?3000:k===sel?2000:estado(t)==="sin"?0:500); });
   Object.keys(mk).forEach(k=>{ if(!ok.has(k)){ mk[k].remove(); delete mk[k]; } });
   const n={todos:T.length,libres:0,ocupados:0,sin:0}; T.forEach(t=>n[{libre:"libres",ocupado:"ocupados",sin:"sin"}[estado(t)]]++);
