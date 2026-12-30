@@ -461,8 +461,22 @@ async function seguir(){
       if(ultimo !== "abordo") setTimeout(() => { try{ mapa.invalidateSize(); }catch(e){} }, 60);
       ultimo = "abordo"; setTimeout(seguir, 8000); return; }
     if(d.estado === "terminado" && VISTA){ fin("✅ Llegó a destino. ¡Gracias por viajar con la 380!"); return; }
+    if(d.estado === "abordo" && d.movil){ // El pasajero sigue viendo el viaje hasta el final, y al terminar califica (29/12, pedido de Daniel)
+      hablar("¡Buen viaje!", "abordo" + ped.id); segPed = ped; segD = Object.assign({}, d, segD && segD.feedback && !d.feedback ? {feedback:segD.feedback} : {});
+      ["eBus","eCen","eRes","avP","bCanc","eMsg","eDem"].forEach(i => $(i).classList.add("hidden")); ["eOk","eFin","bOtro"].forEach(i => $(i).classList.remove("hidden"));
+      $("eMov").textContent = d.ra || d.movil; $("eMovL").textContent = d.ra ? "TAXI R.A." : "MÓVIL"; $("ePat").textContent = d.patente ? fmtPat(d.patente) : "—";
+      $("eCho").textContent = d.chofer ? "Chofer: " + d.chofer + (d.modelo ? " · " + d.modelo : "") : "";
+      $("eCal").textContent = d.calif && d.calif.n ? "⭐ " + String(d.calif.prom).replace(".",",") + " (" + d.calif.n + (d.calif.n===1 ? " calificación)" : " calificaciones)") : "Todavía sin calificaciones";
+      if(d.foto && fotoDe !== ped.id){ fotoDe = ped.id; rpc("pedido_foto",{p_id:ped.id,p_token:ped.token}).then(r => { if(r && r.foto){ $("eFoto").src = r.foto; $("eFoto").classList.remove("hidden"); } }).catch(()=>{}); }
+      $("eTit").textContent = "🚕 ¡Buen viaje!"; $("eMin").textContent = d.tlat ? "Seguí tu recorrido en el mapa. Podés compartirlo con tu familia." : "Ya estás en viaje.";
+      yo.setOpacity(0); capa.clearLayers();
+      if(d.tlat){ if(!miTaxi) miTaxi = L.marker([d.tlat,d.tlng], {icon:icTaxi}).addTo(mapa); else miTaxi.setLatLng([d.tlat,d.tlng]);
+        if(ultimo !== "abordo") mapa.setView([d.tlat,d.tlng], 16); else mapa.panTo([d.tlat,d.tlng]); }
+      if(ultimo !== "abordo" || !segVio && d.abordo_km > 0.4){ $("eFinT").textContent = ""; segPintar(); segVio = d.abordo_km > 0.4; }
+      ultimo = "abordo"; clearTimeout(viajeT); viajeT = setTimeout(seguir, 8000); return; }
     if(d.estado === "abordo"){ hablar("¡Buen viaje!", "abordo" + ped.id); segPed = ped; segD = d; fin("🚕 ¡Buen viaje!" + (d.ra ? " Vas en el taxi R.A. " + d.ra + "." : d.movil ? " Vas en el móvil " + d.movil + "." : "")); if(!VISTA) segPintar(); return; }
-    if(d.estado === "terminado"){ const mv = d.movil; fin("¡Gracias por viajar con la 380!"); if(mv && !VISTA) calificar(mv); return; }
+    if(d.estado === "terminado" && !VISTA && !dePag && d.fin_en && Date.now() - new Date(d.fin_en).getTime() > 3*3600000){ st.set("pd_actual", null); location.reload(); return; }
+    if(d.estado === "terminado"){ const mv = d.movil; clearTimeout(segT); $("eSeg").classList.add("hidden"); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } fin("✅ Llegaste. ¡Gracias por viajar con la 380!"); if(!VISTA) hablar("Llegaste a destino. Gracias por viajar con la 380. ¿Nos contás cómo estuvo el viaje?", "fin" + mv); if(mv && !VISTA) calificar(mv); return; }
     if(enVivo){ ultimo = d.estado; setTimeout(seguir, 5000); return; }
     if(d.estado === "despachado"){ segPed = ped; segD = d; hablar("Ya sale tu taxi." + (d.ra ? " Va el taxi R A " + d.ra + (d.patente ? ", patente " + deletrear(d.patente) : "") + "." : d.movil ? " Va el móvil " + d.movil + "." : ""), "desp" + ped.id); fin(d.ra ? "🚕 ¡Ya sale tu taxi! Va el taxi R.A. " + d.ra + (d.patente ? " (patente " + fmtPat(d.patente) + ")" : "") + "." : d.movil ? "🚕 ¡Ya sale tu taxi! Va el móvil " + d.movil + "." : "🚕 ¡Ya sale tu taxi! La central lo despachó."); if(!VISTA) segPintar(); return; }
     if(d.estado === "cancelado"){ hablar("Tu pedido se canceló.", "canc" + ped.id); fin(d.anulado_solo ? "🙏 Perdón: no conseguimos un taxi a tiempo y el pedido se anuló. Si todavía lo necesitás, pedí de nuevo o llamá al 4-380.000." : "El pedido se canceló."); return; }
@@ -473,7 +487,7 @@ async function seguir(){
 }
 
 /* Seguimiento del pasajero (a pedido de Daniel): todo por la página, sin WhatsApp */
-let segPed = null, segD = null, segT = null, demRespondio = false;
+let segPed = null, segD = null, segT = null, demRespondio = false, viajeT = null, segVio = false; const dePag = new URLSearchParams(location.search).has("p");
 async function fb(tipo, texto, p){ p = p || segPed || ped; if(!p) return null; try{ return await rpc("pedido_feedback",{p_id:p.id,p_token:p.token,p_tipo:tipo,p_texto:texto||null}); }catch(e){ return null; } }
 function segPintar(){ const d = segD; if(!d) return; const box = $("eSeg"); box.classList.remove("hidden"); clearTimeout(segT);
   const si = $("bSegSi"), no = $("bSegNo"); si.classList.remove("hidden"); no.classList.remove("hidden"); si.disabled = false; no.disabled = false;
@@ -491,7 +505,7 @@ async function segResp(t){ if(!t) return; $("bSegSi").disabled = true; $("bSegNo
   const r = await fb(t); if(!r || !r.ok){ $("eSegOk").textContent = "No se pudo enviar. Probá de nuevo."; $("bSegSi").disabled = false; $("bSegNo").disabled = false; return; }
   segD.feedback = t;
   if(t === "no_llego" || t === "no_subi"){ $("eSegOk").textContent = "🙏 Perdón. Ya le avisamos a la central: te van a llamar y te mandan otro taxi."; $("eSeg").classList.add("hidden");
-    ped = segPed; st.set("pd_actual", JSON.stringify(ped)); $("eFin").classList.add("hidden"); $("bOtro").classList.add("hidden"); ultimo = null; setTimeout(seguir, 1500); return; }
+    ped = segPed; st.set("pd_actual", JSON.stringify(ped)); $("eFin").classList.add("hidden"); $("bOtro").classList.add("hidden"); ultimo = null; yo.setOpacity(1); clearTimeout(viajeT); viajeT = setTimeout(seguir, 1500); return; }
   if(t === "bien"){ $("eSegOk").textContent = "¡Gracias! Que tengas un lindo día 😊"; $("eSeg").classList.add("hidden"); $("eFinT").textContent += " ¡Gracias por avisarnos! 😊"; return; }
   segPintar(); }
 $("bSegSi").onclick = () => segResp($("bSegSi").dataset.t); $("bSegNo").onclick = () => segResp($("bSegNo").dataset.t);
@@ -519,7 +533,7 @@ $("cMotL").addEventListener("click", async e => { const b = e.target.closest("[d
   $("cMot").style.display = "none";
   try{ await rpc("pedido_cancelar_motivo", {p_id:ped.id, p_token:ped.token, p_motivo:m}); }catch(e){} fin(ped && ped.reserva ? "Cancelaste la reserva." : "Pediste cancelar el viaje."); if(miTaxi){ mapa.removeLayer(miTaxi); miTaxi = null; } });
 $("bWa").addEventListener("click", () => { if(ped) rpc("pedido_whatsapp", {p_id:ped.id, p_token:ped.token}).catch(()=>{}); setTimeout(() => fin("Seguí el pedido por WhatsApp 💬"), 400); });
-$("bOtro").onclick = () => { location.reload(); };
+$("bOtro").onclick = () => { if(!VISTA) st.set("pd_actual", null); if(dePag) location.href = location.pathname; else location.reload(); };
 /* Panel deslizable: hacia arriba se agranda y abre las opciones; hacia abajo vuelve */
 (function(){ const P = document.querySelector(".panel"), Z = $("gripZ"); let y0 = null;
   function alto(on){ P.classList.toggle("alto", on); const d = document.querySelector("details.mas"); if(d && !$("vPedir").classList.contains("hidden")) d.open = on; $("gripT").textContent = on ? "Deslizá hacia abajo para ver el mapa" : "Deslizá hacia arriba para ver todas las opciones"; setTimeout(() => { try{ mapa.invalidateSize(); }catch(e){} }, 280); }
