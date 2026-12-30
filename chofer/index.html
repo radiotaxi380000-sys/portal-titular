@@ -161,7 +161,7 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
       <button class="btn pri" id="bAbo">🧍 Subió el pasajero</button>
       <button class="btn on" id="bFin">🏁 Terminé el viaje</button>
       <button class="btn sec hidden" id="bNoSub" style="border-color:#c0392b;color:#c0392b;font-weight:800">🚫 El pasajero no está / no subió</button>
-      <button class="btn sec" id="bVCan">No puedo ir (vuelve a la central)</button>
+      <button class="btn sec" id="bVCan">No puedo ir (que vaya otro)</button>
     </div>
   </div>
     <button class="btn grande on" id="bOn">▶ Empiezo a trabajar</button>
@@ -564,7 +564,7 @@ $("bLle").onclick = async () => { if(!viaje) return; const v = viaje; if(v.wa &&
 $("bAbo").onclick = () => viaje && accion("abordo", viaje.id);
 $("bFin").onclick = () => { if(viaje && confirm("¿Terminaste el viaje?")) accion("terminar", viaje.id); };
 $("bNoSub").onclick = () => { if(viaje && confirm("¿El pasajero no está o no subió? El pedido vuelve a la central para que lo llamen.")) accion("no_subio", viaje.id); };
-$("bVCan").onclick = () => { if(viaje && confirm("¿No podés ir? El pedido vuelve a la central.")) accion("cancelar", viaje.id); };
+$("bVCan").onclick = () => { if(viaje && confirm("¿No podés ir? Le buscamos otro taxi al pasajero.")) accion("cancelar", viaje.id); };
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && activo){ despertar(); tick(); dmCargar(); } });
 if(mov && dni) llamar("ver", "lErr");
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && mov && dni) llamar("ver", "aErr"); });
