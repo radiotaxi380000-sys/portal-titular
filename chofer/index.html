@@ -124,6 +124,15 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div class="sub">Dejá esta pantalla abierta: te llegan los pedidos de pasajeros que estén cerca.</div>
     <div class="lib"><button id="bLib">🟢 Libre</button><button id="bOcu">🟠 Ocupado</button></div>
     <div class="gps" id="gps">📍 Activando ubicación…</div>
+    <div id="opC" class="hidden" style="margin-top:10px;background:#fff;border:2px solid #0b3d91;border-radius:14px;padding:12px;color:#111">
+      <div style="font-size:18px;font-weight:900;color:#0b3d91">Queremos tu opinión</div>
+      <div style="font-size:14px;color:#444;margin-top:2px">3 preguntas, un minuto. Es solo una consulta: no se aplica nada sin que ustedes estén de acuerdo. La administración de la 380.</div>
+      <div class="opQ" data-q="apps"><b>¿Trabajás también con otras apps de viajes?</b><div><button type="button" data-v="si">Sí</button><button type="button" data-v="aveces">A veces</button><button type="button" data-v="no">No</button></div></div>
+      <div class="opQ" data-q="verano"><b>En enero y febrero baja el movimiento. Si en las horas flojas el pasajero pagara 10% menos por la app de la 380 y la empresa te devolviera la mitad en el abono, ¿querés recibir esos viajes?</b><div><button type="button" data-v="si">Sí, quiero</button><button type="button" data-v="no">No</button><button type="button" data-v="info">Quiero saber más</button></div></div>
+      <div class="opQ" data-q="prioridad"><b>¿Qué te haría tomar primero los viajes de la 380?</b><div><button type="button" data-v="cerca">Más viajes cerca</button><button type="button" data-v="precio">Saber el precio antes</button><button type="button" data-v="transferencia">Cobrar por transferencia</button><button type="button" data-v="ya">Nada, ya los tomo</button></div></div>
+      <div id="opErr" style="color:#c62828;font-weight:700;margin-top:6px"></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="opNo" style="flex:1;min-height:44px;border-radius:12px;border:1px solid #bbb;background:#fff;font-weight:700">Ahora no</button><button type="button" id="opOk" style="flex:2;min-height:44px;border-radius:12px;border:none;background:#2e7d32;color:#fff;font-weight:800">Enviar</button></div>
+    </div>
     <div id="gpsAviso" class="hidden" style="margin-top:10px;background:#fdecea;border:2px solid #c0392b;border-radius:12px;padding:12px;font-size:15px;color:#7b1d14">
       <b>⚠️ Sin ubicación te llegan menos viajes</b><br>El sistema no sabe dónde estás, así que primero se los da a los que están más cerca.
       <button class="btn pri" id="bGps" style="margin-top:8px;padding:12px;background:#c0392b">📍 Activar ubicación</button>
@@ -269,6 +278,18 @@ $("lBtn").onclick = async () => {
 $("bOn").onclick = async () => { $("bOn").disabled = true; await llamar("prender", "aErr"); $("bOn").disabled = false; };
 $("bOff").onclick = async () => { if(viaje){ alert("Tenés un viaje en curso: terminalo antes de cerrar el turno."); return; } if(!confirm("¿Terminaste de trabajar?")) return; $("bOff").disabled = true; const f = await llamar("apagar", "aErr"); $("bOff").disabled = false; if(f && !f.activo) encuesta(); };
 $("bSalir").onclick = salir;
+/* Encuesta de opinión sobre precio de verano (a pedido de Daniel): tarjeta dentro de la pantalla, no tapa los viajes; una sola vez */
+const opR = {};
+async function opinion(){ try{ if(st.get("ch_opv")) return; const sk = +(st.get("ch_ops")||0); if(Date.now()-sk < 6*3600e3) return;
+  const r = await rpc("chofer_opinion_ver", {p_movil:mov, p_dni:dni}); if(!r || !r.pendiente){ if(r && r.pendiente===false) st.set("ch_opv","1"); return; }
+  $("opC").classList.remove("hidden"); }catch(e){} }
+document.querySelectorAll("#opC .opQ button").forEach(b => { b.style.cssText = "min-height:44px;padding:0 12px;margin:6px 6px 0 0;border-radius:22px;border:1px solid #9fb0d0;background:#fff;color:#0b3d91;font-weight:700;font-size:15px";
+  b.onclick = () => { const q = b.closest(".opQ").dataset.q; opR[q] = b.dataset.v; b.parentNode.querySelectorAll("button").forEach(x => { const on = x === b; x.style.background = on ? "#0b3d91" : "#fff"; x.style.color = on ? "#fff" : "#0b3d91"; }); }; });
+$("opNo").onclick = () => { st.set("ch_ops", Date.now()); $("opC").classList.add("hidden"); };
+$("opOk").onclick = async () => { if(!opR.apps || !opR.verano || !opR.prioridad){ $("opErr").textContent = "Elegí una respuesta en cada pregunta."; return; }
+  $("opOk").disabled = true; try{ const r = await rpc("chofer_opinion_guardar", {p_movil:mov, p_dni:dni, p_apps:opR.apps, p_verano:opR.verano, p_prioridad:opR.prioridad});
+    if(r && r.ok){ st.set("ch_opv","1"); $("opC").innerHTML = '<div style="font-size:17px;font-weight:800;color:#2e7d32">✅ ¡Gracias! Tu opinión le llegó a la administración. Nada cambia sin avisarte antes.</div>'; setTimeout(() => $("opC").classList.add("hidden"), 6000); }
+    else $("opErr").textContent = "No se pudo enviar. Probá de nuevo."; }catch(e){ $("opErr").textContent = "Sin conexión. Probá de nuevo."; } $("opOk").disabled = false; };
 
 /* ¿Cómo te fue? al terminar el turno (a pedido de Daniel): una vez por semana, o si ese día se le pasó un viaje */
 function noPude(id){ if(!id) return; let L = []; try{ L = JSON.parse(st.get("ch_nop") || "[]"); }catch(e){} L.push(id); st.set("ch_nop", JSON.stringify(L.slice(-40))); }
@@ -397,7 +418,7 @@ async function despertar(){ try{ if("wakeLock" in navigator && !lock){ lock = aw
 function arrancar(){
   if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); if(APP) appMsg({action:"start", movil:mov, dni:dni, libre:libre, nombre:window.choferNombre||""}); else avisos(false); setTimeout(dmCargar, 800);
   if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }, e => { if((!pos || e.code === 1) && !ubicApp){ $("gps").textContent = "⚠️ Sin ubicación"; $("gpsAviso").classList.remove("hidden"); } }, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
-  tick(); if(APP) ubicRevisar();
+  tick(); if(APP) ubicRevisar(); setTimeout(opinion, 15000);
 }
 let ubicApp = false, ubicT = null;
 async function ubicRevisar(){
@@ -584,8 +605,8 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV = "2026-12-30a";
-setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV="([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
+const APPV = "2026-12-30b";
+setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV *= *"([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
 function ahorro(){ try{
