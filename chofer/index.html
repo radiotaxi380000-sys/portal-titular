@@ -418,7 +418,7 @@ async function despertar(){ try{ if("wakeLock" in navigator && !lock){ lock = aw
 function arrancar(){
   if(activo) return; activo = true; $("vDesp").classList.remove("hidden"); pintarLib(); despertar(); if(APP) appMsg({action:"start", movil:mov, dni:dni, libre:libre, nombre:window.choferNombre||""}); else avisos(false); setTimeout(dmCargar, 800);
   if(navigator.geolocation && watch == null) watch = navigator.geolocation.watchPosition(p => { pos = p.coords; $("gps").textContent = "📍 Ubicación activa"; $("gpsAviso").classList.add("hidden"); }, e => { if((!pos || e.code === 1) && !ubicApp){ $("gps").textContent = "⚠️ Sin ubicación"; $("gpsAviso").classList.remove("hidden"); } }, {enableHighAccuracy:true, maximumAge:10000, timeout:30000});
-  tick(); if(APP) ubicRevisar(); setTimeout(opinion, 15000);
+  tick(); if(APP) ubicRevisar();
 }
 let ubicApp = false, ubicT = null;
 async function ubicRevisar(){
@@ -605,7 +605,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV = "2026-12-30c";
+const APPV = "2026-12-31a";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV *= *"([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
