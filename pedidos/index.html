@@ -124,7 +124,7 @@ footer{text-align:center;color:#8a96ab;font-size:11px;padding:10px}
     </div>
     <div class="fila" style="margin-top:6px">
       <label class="ck" style="background:#f3e8ff;border-radius:8px;padding:4px 8px;font-weight:700;color:#6b21a8"><input type="checkbox" id="cvReserva" autocomplete="off"> 📅 Reserva / anticipado</label>
-      <span id="cvResBox" class="hidden" style="display:inline-flex;gap:6px;align-items:center"><b>Día</b> <input type="date" id="cvResD"> <b>Hora</b> <input type="time" id="cvResH" step="300"></span>
+      <span id="cvResBox" class="hidden" style="display:inline-flex;gap:6px;align-items:center"><b>Día</b> <input type="date" id="cvResD"> <b>Hora</b> <input id="cvResH" inputmode="numeric" placeholder="16:30" maxlength="5" autocomplete="off" style="width:72px" title="Hora en formato de 24 hs: 16:30, 08:00…"> <span style="font-size:12px;color:#5b6b85">(24 hs)</span></span>
       <input id="cvNota" placeholder="Comentario (timbre, esquina…)" style="flex:1;min-width:220px">
       <select id="cvCant" title="Cuántos autos pide con este mismo teléfono" style="font-weight:700"><option value="1">🚕 1 auto</option><option value="2">🚕🚕 2 autos</option><option value="3">3 autos</option><option value="4">4 autos</option><option value="5">5 autos</option><option value="6">6 autos</option></select>
       <input id="cvMov" placeholder="Móvil pref." inputmode="numeric" style="width:100px">
@@ -343,6 +343,29 @@ $("fBus").addEventListener("input", pintarDia);
 $("bInf").onclick = () => { $("inf").classList.toggle("hidden"); pintarInf(); };
 
 /* ---------- Cargar viaje ---------- */
+/* Hora de reserva en 24 hs (a pedido de Daniel): se escribe 1630 o 16:30, sin AM/PM */
+function horaNorm(v){ const d=String(v||"").replace(/\D/g,""); if(d.length<3||d.length>4) return ""; const h=+d.slice(0,d.length-2), mi=+d.slice(-2); if(h>23||mi>59) return ""; return String(h).padStart(2,"0")+":"+String(mi).padStart(2,"0"); }
+document.addEventListener("DOMContentLoaded",()=>{ const h=document.getElementById("cvResH"); if(!h) return;
+  h.addEventListener("input",()=>{ const d=h.value.replace(/\D/g,"").slice(0,4); h.value = d.length>2 ? d.slice(0,d.length-2)+":"+d.slice(-2) : d; });
+  h.addEventListener("blur",()=>{ const n=horaNorm(h.value); if(n) h.value=n; }); });
+/* Sugerencias de calles al escribir 3 letras (a pedido de Daniel) */
+function sugCalles(id){ const inp=document.getElementById(id); if(!inp) return; let box=null, lista=null;
+  const nrm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim().replace(/^(avenida|av|bulevar|boulevard|bv|blvd|calle) /,"");
+  const cerrar=()=>{ if(box){ box.remove(); box=null; } };
+  async function nombres(){ if(lista) return lista; try{ await geo(); }catch(e){} const n=(window.ROSARIO_MAPA&&window.ROSARIO_MAPA.n)||{}; lista=Object.keys(n).map(k=>[k,n[k]]); return lista; }
+  inp.addEventListener("focus",()=>{ nombres(); });
+  inp.addEventListener("input", async ()=>{ const v=inp.value; if(/\d/.test(v)){ cerrar(); return; } const q=nrm(v); if(q.length<3){ cerrar(); return; }
+    const L=await nombres(); if(nrm(inp.value)!==q) return;
+    const ini=[], med=[]; for(const [k,nom] of L){ if(k.startsWith(q)) ini.push(nom); else if(k.includes(" "+q)||k.includes(q)) med.push(nom); if(ini.length>=8) break; }
+    const res=[...new Set(ini.concat(med))].slice(0,8); cerrar(); if(!res.length) return;
+    box=document.createElement("div"); const r=inp.getBoundingClientRect();
+    box.style.cssText="position:fixed;z-index:9999;background:#fff;border:1px solid #b9c5de;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);overflow:hidden;left:"+r.left+"px;top:"+(r.bottom+2)+"px;min-width:"+Math.max(240,r.width)+"px";
+    res.forEach(nom=>{ const b=document.createElement("button"); b.type="button"; b.textContent=nom; b.style.cssText="display:block;width:100%;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid #eef1f6;background:#fff;font-size:15px;cursor:pointer";
+      b.onmousedown=e=>{ e.preventDefault(); inp.value=nom+" "; cerrar(); inp.focus(); }; box.appendChild(b); });
+    document.body.appendChild(box); });
+  inp.addEventListener("blur",()=>setTimeout(cerrar,150));
+  inp.addEventListener("keydown",e=>{ if(e.key==="Escape") cerrar(); }); }
+document.addEventListener("DOMContentLoaded",()=>{ sugCalles("cvDir"); sugCalles("cvDes"); });
 let cvPt=null, cvMk=null, cvM=null, cvGeo=null, cvGeoP=null, cvHD=[], cvHT=null;
 function cargarJs(src){ return new Promise((ok,mal)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>mal(new Error("No se pudo cargar")); document.head.appendChild(s); }); }
 function geo(){ if(cvGeo) return Promise.resolve(cvGeo); if(cvGeoP) return cvGeoP; cvGeoP=(async()=>{ if(!window.mGeo) await cargarJs("../pedir/router.js"); if(!window.ROSARIO_MAPA) await cargarJs("../pedir/rosario-mapa.js"); cvGeo=mapaPreparar(window.ROSARIO_MAPA); return cvGeo; })().catch(e=>{ cvGeoP=null; throw e; }); return cvGeoP; }
@@ -411,7 +434,7 @@ $("cvEnviar").onclick = async () => { const m=$("cvMsg"); m.style.color="#c0392b
   if($("cvHist").textContent.includes("ESTE NÚMERO YA PIDIÓ") && !confirm("Este número ya tiene un pedido abierto hace pocos minutos. ¿Seguro que es OTRO viaje?")) return;
   if(/Cuenta/.test($("cvPago").value) && !$("cvEmp").value.trim()){ m.textContent="Cuenta corriente: poné la empresa y quién autoriza."; return; }
   if($("cvReserva").checked){
-    const fd=$("cvResD").value, fh=$("cvResH").value; if(!fd||!fh){ m.textContent="Reserva: poné el día y la hora."; return; }
+    const fd=$("cvResD").value, fh=horaNorm($("cvResH").value); if(!fd||!fh){ m.textContent="Reserva: poné el día y la hora (24 hs, ej.: 16:30)."; return; }
     const para=new Date(fd+"T"+fh+":00-03:00"); if(isNaN(para) || para-Date.now() < 15*60000){ m.textContent="Reserva: tiene que ser al menos 15 minutos más adelante."; return; }
     $("cvEnviar").disabled=true; m.style.color="#5b6b85"; m.textContent="Guardando reserva…";
     try{ const nC=Number($("cvCant").value)||1; const base={p_clave:clave,p_nombre:$("cvNom").value,p_tel:$("cvTel").value,p_lat:cvPt.lat,p_lng:cvPt.lng,p_dir:$("cvDir").value.trim(),p_nota:notaCv(),p_movil:$("cvMov").value||null};
