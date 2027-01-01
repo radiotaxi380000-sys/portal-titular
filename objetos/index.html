@@ -178,7 +178,7 @@
         <div id="mpK2" style="border-color:#1e8449;color:#1e8449"><b>0</b><span>móviles que reciben viajes</span></div>
         <div id="mpK3" style="border-color:#9aa5b8;color:#5b6b85"><b>0</b><span>en servicio que NO reciben</span></div>
       </div>
-      <div id="mpLluvia" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;border:2px solid #9aa5b8;border-radius:12px;background:#f5f7fb">
+      <div id="mpLluvia" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;border:2px solid #9aa5b8;border-radius:12px;background:#f5f7fb">
         <span id="mpLlTxt" style="font-weight:800;color:#5b6b85">🌧️ Modo lluvia: apagado</span>
         <button class="b" id="mpLlBtn" style="margin-left:auto">Prender modo lluvia</button>
         <small style="width:100%;color:#5b6b85">Con el modo lluvia prendido, el WhatsApp sigue tomando pedidos pero le avisa al pasajero que hay mucha demora. Se apaga solo a las 8 horas.</small>
@@ -858,6 +858,8 @@ const mpHora = d => { try{ return new Date(d).toLocaleTimeString("es-AR",{hour:"
 async function mpLlVer(){ try{ const m = await rpc("sala_lluvia_estado",{}); const fiesta = m && m.origen==="agenda";
   mpLlOn = !!(m && (m.origen==="lluvia" || m.origen==="lluvia_auto"));
   const t = $("mpLlTxt"), b = $("mpLlBtn"), c = $("mpLluvia"); if(!t) return;
+  /* A pedido de Daniel (1/1/2027): modo lluvia oculto; se ve solo si la administración lo habilita o si está prendido */
+  if(!m || (!m.habilitado && !mpLlOn && !fiesta)){ c.style.display="none"; return; } c.style.display="flex";
   const sobran = mpLlOn && m.libres >= (m.min_libres||8);
   if(fiesta){ t.textContent = m.modo==="cerrado" ? "🎉 Modo fiesta: el WhatsApp contesta que no hay autos" : "🎉 Modo fiesta: el WhatsApp avisa que hay mucha demora"; t.style.color="#8e24aa"; c.style.borderColor="#8e24aa"; c.style.background="#f6ecfa"; }
   else if(sobran){ t.textContent = "⚠️ Modo lluvia PRENDIDO y hay "+m.libres+" autos libres. Si ya no hace falta, apagalo. ("+(m.origen==="lluvia_auto"?"lo prendió el sistema":"lo prendió "+(m.quien||"?"))+" a las "+mpHora(m.desde)+")"; t.style.color="#b71c1c"; c.style.borderColor="#c0392b"; c.style.background="#fdecea"; }
