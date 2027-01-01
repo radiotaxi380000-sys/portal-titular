@@ -24,7 +24,7 @@ function mGeo(M,txt){let t=String(txt||'').replace(/(\d)\s*(?:bis|b)\b\.?/gi,'$1
     if(best!=null&&bd<60*60)return {i:best,txt:M.R.n[ka]+' y '+M.R.n[kb]};throw new Error('Esas dos calles no se cruzan: "'+esq[0]+'" y "'+esq[1]+'".')}
   const mn=q.match(/^(.*?) (\d+)$/);
   if(mn){const nro=+mn[2],C=mCands(M.ak,mn[1]);if(!mCands0(M.ak,mn[1]).length&&mCands0(M.sk,mn[1]).length)throw new Error('No tengo las alturas de "'+(M.R.n[mCands0(M.sk,mn[1])[0]]||mn[1])+'". Probá con la esquina.');if(!C.length)throw new Error('No encontré la calle "'+mn[1]+'".');
-    for(const k of C.slice(0,3)){const P=M.R.a[k];if(!P||!P.length)continue;let lo=null,hi=null;for(const p of P){if(p[0]<=nro)lo=p;if(p[0]>=nro&&!hi)hi=p}
+    const C2=C.slice(0,4),dentro=k=>{const P=M.R.a[k];return P&&P.length&&P[0][0]<=nro&&P[P.length-1][0]>=nro};for(const k of [...C2.filter(dentro),...C2.filter(k=>!dentro(k)).sort((x,y)=>{const dd=k=>{const P=M.R.a[k];if(!P||!P.length)return 1e9;return Math.min(Math.abs(P[0][0]-nro),Math.abs(P[P.length-1][0]-nro))};return dd(x)-dd(y)})]){const P=M.R.a[k];if(!P||!P.length)continue;let lo=null,hi=null;for(const p of P){if(p[0]<=nro)lo=p;if(p[0]>=nro&&!hi)hi=p}
       let la,ln;if(lo&&hi&&hi[0]!==lo[0]){const f=(nro-lo[0])/(hi[0]-lo[0]);la=lo[1]+(hi[1]-lo[1])*f;ln=lo[2]+(hi[2]-lo[2])*f}else{const p=lo||hi;if(Math.abs(p[0]-nro)>400)continue;la=p[1];ln=p[2]}
       return {i:mCerca(M,la/1e5,ln/1e5),txt:M.R.n[k]+' '+nro}}
     throw new Error('No encontré la altura '+nro+' de "'+mn[1]+'". Probá con la esquina.')}

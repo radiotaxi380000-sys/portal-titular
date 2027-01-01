@@ -312,6 +312,12 @@ async function reversoLocal(lat, lng){
       let t = L ? ((px-ax)*dx + (py-ay)*dy)/L : 0; t = Math.max(0, Math.min(1, t));
       const qx = ax+dx*t, qy = ay+dy*t, d = (px-qx)*(px-qx)+(py-qy)*(py-qy);
       if(d < bd){ bd = d; best = {k, n: Math.round(a[0] + (b[0]-a[0])*t)}; } } }
+  /* si la calle más cercana no tiene alturas cargadas, mejor nombrar la esquina que dar una dirección de otra calle */
+  if(!M._nodNom){ const nn = {}; for(const k in M.R.s) for(const i of M.R.s[k]) (nn[i] = nn[i] || []).includes(k) || nn[i].push(k); M._nodNom = nn; }
+  let ni = -1, nd = 1e18; for(const i in M._nodNom){ const dx = (M.lon[i]-lo0)*kx, dy = M.lat[i]-la0, d = dx*dx+dy*dy; if(d < nd){ nd = d; ni = +i; } }
+  const m = v => Math.sqrt(v)*1.11;
+  if(ni >= 0 && (!best || (m(bd) > 35 && m(nd) + 20 < m(bd)))){ const ks = M._nodNom[ni] || []; if(best && ks.includes(best.k)) return M.R.n[best.k] + " " + best.n;
+    if(ks.length >= 2) return M.R.n[ks[0]] + " y " + M.R.n[ks[1]]; if(ks.length === 1 && m(nd) < 80) return M.R.n[ks[0]]; }
   if(!best || bd > 120*120) return "";
   return M.R.n[best.k] + " " + best.n;
 }
