@@ -264,6 +264,9 @@ let ped = null; try{ ped = JSON.parse(st.get("pd_actual")||"null"); }catch(e){}
 let VISTA = false;
 { const q = new URLSearchParams(location.search); if(q.get("p") && q.get("t")){ ped = {id:q.get("p"), token:q.get("t")}; VISTA = q.get("s") === "1"; if(!VISTA) st.set("pd_actual", JSON.stringify(ped)); } }
 $("fNom").value = st.get("pd_nom") || ""; $("fTel").value = st.get("pd_tel") || "";
+/* Se guardan apenas se escriben, así quedan para la próxima vez aunque no se termine el pedido */
+$("fNom").addEventListener("change", () => { const v = $("fNom").value.trim(); if(v.length >= 2) st.set("pd_nom", v); });
+$("fTel").addEventListener("change", () => { const v = $("fTel").value.replace(/\D/g, ""); if(v.length >= 8) st.set("pd_tel", $("fTel").value.trim()); });
 /* Voucher de regalo (a pedido de Daniel): si el celular tiene uno, se muestra */
 let VOU=null; const plataV = n => "$ " + Math.round(n).toLocaleString("es-AR");
 async function vouVer(){ const t=String($("fTel").value||"").replace(/\D/g,""); if(t.length<10){ VOU=null; $("vouBox").classList.add("hidden"); return; }
