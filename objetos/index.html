@@ -1334,7 +1334,8 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
   function ir(f){ const b=document.querySelector('#tabs button[data-f="'+f+'"]'); if(b){ b.click(); window.scrollTo(0,0); return true; } return false; }
   window.addEventListener("message",e=>{ if(!okO(e.origin)) return; dest=e.origin; const d=e.data||{}; if(d.c380==="tab"){ pedido=d.f; if(!ir(d.f)) setTimeout(()=>ir(d.f),1500); } });
   function contar(){ const t={}; let on=null; document.querySelectorAll("#tabs button").forEach(b=>{ const n=b.querySelector(".n"); t[b.dataset.f]={n:n&&!n.classList.contains("hidden")?n.textContent.trim():"", vis:!b.classList.contains("hidden")&&b.style.display!=="none"}; if(b.classList.contains("on")) on=b.dataset.f; });
-    try{ parent.postMessage({c380:"cuentas",t,on,login:!document.getElementById("vPanel")||document.getElementById("vPanel").classList.contains("hidden")},dest); }catch(e){} }
+    try{ const al=document.getElementById("alarma"), alOn=al&&!al.classList.contains("hidden"), alTxt=alOn?((al.querySelector("b")||{}).textContent||"Aviso en el panel de la sala").trim().slice(0,140):"", alAut=alOn&&/autorizaci/i.test(alTxt), alObj=alOn&&/busca|encontr|Volver a preguntar/i.test(alTxt), alLib=alOn&&/libro/i.test(alTxt);
+    parent.postMessage({c380:"cuentas",t,on,alarma:alOn?{txt:alTxt,ir:alAut?"aut":alObj?"obj":alLib?"libro":"aut"}:null,login:!document.getElementById("vPanel")||document.getElementById("vPanel").classList.contains("hidden")},dest); }catch(e){} }
   setInterval(contar,3000); setTimeout(contar,1200);
 })();
 </script>
