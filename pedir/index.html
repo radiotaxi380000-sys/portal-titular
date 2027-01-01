@@ -668,6 +668,31 @@ pintarRecientes(); libres(); setInterval(libres, 15000); puntos(); setInterval(p
  g("gdInst").onclick=async()=>{ if(!dif) return; dif.prompt(); const r=await dif.userChoice; dif=null; g("gdInst").style.display="none";
    if(r&&r.outcome==="accepted"){ ev("instalado"); g("gdOv").style.display="none"; } else { g("gdAnd").style.display="block"; } };
  if(/[?&]guardar=1/.test(location.search)) setTimeout(abrir,600);
+ /* App oficial en Play Store (a pedido de Daniel): cartel para los que piden desde el navegador de Android */
+ const PLAY="https://play.google.com/store/apps/details?id=com.taxi380mil.pasajero";
+ let enApp=false; try{ if(/^(android|ios)$/.test(qs.get("app")||"")) localStorage.setItem("pd_enapp","1"); enApp=localStorage.getItem("pd_enapp")==="1"; }catch(e){}
+ const android=/android/i.test(navigator.userAgent);
+ if(android && !enApp && !standalone){
+   let cerrado=0; try{ cerrado=+localStorage.getItem("pd_play_no")||0; }catch(e){}
+   if(Date.now()-cerrado > 3*864e5){
+     const b=document.createElement("div");
+     b.id="playBar";
+     b.style.cssText="position:fixed;left:10px;right:10px;top:74px;z-index:9998;background:#0b3d91;color:#fff;border-radius:14px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-family:inherit";
+     b.innerHTML='<div style="flex:1;line-height:1.3"><b style="font-size:16px">📲 ¡Ahora también en Play Store!</b><br><span style="font-size:13px;opacity:.9">Descargá la app oficial de Radio Taxi 380mil</span></div>'
+       +'<a id="playBtn" href="'+PLAY+'" target="_blank" rel="noopener" style="background:#fff;color:#0b3d91;border-radius:10px;padding:10px 12px;font-weight:800;text-decoration:none;font-size:14px;white-space:nowrap">▶ Descargar</a>'
+       +'<button id="playNo" aria-label="Cerrar" style="background:none;border:0;color:#fff;font-size:22px;padding:4px 6px;line-height:1">×</button>';
+     document.body.appendChild(b);
+     g("playBtn").onclick=()=>ev("play_click");
+     g("playNo").onclick=()=>{ b.remove(); try{ localStorage.setItem("pd_play_no",String(Date.now())); }catch(e){} };
+     ev("play_ver");
+   }
+   /* En la ventana de "guardar la app", en Android primero la de Play Store */
+   const pb=document.createElement("a"); pb.href=PLAY; pb.target="_blank"; pb.rel="noopener";
+   pb.textContent="▶ Descargar la app oficial en Play Store";
+   pb.style.cssText="display:block;text-align:center;width:100%;box-sizing:border-box;background:#0f172a;color:#fff;border-radius:12px;padding:15px;font-size:17px;font-weight:700;margin-top:8px;text-decoration:none";
+   pb.onclick=()=>ev("play_click");
+   g("gdInst").parentNode.insertBefore(pb, g("gdInst"));
+ }
 })();
 </script>
 </body>
