@@ -693,6 +693,11 @@ $("wcTx").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey
   function pintar(){ montar();
     if(!sonando.length){ bar.style.display="none"; actual=null; return; }
     actual=sonando[0]; bar.style.display="flex";
+    if(sonando.every(x=>x.cp)){ // copia del aviso: atienden en el Callprocessor, acá solo se ve quién llama (sin sonido)
+      $("llTxt").textContent="Entrando: "+sonando.slice(0,4).map(x=>fmt(x.tel)+(x.nombre?" ("+x.nombre+")":"")).join("  ·  ");
+      $("llSub").innerHTML=sonando.slice(0,4).map(x=>'<button type="button" data-llc="'+x.id+'" style="margin:4px 6px 0 0;background:#fff;color:#0b3d91;border:0;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer">'+esc(fmt(x.tel))+(x.dir?' · '+esc(x.dir):' · sin viajes antes')+' → cargar</button>').join("")+'<div style="font-size:13px;opacity:.85;margin-top:3px">Atendé como siempre en el teléfono. Tocá el número que estás atendiendo para cargar el viaje con sus datos.</div>';
+      bar.querySelector("span").style.animation="none"; return; }
+    bar.querySelector("span").style.animation="llTiembla .5s infinite";
     $("llTxt").textContent="Llamando: "+fmt(actual.tel)+(actual.nombre?" · "+actual.nombre:"");
     $("llSub").textContent=(actual.dir?"Último viaje: "+actual.dir:"No pidió antes desde este número")+(actual.linea?" · línea "+actual.linea:"")+(sonando.length>1?" · y "+(sonando.length-1)+" llamada(s) más esperando":"");
     ring(); }
@@ -706,7 +711,7 @@ $("wcTx").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey
       else { $("llSub").textContent="Esa llamada ya la atendió otro puesto."; setTimeout(cargar,800); } }
     catch(e){ $("llSub").textContent="Sin conexión, probá de nuevo."; }
     $("llAt").disabled=false; }
-  bar.addEventListener("click",e=>{ if(e.target.id==="llAt") atender(); });
+  bar.addEventListener("click",e=>{ if(e.target.id==="llAt") atender(); const c=e.target.closest("[data-llc]"); if(c){ const x=sonando.find(y=>y.id==+c.dataset.llc); if(x){ actual=x; atender(); } } });
   perd.addEventListener("click",async e=>{ const b=e.target.closest("[data-llp]"); if(!b) return; try{ await rpc("sala_llamada_atender",{p_clave:clave,p_id:+b.dataset.lli,p_puesto:yo||pcNom()}); }catch(x){} llenar(b.dataset.llp); cargar(); });
   document.addEventListener("keydown",e=>{ if(e.key==="F1"){ e.preventDefault(); atender(); } });
   setInterval(cargar,3000); setTimeout(cargar,1500);
@@ -744,7 +749,7 @@ $("bsM").addEventListener("click",e=>{ if(e.target.id==="bsM") bsCerrar(); });
 document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey) && (e.key==="b"||e.key==="B")){ e.preventDefault(); bsAbrir(); } else if(e.key==="Escape" && !$("bsM").classList.contains("hidden")) bsCerrar(); });
 
 /* ---------- Versión: se actualiza sola cuando hay cambios ---------- */
-const VERSION = "2027-01-01a";
+const VERSION = "2027-01-01b";
 setInterval(async()=>{ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const VERSION = "([^"]+)"/); if(!m||m[1]===VERSION) return;
   const ab=[...document.querySelectorAll('[id$="M"],[id^="m"]')].some(x=>x.offsetParent!==null && getComputedStyle(x).position==="fixed");
   if(ab || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return; location.reload(); }catch(e){} }, 5*60000);
