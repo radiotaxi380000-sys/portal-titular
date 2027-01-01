@@ -404,7 +404,7 @@ let actx = null, sonando = false;
 function audio(){ try{ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} return actx; }
 function tono(f, t0, d){ const a = audio(); if(!a) return; const o = a.createOscillator(), g = a.createGain(); o.type="square"; o.frequency.value=f; g.gain.setValueAtTime(.0001,a.currentTime+t0); g.gain.exponentialRampToValueAtTime(.35,a.currentTime+t0+.02); g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d); o.connect(g); g.connect(a.destination); o.start(a.currentTime+t0); o.stop(a.currentTime+t0+d+.05); }
 // Fiestas (20/12 al 6/1): el aviso de pedido nuevo suena con "Jingle Bells" en campanita
-function esNavidad(){ const d=new Date(), m=d.getMonth()+1, x=d.getDate(); return (m===12&&x>=20)||(m===1&&x<=6); }
+function esNavidad(){ const d=new Date(), m=d.getMonth()+1, x=d.getDate(); return (m===12&&x>=20); }
 function campana(f, t0, d){ const a = audio(); if(!a) return; [1,2.01].forEach((k,j)=>{ const o=a.createOscillator(), g=a.createGain(); o.type="sine"; o.frequency.value=f*k; const v=j?.08:.3; g.gain.setValueAtTime(.0001,a.currentTime+t0); g.gain.exponentialRampToValueAtTime(v,a.currentTime+t0+.01); g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d+.25); o.connect(g); g.connect(a.destination); o.start(a.currentTime+t0); o.stop(a.currentTime+t0+d+.3); }); }
 function jingle(){ const N=[[659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1.5],[587,.5],[659,3]]; let t=0; N.forEach(([f,u])=>{ campana(f,t,u*.17); t+=u*.19; }); }
 function chicharra(){ [880,660,880,660,990].forEach((f,i)=>tono(f,i*.22,.2)); }
