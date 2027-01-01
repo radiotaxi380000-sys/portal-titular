@@ -676,6 +676,42 @@ $("wcTx").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey
 })();
 
 
+/* ---------- Llamadas entrantes (pantalla de la sala) ---------- */
+(function(){
+  const bar=document.createElement("div"); bar.id="llBar";
+  bar.style.cssText="display:none;position:sticky;top:0;z-index:9000;background:#0b3d91;color:#fff;padding:10px 14px;border-bottom:4px solid #e2232d;font-size:18px;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 4px 14px #0004";
+  bar.innerHTML='<span style="font-size:30px;animation:llTiembla .5s infinite">📞</span><div style="flex:1;min-width:220px"><div id="llTxt" style="font-weight:800;font-size:22px"></div><div id="llSub" style="font-size:15px;opacity:.9"></div></div><button type="button" id="llAt" style="background:#1e8449;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:20px;font-weight:800;cursor:pointer">F1 · Atender</button>';
+  const sty=document.createElement("style"); sty.textContent="@keyframes llTiembla{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}} #llPerd{position:fixed;right:12px;bottom:12px;z-index:8999;background:#fff;border:2px solid #c0392b;border-radius:12px;padding:8px 10px;font-size:14px;box-shadow:0 4px 14px #0003;max-width:260px} #llPerd button{display:block;width:100%;text-align:left;border:1px solid #e5c1bd;background:#fff7f6;border-radius:8px;margin-top:5px;padding:6px 8px;cursor:pointer;font:inherit}";
+  document.head.appendChild(sty);
+  const perd=document.createElement("div"); perd.id="llPerd"; perd.style.display="none";
+  document.addEventListener("DOMContentLoaded",()=>{}); 
+  function montar(){ const app=$("app"); if(app&&!bar.parentNode){ app.insertBefore(bar, app.firstChild); document.body.appendChild(perd); } }
+  let actual=null, sonando=[], ctx=null, tRing=0;
+  const fmt=t=>{ t=String(t||""); return t.length===10 ? t.slice(0,3)+" "+t.slice(3,6)+"-"+t.slice(6) : (t||"Número oculto"); };
+  function ring(){ const now=Date.now(); if(now-tRing<2200) return; tRing=now;
+    try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); [0,0.45].forEach(d=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine"; o.frequency.value=d?480:440; o.connect(g); g.connect(ctx.destination); const t0=ctx.currentTime+d; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.25,t0+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.4); o.start(t0); o.stop(t0+0.42); }); }catch(e){} }
+  function pintar(){ montar();
+    if(!sonando.length){ bar.style.display="none"; actual=null; return; }
+    actual=sonando[0]; bar.style.display="flex";
+    $("llTxt").textContent="Llamando: "+fmt(actual.tel)+(actual.nombre?" · "+actual.nombre:"");
+    $("llSub").textContent=(actual.dir?"Último viaje: "+actual.dir:"No pidió antes desde este número")+(actual.linea?" · línea "+actual.linea:"")+(sonando.length>1?" · y "+(sonando.length-1)+" llamada(s) más esperando":"");
+    ring(); }
+  function pintarPerd(l){ montar(); if(!l.length){ perd.style.display="none"; return; }
+    perd.style.display="block"; perd.innerHTML='<b style="color:#c0392b">📵 Llamadas sin atender ('+l.length+')</b>'+l.map(x=>'<button type="button" data-llp="'+esc(x.tel||"")+'" data-lli="'+x.id+'">'+x.hora+' · '+esc(fmt(x.tel))+' <span style="color:#5b6b85">— cargar viaje</span></button>').join(""); }
+  async function cargar(){ if(!clave) return; try{ const d=await rpc("sala_llamadas",{p_clave:clave}); if(!d||d.error) return; sonando=d.sonando||[]; pintar(); pintarPerd(d.perdidas||[]); }catch(e){} }
+  function llenar(tel){ abrirCv(); if(tel){ $("cvTel").value=tel; $("cvTel").dispatchEvent(new Event("input")); } setTimeout(()=>$("cvDir").focus(),80); }
+  async function atender(){ if(!actual) return; const a=actual; $("llAt").disabled=true;
+    try{ const d=await rpc("sala_llamada_atender",{p_clave:clave,p_id:a.id,p_puesto:yo||pcNom()});
+      if(d&&d.ok){ try{ window.telefono380&&window.telefono380.atender&&window.telefono380.atender(); }catch(e){} sonando=sonando.filter(x=>x.id!==a.id); pintar(); llenar(a.tel); }
+      else { $("llSub").textContent="Esa llamada ya la atendió otro puesto."; setTimeout(cargar,800); } }
+    catch(e){ $("llSub").textContent="Sin conexión, probá de nuevo."; }
+    $("llAt").disabled=false; }
+  bar.addEventListener("click",e=>{ if(e.target.id==="llAt") atender(); });
+  perd.addEventListener("click",async e=>{ const b=e.target.closest("[data-llp]"); if(!b) return; try{ await rpc("sala_llamada_atender",{p_clave:clave,p_id:+b.dataset.lli,p_puesto:yo||pcNom()}); }catch(x){} llenar(b.dataset.llp); cargar(); });
+  document.addEventListener("keydown",e=>{ if(e.key==="F1"){ e.preventDefault(); atender(); } });
+  setInterval(cargar,3000); setTimeout(cargar,1500);
+})();
+
 /* ---------- Arranque ---------- */
 function salir(){ clave=""; st.set("obj_clave",""); $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("lErr").textContent="Volvé a entrar con la clave de la sala."; }
 let arrancado=false;
@@ -708,7 +744,7 @@ $("bsM").addEventListener("click",e=>{ if(e.target.id==="bsM") bsCerrar(); });
 document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey) && (e.key==="b"||e.key==="B")){ e.preventDefault(); bsAbrir(); } else if(e.key==="Escape" && !$("bsM").classList.contains("hidden")) bsCerrar(); });
 
 /* ---------- Versión: se actualiza sola cuando hay cambios ---------- */
-const VERSION = "2026-12-27e";
+const VERSION = "2027-01-01a";
 setInterval(async()=>{ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const VERSION = "([^"]+)"/); if(!m||m[1]===VERSION) return;
   const ab=[...document.querySelectorAll('[id$="M"],[id^="m"]')].some(x=>x.offsetParent!==null && getComputedStyle(x).position==="fixed");
   if(ab || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return; location.reload(); }catch(e){} }, 5*60000);
