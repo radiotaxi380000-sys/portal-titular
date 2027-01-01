@@ -238,6 +238,14 @@ const CAM_APP = APP && +((navigator.userAgent.match(/Taxi380ChoferApp\/\d+ v(\d+
     d.innerHTML='<div style="font-size:19px;font-weight:800">🔄 Actualizá la app</div><div style="font-size:15px;margin-top:4px;line-height:1.35">Hay una versión nueva con ícono nuevo. Tocá acá, descargala e instalala encima: <b>no perdés nada ni tenés que configurar los permisos de nuevo</b>. Es la última vez que lo hacés a mano: después se actualiza sola.</div><div style="margin-top:10px;background:#fff;color:#c62828;border-radius:12px;padding:12px;text-align:center;font-weight:800;font-size:17px">⬇️ Actualizar ahora</div>';
     const m=document.querySelector("main"); m && m.prepend(d); }); }
 
+// Aviso: pasarse a la versión de Google Play (a pedido de Daniel, 1/1/2027). Solo a los que tienen la app instalada a mano (versión < 1001).
+(function(){ const v=+((navigator.userAgent.match(/Taxi380ChoferApp\/\d+ v(\d+)/)||[])[1]||0); if(!APP || !v || v>=1001) return;
+  document.addEventListener("DOMContentLoaded",()=>{ if(document.getElementById("appPlay")) return; const d=document.createElement("a"); d.id="appPlay"; d.href="https://play.google.com/store/apps/details?id=com.taxi380mil.chofer";
+    d.style.cssText="display:block;text-decoration:none;margin:12px 0;background:linear-gradient(135deg,#0d47a1,#1565c0);color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 4px 14px rgba(13,71,161,.35)";
+    d.innerHTML='<div style="font-size:19px;font-weight:800">📲 La app de la 380 ya está en Google Play</div><div style="font-size:15px;margin-top:4px;line-height:1.35">Tocá acá y apretá <b>Actualizar</b>. No perdés nada ni tenés que configurar nada de nuevo. Desde ahora se actualiza sola.</div><div style="font-size:16px;font-weight:800;margin-top:8px">¡Arrancamos con todo el 2027! 💪</div><div style="font-size:13px;opacity:.85;margin-top:6px">La administración</div>';
+    d.onclick=()=>{ try{ rpc("app_evento",{p_ev:"chofer_ir_play",p_origen:"chofer",p_movil:String(mov||""),p_disp:String(v)}); }catch(e){} };
+    const vj=document.getElementById("appVieja"); if(vj) vj.remove();
+    const m=document.querySelector("main"); m && m.prepend(d); }); })();
 // Banner de la app nueva (solo Android, solo si está en el navegador)
 if(!APP && /Android/i.test(navigator.userAgent)){ $("appBan").classList.remove("hidden");
   $("appBan").onclick = () => { try{ rpc("app_evento",{p_ev:"chofer_bajar_app",p_origen:"chofer",p_movil:String(mov||""),p_disp:""}); }catch(e){} };
@@ -605,7 +613,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV = "2026-12-31a";
+const APPV = "2027-01-01a";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV *= *"([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
