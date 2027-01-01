@@ -181,6 +181,7 @@ details.mas summary{color:var(--texto);font-size:15px}
         <div><span>🎁</span><b>Regalá viajes</b><small><a href="../regalo/">Tarjetas de regalo</a> para quien quieras.</small></div>
       </div>
     </div>
+    <button type="button" class="repLnk" data-pant="pedir">🛠️ ¿Algo no anduvo bien? Avisanos</button>
   </div>
 
   <div id="vEst" class="hidden">
@@ -219,7 +220,9 @@ details.mas summary{color:var(--texto);font-size:15px}
       <div id="eCalif" class="hidden" style="margin-top:10px;background:#eef4ff;border-radius:12px;padding:12px">
         <b>¿Cómo estuvo el viaje?</b><div id="eEst" style="display:inline-block;font-size:34px;margin:6px 0;cursor:pointer;letter-spacing:4px">☆☆☆☆☆</div>
         <input id="eCom" maxlength="200" placeholder="Comentario, queja o sugerencia (opcional)" style="width:100%">
-        <button class="btn pri" id="bCal" type="button">Enviar</button><div class="sub" id="eCalOk"></div></div>
+        <button class="btn pri" id="bCal" type="button">Enviar</button><div class="sub" id="eCalOk"></div>
+        <div id="eRes5" class="hidden" style="margin-top:10px;border-top:1px solid #c9d7f0;padding-top:10px;text-align:center"><b>¡Qué bueno! 🙌</b><div class="sub" style="margin:4px 0 8px">¿Nos ayudás con una calificación en Google Play? Son 10 segundos y nos ayuda muchísimo a crecer.</div>
+          <a class="btn pri" id="bRes5" href="https://play.google.com/store/apps/details?id=com.taxi380mil.pasajero&showAllReviews=true" target="_blank" rel="noopener" style="text-decoration:none;background:#1a7f37">⭐ Calificar la app en Google Play</a></div></div>
       <div id="eSeg" class="hidden" style="margin-top:10px;background:#eef4ff;border-radius:12px;padding:12px">
         <b id="eSegT"></b><div class="sub" id="eSegS" style="margin-top:4px"></div>
         <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" id="bSegSi" type="button" style="margin:0"></button><button class="btn sec" id="bSegNo" type="button" style="margin:0"></button></div>
@@ -230,6 +233,7 @@ details.mas summary{color:var(--texto);font-size:15px}
       <div class="sub" id="eDemOk" style="font-weight:700"></div></div>
     <button class="btn sec" id="bCanc">Cancelar el pedido</button>
     <button class="btn sec hidden" id="bOtro">Pedir otro taxi</button>
+    <button type="button" class="repLnk" data-pant="viaje">🛠️ ¿Algo no anduvo bien? Avisanos</button>
   </div>
 </div>
 <div id="cMot" style="position:fixed;inset:0;background:#0008;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px"><div style="background:#fff;border-radius:16px;padding:18px;max-width:380px;width:100%">
@@ -551,7 +555,9 @@ $("bOtro").onclick = () => { if(!VISTA) st.set("pd_actual", null); if(dePag) loc
 let estrellas = 0;
 $("eEst").onclick = e => { const r = e.target.getBoundingClientRect(); const w = e.target.offsetWidth || 1; estrellas = Math.min(5, Math.max(1, Math.ceil((e.clientX - e.target.getBoundingClientRect().left) / (w/5)))); $("eEst").textContent = "★".repeat(estrellas) + "☆".repeat(5-estrellas); };
 $("bCal").onclick = async () => { if(!estrellas){ $("eCalOk").textContent = "Tocá las estrellas."; return; } $("bCal").disabled = true;
-  try{ await rpc("pasajero_calificar", {p_movil:$("eCalif").dataset.m, p_estrellas:estrellas, p_comentario:$("eCom").value.trim(), p_contacto:st.get("pd_tel")||""}); $("eCalOk").textContent = "¡Gracias por tu opinión!"; $("bCal").classList.add("hidden"); }catch(e){ $("eCalOk").textContent = "Sin conexión. Probá de nuevo."; $("bCal").disabled = false; } };
+  try{ await rpc("pasajero_calificar", {p_movil:$("eCalif").dataset.m, p_estrellas:estrellas, p_comentario:$("eCom").value.trim(), p_contacto:st.get("pd_tel")||""}); $("eCalOk").textContent = "¡Gracias por tu opinión!"; $("bCal").classList.add("hidden"); try{ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent); let pv=null; try{pv=localStorage.getItem("pd_res5")}catch(e){} if(estrellas>=4 && !ios && !pv){ $("eRes5").classList.remove("hidden"); evRes("resena_ver"); } }catch(e){} }catch(e){ $("eCalOk").textContent = "Sin conexión. Probá de nuevo."; $("bCal").disabled = false; } };
+function evRes(e){ try{ fetch("https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/app_evento",{method:"POST",keepalive:true,headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_ev:e,p_origen:"pedir"})}); }catch(x){} }
+$("bRes5").addEventListener("click", () => { try{ localStorage.setItem("pd_res5", String(Date.now())); }catch(e){} evRes("resena_click"); });
 $("bComp").onclick = async () => { if(!ped) return; const u = location.origin + "/pedir/?p=" + ped.id + "&t=" + ped.token + "&s=1";
   const txt = "Seguí mi viaje en Taxi 380.000 en vivo:";
   try{ if(navigator.share){ await navigator.share({title:"Mi viaje", text:txt, url:u}); return; } }catch(e){ return; }
@@ -693,6 +699,28 @@ pintarRecientes(); libres(); setInterval(libres, 15000); puntos(); setInterval(p
    pb.onclick=()=>ev("play_click");
    g("gdInst").parentNode.insertBefore(pb, g("gdInst"));
  }
+})();
+</script>
+
+<style>.repLnk{display:block;margin:18px auto 6px;background:none;border:0;color:#5b6b85;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}</style>
+<div id="repOv" style="position:fixed;inset:0;background:#0008;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px"><div style="background:#fff;border-radius:16px;padding:18px;max-width:400px;width:100%">
+  <h3 style="margin:0 0 4px">¿Algo no anduvo bien?</h3><p class="sub" style="margin:0 0 10px">Contanos qué pasó y lo arreglamos. Lo lee la administración de la 380.</p>
+  <textarea id="repTxt" maxlength="1000" rows="4" placeholder="Ej.: el mapa me marcó un camino que no existe, no me llegó el SMS, el precio no coincidió…" style="width:100%;box-sizing:border-box;border:1px solid #c9d3e3;border-radius:10px;padding:10px;font:inherit;font-size:16px"></textarea>
+  <input id="repCon" maxlength="40" placeholder="Tu celular, si querés que te contestemos (opcional)" inputmode="tel" style="width:100%;margin-top:8px">
+  <button class="btn pri" id="repEnv" type="button">Enviar</button><div class="sub" id="repOk" style="font-weight:700;margin-top:6px"></div>
+  <button class="btn" id="repX" type="button" style="background:none;color:#555">Cerrar</button></div></div>
+<script>
+(function(){
+  const ov=document.getElementById("repOv"), tx=document.getElementById("repTxt"), co=document.getElementById("repCon"), ok=document.getElementById("repOk"), env=document.getElementById("repEnv");
+  let pant="";
+  const lee=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){try{return localStorage.getItem(k)}catch(e2){return null}}};
+  document.addEventListener("click",e=>{const b=e.target.closest(".repLnk"); if(!b) return; pant=b.dataset.pant||""; ok.textContent=""; env.disabled=false; env.classList.remove("hidden"); tx.value=""; co.value=lee("pd_tel")||""; ov.style.display="flex"; setTimeout(()=>tx.focus(),50);});
+  document.getElementById("repX").onclick=()=>{ov.style.display="none"};
+  env.onclick=async()=>{ const t=tx.value.trim(); if(t.length<3){ok.textContent="Escribinos qué pasó.";return;} env.disabled=true; ok.textContent="Enviando…";
+    let pe=null; try{const a=lee("pd_actual"); pe=a&&a.id?String(a.id):null;}catch(e){}
+    try{ const r=await fetch("https://muemdhlrsjlmxvfraljp.supabase.co/rest/v1/rpc/app_reporte",{method:"POST",headers:{apikey:"sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l",Authorization:"Bearer sb_publishable_WMpo3vPv2NDR5Ms_QEDHyQ_ATzkn46l","Content-Type":"application/json"},body:JSON.stringify({p_texto:t,p_contacto:co.value.trim()||null,p_nombre:lee("pd_nom")||null,p_pedido:pe,p_pantalla:pant,p_disp:(lee("pd_enapp")||"web")+" · "+navigator.userAgent.slice(0,150)})});
+      if(!r.ok) throw 0; ok.textContent="¡Gracias! Ya nos llegó, lo vamos a revisar. 🙏"; env.classList.add("hidden"); setTimeout(()=>{ov.style.display="none"},2500);
+    }catch(e){ ok.textContent="Sin conexión. Probá de nuevo."; env.disabled=false; } };
 })();
 </script>
 </body>
