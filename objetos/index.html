@@ -1325,5 +1325,18 @@ mpExtraCargar(); setInterval(mpExtraCargar, 60000);
   setInterval(chk,10000); setTimeout(chk,2500);
 })();
 </script>
+<script>
+/* Adentro de la Central 380mil: la Central pone los botones y este panel solo muestra la sección pedida */
+(function(){ if(!/[?&]central=1/.test(location.search)) return;
+  const CEN="https://central-380mil.netlify.app", okO=o=>o===CEN||/^http:\/\/127\.0\.0\.1(:\d+)?$/.test(o);
+  const css=document.createElement("style"); css.textContent="#tabs{display:none!important}"; document.head.appendChild(css);
+  let dest=CEN; let pedido=null;
+  function ir(f){ const b=document.querySelector('#tabs button[data-f="'+f+'"]'); if(b){ b.click(); window.scrollTo(0,0); return true; } return false; }
+  window.addEventListener("message",e=>{ if(!okO(e.origin)) return; dest=e.origin; const d=e.data||{}; if(d.c380==="tab"){ pedido=d.f; if(!ir(d.f)) setTimeout(()=>ir(d.f),1500); } });
+  function contar(){ const t={}; let on=null; document.querySelectorAll("#tabs button").forEach(b=>{ const n=b.querySelector(".n"); t[b.dataset.f]={n:n&&!n.classList.contains("hidden")?n.textContent.trim():"", vis:!b.classList.contains("hidden")&&b.style.display!=="none"}; if(b.classList.contains("on")) on=b.dataset.f; });
+    try{ parent.postMessage({c380:"cuentas",t,on,login:!document.getElementById("vPanel")||document.getElementById("vPanel").classList.contains("hidden")},dest); }catch(e){} }
+  setInterval(contar,3000); setTimeout(contar,1200);
+})();
+</script>
 </body>
 </html>
