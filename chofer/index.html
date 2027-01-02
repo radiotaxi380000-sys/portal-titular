@@ -218,6 +218,14 @@ input{width:100%;border:1.5px solid var(--borde);border-radius:12px;padding:13px
     <div id="oBase" class="hidden" style="background:#fff4d6;border:2px solid #e0a800;border-radius:12px;padding:8px;margin:14px 0 4px;font-size:15px;font-weight:800;color:#5d4300">🅿️ ¿Hay alguien adelante tuyo en la base que <u>no tenga esta app</u>?</div>
     <button class="btn sec hidden" id="bSin" style="border-color:#e0a800;color:#5d4300;font-weight:800">🙋 Sí, hay uno adelante sin la app: que se lo den a él</button>
   </div></div>
+<div class="ofe hidden" id="vMot"><div class="card">
+    <div class="t">¿Por qué lo rechazás?</div>
+    <div class="sub" style="font-size:15px;margin-top:6px">Estás anotado en una base.</div>
+    <button class="btn" id="bMotCan" style="margin-top:14px;min-height:70px;background:#1565c0;color:#fff;font-size:18px;font-weight:900">📵 Me avisaron que se canceló</button>
+    <div class="sub" style="font-size:14px;margin-top:4px">No perdés el turno. Le avisamos a la central para que se fije si el pedido está repetido.</div>
+    <button class="btn" id="bMotNo" style="margin-top:16px;min-height:70px;background:#c62828;color:#fff;font-size:18px;font-weight:900">❌ No lo puedo tomar</button>
+    <div class="sub" style="font-size:14px;margin-top:4px">Perdés el turno en la base.</div>
+  </div></div>
   <div class="pie"><b>Taxi 380mil</b> · Pueyrredón 382, Rosario</div>
 </main>
 <script>
@@ -505,7 +513,7 @@ async function tick(){ if(mov && dni){ perfilChk(); faltasChk(); } miPos();
         $("oBase").classList.toggle("hidden", !o.de_base); $("bSin").classList.toggle("hidden", !o.de_base); { const vd = String(o.nota||"").match(/Va a:\s*([^·]+)/); $("oNota").innerHTML = vd ? '<div style="margin-top:8px;background:#e8f5e9;border:2px solid #2e7d32;border-radius:12px;padding:8px 10px;font-size:20px;font-weight:900;color:#1b5e20">🏁 Va a: ' + esc(vd[1].trim()) + '</div>' : ""; } $("oKm").textContent = "Si te queda a contramano, tocá RECHAZAR. Aceptalo y te mostramos la dirección exacta."; cuenta(o.seg); }
       else { $("vOfe").classList.add("hidden"); ofeId = null; }
       if(d.cancelado && st.get("ch_canc") !== d.cancelado.id){ st.set("ch_canc", d.cancelado.id); $("cDir").textContent = (d.cancelado.dir || "") + (d.cancelado.nombre ? " · " + d.cancelado.nombre : ""); $("vCan").classList.remove("hidden"); beep(); }
-      const bs = d.base; $("baseC").classList.toggle("hidden", !bs || !!d.viaje);
+      const bs = d.base; window.enBaseAhora = !!bs; $("baseC").classList.toggle("hidden", !bs || !!d.viaje);
       if(bs){ $("bNom").textContent = bs.nombre || ""; $("bPos").textContent = "Sos el " + bs.pos + "° de " + bs.total; const raT = (ra, m) => ra ? "RA " + ra + " (móv. " + m + ")" : "Móvil " + m; $("bAde").textContent = bs.adelante ? raT(bs.adelante_ra, bs.adelante) : "Nadie, sos el primero"; $("bAtr").textContent = bs.atras ? raT(bs.atras_ra, bs.atras) : "—"; }
       { const A = d.avisos || [], urg = A.find(x => x.tipo !== "oficina"), ofi = A.find(x => x.tipo === "oficina") || (d.avisos_of || [])[0];
         mostrarAviso(o && !d.viaje ? null : urg || (d.viaje ? null : ofi)); }
@@ -588,7 +596,12 @@ $("aCenEnv").onclick=()=>cenEnviar($("aCenTxt").value);
 $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bSin").onclick = async () => { if(!confirm("¿Seguro que hay un auto ADELANTE tuyo en la base que no tiene esta app? El viaje pasa a la central para que se lo den a él. Queda registrado.")) return; appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; try{ const d = await rpc("chofer_ceder_base", {p_movil:mov, p_dni:dni, p_id:id}); if(d && d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); else alert("Listo, gracias. La central se lo da al primero de la base. No perdés tu lugar en la fila."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); };
-$("bRec").onclick = () => { noPude(ofeId); appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
+$("bRec").onclick = () => { noPude(ofeId); appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; if(window.enBaseAhora && id){ motId = id; $("vMot").classList.remove("hidden"); clearTimeout(motT); motT = setTimeout(() => { $("vMot").classList.add("hidden"); motId = null; }, 30000); } else accion("rechazar", id); };
+// 02/01/2027: si está en una base, al rechazar se pregunta el motivo; si le avisaron que se canceló (pedido repetido) no pierde el turno
+let motId = null, motT = null;
+function motElegir(a){ const id = motId; motId = null; clearTimeout(motT); $("vMot").classList.add("hidden"); if(!id) return; accion(a, id); if(a === "rechazar_cancelado") alert("Listo. No perdiste tu lugar en la base y le avisamos a la central."); }
+$("bMotCan").onclick = () => motElegir("rechazar_cancelado");
+$("bMotNo").onclick = () => motElegir("rechazar");
 $("bLle").onclick = async () => { if(!viaje) return; const v = viaje; { const km = kmA(v); if(km !== null && km > 0.3 && !confirm("📍 Todavía estás a " + (km<1 ? Math.round(km*1000)+" metros" : km.toFixed(1).replace(".",",")+" km") + " de donde te pidieron.\n\n¿Seguro que ya llegaste? Al tocar Llegué, al pasajero le avisamos que estás en la puerta.")) return; } if(v.wa && !(v.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||""))){ try{ await rpc("chofer_mensaje",{p_movil:mov,p_dni:dni,p_id:v.id,p_codigo:"llegue"}); }catch(e){} } accion("llegue", v.id); };
 function kmA(v){ if(!pos || !v || v.lat==null) return null; const a=(pos.latitude-(+v.lat))*111, b=(pos.longitude-(+v.lng))*92; return Math.sqrt(a*a+b*b); }
 $("bAbo").onclick = () => { if(!viaje) return; const km = kmA(viaje);
