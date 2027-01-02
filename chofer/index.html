@@ -589,8 +589,11 @@ $("bCanOk").onclick = () => $("vCan").classList.add("hidden");
 $("bAce").onclick = () => { appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); accion("aceptar", ofeId); };
 $("bSin").onclick = async () => { if(!confirm("¿Seguro que hay un auto ADELANTE tuyo en la base que no tiene esta app? El viaje pasa a la central para que se lo den a él. Queda registrado.")) return; appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; try{ const d = await rpc("chofer_ceder_base", {p_movil:mov, p_dni:dni, p_id:id}); if(d && d.error === "tarde") alert("Se te pasó el tiempo: el viaje ya se le ofreció a otro."); else alert("Listo, gracias. La central se lo da al primero de la base. No perdés tu lugar en la fila."); }catch(e){ alert("Sin conexión. Probá de nuevo."); } tick(); };
 $("bRec").onclick = () => { noPude(ofeId); appMsg({action:"stopAlarm"}); $("vOfe").classList.add("hidden"); clearInterval(segT); const id = ofeId; ofeId = null; accion("rechazar", id); };
-$("bLle").onclick = async () => { if(!viaje) return; const v = viaje; if(v.wa && !(v.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||""))){ try{ await rpc("chofer_mensaje",{p_movil:mov,p_dni:dni,p_id:v.id,p_codigo:"llegue"}); }catch(e){} } accion("llegue", v.id); };
-$("bAbo").onclick = () => viaje && accion("abordo", viaje.id);
+$("bLle").onclick = async () => { if(!viaje) return; const v = viaje; { const km = kmA(v); if(km !== null && km > 0.3 && !confirm("📍 Todavía estás a " + (km<1 ? Math.round(km*1000)+" metros" : km.toFixed(1).replace(".",",")+" km") + " de donde te pidieron.\n\n¿Seguro que ya llegaste? Al tocar Llegué, al pasajero le avisamos que estás en la puerta.")) return; } if(v.wa && !(v.msgs||[]).some(x=>x.de!=="pasajero" && /lleg[uú]e/i.test(x.texto||""))){ try{ await rpc("chofer_mensaje",{p_movil:mov,p_dni:dni,p_id:v.id,p_codigo:"llegue"}); }catch(e){} } accion("llegue", v.id); };
+function kmA(v){ if(!pos || !v || v.lat==null) return null; const a=(pos.latitude-(+v.lat))*111, b=(pos.longitude-(+v.lng))*92; return Math.sqrt(a*a+b*b); }
+$("bAbo").onclick = () => { if(!viaje) return; const km = kmA(viaje);
+  if(km !== null && km > 0.3 && !confirm("📍 Estás a " + (km<1 ? Math.round(km*1000)+" metros" : km.toFixed(1).replace(".",",")+" km") + " de donde te pidieron.\n\n¿Ya subió el pasajero?\n\nTocá \"Subió el pasajero\" justo cuando sube, en la puerta. Si todavía no lo buscaste, tocá Cancelar.")) return;
+  accion("abordo", viaje.id); };
 $("bFin").onclick = () => { if(viaje && confirm("¿Terminaste el viaje?")) accion("terminar", viaje.id); };
 $("bNoSub").onclick = () => { if(viaje && confirm("¿El pasajero no está o no subió? El pedido vuelve a la central para que lo llamen.")) accion("no_subio", viaje.id); };
 $("bVCan").onclick = () => { if(viaje && confirm("¿No podés ir? Le buscamos otro taxi al pasajero.")) accion("cancelar", viaje.id); };
@@ -613,7 +616,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 })();
 
 /* Auto-actualización (a pedido de Daniel): si hay versión nueva y no hay viaje en curso, recarga sola */
-const APPV = "2027-01-01a";
+const APPV = "2027-01-01b";
 setInterval(async()=>{ try{ if(typeof viaje!=="undefined" && viaje) return; const t=await (await fetch("/chofer/?v="+Date.now(),{cache:"no-store"})).text(); const m=t.match(/const APPV *= *"([^"]+)"/); if(m && m[1]!==APPV) location.reload(); }catch(e){} }, 5*60*1000);
 
 /* Ahorro de batería (a pedido de Daniel): pantalla encendida solo cuando está libre o con viaje; sin doble GPS dentro de la app */
